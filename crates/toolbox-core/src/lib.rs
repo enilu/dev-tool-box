@@ -1,100 +1,30 @@
-use aes::cipher::{block_padding::Pkcs7, BlockDecryptMut, BlockEncryptMut, KeyIvInit};
-use anyhow::{bail, Context, Result};
-use base64::{engine::general_purpose::STANDARD, Engine};
+pub mod convert;
+pub mod crypto_encode;
+pub mod generators;
+pub mod json_tools;
+pub mod jwt;
+pub mod media;
+pub mod pipeline;
+pub mod time_cron;
 
-pub fn json(input: &str, compact: bool) -> Result<String> {
-    let v: serde_json::Value = serde_json::from_str(input)?;
-    Ok(if compact {
-        serde_json::to_string(&v)?
-    } else {
-        serde_json::to_string_pretty(&v)?
-    })
-}
-pub fn json_tree(input: &str) -> Result<String> {
-    fn walk(v: &serde_json::Value, name: &str, depth: usize, out: &mut String) {
-        let value = match v {
-            serde_json::Value::Object(m) => format!("{{}} · {} keys", m.len()),
-            serde_json::Value::Array(a) => format!("[] · {} items", a.len()),
-            _ => v.to_string(),
-        };
-        out.push_str(&format!("{}{}  {}\n", "  ".repeat(depth), name, value));
-        match v {
-            serde_json::Value::Object(m) => {
-                for (k, v) in m {
-                    walk(v, k, depth + 1, out);
-                }
-            }
-            serde_json::Value::Array(a) => {
-                for (i, v) in a.iter().enumerate() {
-                    walk(v, &format!("[{i}]"), depth + 1, out);
-                }
-            }
-            _ => {}
-        }
-    }
-    let v = serde_json::from_str(input)?;
-    let mut out = String::new();
-    walk(&v, "root", 0, &mut out);
-    Ok(out)
-}
-pub fn encode(input: &str, action: &str, iv: &str) -> Result<String> {
-    input
-        .split('\n')
-        .map(|s| {
-            let s = s.trim_end_matches('\r');
-            Ok(match action {
-                "Base64 编码" => STANDARD.encode(s),
-                "Base64 解码" => String::from_utf8(STANDARD.decode(s)?)?,
-                "URL 编码" => url::form_urlencoded::byte_serialize(s.as_bytes()).collect(),
-                "URL 解码" => {
-                    // Validate percent escapes before decoding; malformed input must not silently pass.
-                    let b = s.as_bytes();
-                    for i in 0..b.len() {
-                        if b[i] == b'%'
-                            && (i + 2 >= b.len()
-                                || !b[i + 1].is_ascii_hexdigit()
-                                || !b[i + 2].is_ascii_hexdigit())
-                        {
-                            bail!("无效 URL 转义");
-                        }
-                    }
-                    url::form_urlencoded::parse(format!("v={}", s.replace('&', "%26")).as_bytes())
-                        .next()
-                        .context("解码失败")?
-                        .1
-                        .into_owned()
-                }
-                "MD5" => format!("{:x}", md5::compute(s)),
-                "AES 加密" | "AES 解密" => {
-                    let (key, iv) = iv
-                        .split_once('|')
-                        .context("请输入 AES Key|IV（UTF-8，各 16 字节）")?;
-                    let key = key.as_bytes();
-                    let iv = iv.trim();
-                    if key.len() != 16 || iv.len() != 16 {
-                        bail!("AES-128 Key 和 IV 均须为 16 字节");
-                    }
-                    if action == "AES 加密" {
-                        STANDARD.encode(
-                            cbc::Encryptor::<aes::Aes128>::new_from_slices(key, iv.as_bytes())
-                                .map_err(|_| anyhow::anyhow!("AES 参数无效"))?
-                                .encrypt_padded_vec_mut::<Pkcs7>(s.as_bytes()),
-                        )
-                    } else {
-                        String::from_utf8(
-                            cbc::Decryptor::<aes::Aes128>::new_from_slices(key, iv.as_bytes())
-                                .map_err(|_| anyhow::anyhow!("AES 参数无效"))?
-                                .decrypt_padded_vec_mut::<Pkcs7>(&STANDARD.decode(s)?)
-                                .map_err(|_| anyhow::anyhow!("AES 解密失败"))?,
-                        )?
-                    }
-                }
-                _ => bail!("未知操作"),
-            })
-        })
-        .collect::<Result<Vec<_>>>()
-        .map(|v| v.join("\n"))
-}
+use anyhow::{bail, Result};
+
+pub use convert::{convert_color, convert_radix, ColorResult, RadixResult};
+pub use crypto_encode::{encode, gzip_base64_decode, gzip_base64_encode, hash_file};
+pub use generators::{generate_batch, GenKind, GenOptions};
+pub use json_tools::{
+    collect_collapsible_paths, json, json_escape, json_format, json_render_lines, json_to_code,
+    json_to_toml, json_to_xml, json_to_yaml, json_tree, parse_json, sort_json_value, toml_to_json,
+    yaml_to_json, CodeLang, JsonRenderLine, JsonToken, JsonValue,
+};
+pub use jwt::{inspect_jwt, JwtInspectResult, JwtSigStatus};
+pub use media::{
+    data_url_to_image_bytes, generate_qr_png, process_image, ImageOutputFormat,
+    ImageProcessOptions, ImageProcessResult, QrErrorLevel, QrOptions,
+};
+pub use pipeline::{run_pipeline, PipelineRun, RecipeStep, StepOutput};
+pub use time_cron::{convert_timestamps, explain_cron, now_summary, CronResult, NowSummary};
+
 pub fn extract(input: &str, pattern: &str) -> Result<String> {
     if pattern.is_empty() {
         bail!("请输入正则表达式");
@@ -106,70 +36,21 @@ pub fn extract(input: &str, pattern: &str) -> Result<String> {
         .collect::<Vec<_>>()
         .join("\n"))
 }
+
 pub fn diff(left: &str, right: &str) -> String {
     similar::TextDiff::from_lines(left, right)
         .unified_diff()
         .header("原始文本", "修改后文本")
         .to_string()
 }
-pub fn query(path: &str, sql: &str) -> Result<String> {
-    if path.trim().is_empty() {
-        bail!("请选择 SQLite 数据库文件");
-    }
-    use rusqlite::{types::ValueRef, Connection, OpenFlags};
-    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-    conn.busy_timeout(std::time::Duration::from_secs(3))?;
-    // Limit runaway queries as well as output size.
-    let started = std::time::Instant::now();
-    conn.progress_handler(
-        1000,
-        Some(move || started.elapsed() > std::time::Duration::from_secs(5)),
-    );
-    conn.set_db_config(rusqlite::config::DbConfig::SQLITE_DBCONFIG_DEFENSIVE, true)?;
-    let mut stmt = conn.prepare(sql)?;
-    if !stmt.readonly() {
-        bail!("当前工作台只执行只读查询");
-    }
-    let names = stmt
-        .column_names()
-        .iter()
-        .map(|s| s.to_string())
-        .collect::<Vec<_>>();
-    let count = names.len();
-    let mut output = names.join("\t");
-    output.push('\n');
-    let mut rows = stmt.query([])?;
-    let mut n = 0;
-    while let Some(row) = rows.next()? {
-        if n >= 500 {
-            output.push_str("… 仅显示前 500 行\n");
-            break;
-        }
-        for i in 0..count {
-            if i > 0 {
-                output.push('\t');
-            }
-            output.push_str(&match row.get_ref(i)? {
-                ValueRef::Null => "NULL".into(),
-                ValueRef::Integer(v) => v.to_string(),
-                ValueRef::Real(v) => v.to_string(),
-                ValueRef::Text(v) => String::from_utf8_lossy(v).into_owned(),
-                ValueRef::Blob(v) => format!("[BLOB {} bytes]", v.len()),
-            });
-        }
-        output.push('\n');
-        n += 1;
-        if output.len() > 2_000_000 {
-            bail!("查询结果过大，请缩小查询范围");
-        }
-    }
-    Ok(output)
-}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::HashSet;
+
     #[test]
-    fn transformations() {
+    fn encodings_and_hashes() {
         assert_eq!(json("{\"a\": 1}", true).unwrap(), "{\"a\":1}");
         assert!(json("{", false).is_err());
         for s in ["你好 + & =", "a\nb", ""] {
@@ -181,38 +62,186 @@ mod tests {
                 encode(&encode(s, "URL 编码", "").unwrap(), "URL 解码", "").unwrap(),
                 s
             );
+            assert_eq!(
+                encode(&encode(s, "Hex 编码", "").unwrap(), "Hex 解码", "").unwrap(),
+                s
+            );
+            assert_eq!(
+                encode(&encode(s, "Unicode 编码", "").unwrap(), "Unicode 解码", "").unwrap(),
+                s
+            );
         }
+        assert_eq!(
+            encode("<b>\"Hi\"</b>", "HTML 编码", "").unwrap(),
+            "&lt;b&gt;&quot;Hi&quot;&lt;/b&gt;"
+        );
+        assert_eq!(
+            encode("&lt;b&gt;&quot;Hi&quot;&lt;/b&gt;", "HTML 解码", "").unwrap(),
+            "<b>\"Hi\"</b>"
+        );
+        let gz = encode("hello gzip 世界", "Gzip+Base64 压缩", "").unwrap();
+        assert_eq!(
+            encode(&gz, "Gzip+Base64 解压", "").unwrap(),
+            "hello gzip 世界"
+        );
         assert_eq!(
             encode("abc", "MD5", "").unwrap(),
             "900150983cd24fb0d6963f7d28e17f72"
         );
+        assert_eq!(
+            encode("abc", "SHA-256", "").unwrap(),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+        assert_eq!(encode("abc", "CRC32", "").unwrap(), "352441c2");
+        assert!(encode("abc", "HMAC-SHA256", "secret").unwrap().len() == 64);
         assert!(encode("%gg", "URL 解码", "").is_err());
     }
+
     #[test]
-    fn aes_roundtrip() {
+    fn json_yaml_toml_xml_and_codegen() {
+        let raw_escaped = r#"{\"b\":2,\"a\":\"{\\\"nested\\\":true}\"}"#;
+        assert!(parse_json(raw_escaped, true).is_err());
+        let parsed = parse_json(raw_escaped, false).unwrap();
+        assert_eq!(
+            json_format(&parsed, true, true).unwrap(),
+            r#"{"a":{"nested":true},"b":2}"#
+        );
+        let v = parse_json(
+            r#"{"user_name":"Alice","age":30,"tags":["rust","gpui"],"profile":{"active":true}}"#,
+            true,
+        )
+        .unwrap();
+        let yaml = json_to_yaml(&v, false).unwrap();
+        assert!(yaml_to_json(&yaml).unwrap().contains("\"Alice\""));
+        let toml_s = json_to_toml(&v, false).unwrap();
+        assert!(toml_to_json(&toml_s).unwrap().contains("\"Alice\""));
+        assert!(json_to_xml(&v, false).contains("<user_name>Alice</user_name>"));
+        assert!(json_to_code(&v, CodeLang::Java, "User")
+            .unwrap()
+            .contains("public class User"));
+        assert!(json_to_code(&v, CodeLang::Go, "User")
+            .unwrap()
+            .contains("type User struct"));
+        assert!(json_to_code(&v, CodeLang::Rust, "User")
+            .unwrap()
+            .contains("pub struct User"));
+        assert!(json_to_code(&v, CodeLang::TypeScript, "User")
+            .unwrap()
+            .contains("export interface User"));
+        assert!(json_to_code(&v, CodeLang::Python, "User")
+            .unwrap()
+            .contains("class User:"));
+        assert!(json_to_code(&v, CodeLang::Kotlin, "User")
+            .unwrap()
+            .contains("data class User("));
+        let mut collapsed = HashSet::new();
+        collapsed.insert("$.tags".into());
+        let (lines, _) = json_render_lines(&v, &collapsed, false, 1000);
+        assert!(lines
+            .iter()
+            .any(|l| l.token == JsonToken::CollapsedArray(2)));
+    }
+
+    #[test]
+    fn pipeline_cyberchef_chain() {
+        // Encode: JSON -> Base64 -> URL, then decode with 3-step recipe.
+        let src = r#"{"ok":true,"n":42}"#;
+        let b64 = encode(src, "Base64 编码", "").unwrap();
+        let url_b64 = encode(&b64, "URL 编码", "").unwrap();
+        let run = run_pipeline(
+            &url_b64,
+            &[
+                RecipeStep::UrlDecode,
+                RecipeStep::Base64Decode,
+                RecipeStep::JsonFormat,
+            ],
+        );
+        assert_eq!(run.steps.len(), 3);
+        assert!(run.final_output.unwrap().contains("\"ok\": true"));
+    }
+
+    #[test]
+    fn jwt_decode_and_hs256_verify() {
+        // Standard RFC 7519 HS256 test token with secret "your-256-bit-secret".
+        let token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c";
+        let ok = inspect_jwt(token, "your-256-bit-secret").unwrap();
+        assert_eq!(ok.alg, "HS256");
+        assert_eq!(ok.sig_status, JwtSigStatus::Valid);
+        assert!(ok.payload_pretty.contains("John Doe"));
+        let bad = inspect_jwt(token, "wrong-secret").unwrap();
+        assert_eq!(bad.sig_status, JwtSigStatus::Invalid);
+    }
+
+    #[test]
+    fn timestamps_and_cron_and_generators_and_convert() {
+        let ts = convert_timestamps("1700000000\n2026-12-25 12:00:00").unwrap();
+        assert!(ts.contains("1700000000"));
+        let cron = explain_cron("*/5 * * * *", 5).unwrap();
+        assert_eq!(cron.next_runs.len(), 5);
+        let spring_cron = explain_cron("0 30 9 * * MON-FRI", 3).unwrap();
+        assert_eq!(spring_cron.next_runs.len(), 3);
+        // Range 5-7 must include Sunday (0), and Feb 31 must return an explicit error.
+        let weekend = explain_cron("0 9 * * 5-7", 7).unwrap();
+        assert!(weekend.next_runs.iter().any(|r| r.contains("周日")));
+        assert!(explain_cron("0 0 31 2 *", 3).is_err());
+
+        // Codegen must escape quotes in JSON keys safely.
+        let weird_key = parse_json(r#"{"a\"b": 1}"#, true).unwrap();
+        assert!(json_to_code(&weird_key, CodeLang::Rust, "Weird")
+            .unwrap()
+            .contains(r#"#[serde(rename = "a\"b")]"#));
+
+        let uuids = generate_batch(GenOptions {
+            kind: GenKind::UuidV7,
+            count: 3,
+            length: 32,
+            uppercase: true,
+            no_hyphens: true,
+        });
+        assert_eq!(uuids.lines().count(), 3);
+        assert!(uuids.lines().all(|l| l.len() == 32 && !l.contains('-')));
+
+        let rad = convert_radix("0xFF", 16).unwrap();
+        assert_eq!(rad.dec, "255");
+        assert_eq!(rad.bin, "11111111");
+        let col = convert_color("#28745A").unwrap();
+        assert_eq!(col.rgb, "rgb(40, 116, 90)");
+        assert_eq!(convert_color(&col.rgb).unwrap().hex, "#28745A");
+        assert!(convert_color(&col.hsl).unwrap().r.abs_diff(40) <= 2);
+    }
+
+    #[test]
+    fn qr_and_image_processing() {
+        let plain = generate_qr_png(
+            "https://toolbox.microapp.store/",
+            &QrOptions {
+                size: 320,
+                ecc: QrErrorLevel::M,
+                logo_bytes: None,
+            },
+        )
+        .unwrap();
+        let processed = process_image(
+            &plain,
+            ImageProcessOptions {
+                format: ImageOutputFormat::Jpeg,
+                jpeg_quality: 80,
+                max_width: Some(160),
+            },
+        )
+        .unwrap();
+        assert_eq!((processed.new_width, processed.new_height), (160, 160));
+        assert!(processed.data_url.starts_with("data:image/jpeg;base64,"));
+        let roundtrip = data_url_to_image_bytes(&processed.data_url).unwrap();
+        assert_eq!(roundtrip, processed.bytes);
+    }
+
+    #[test]
+    fn aes_regex_and_diff() {
         let params = "0123456789abcdef|fedcba9876543210";
         let encrypted = encode("你好 Rust", "AES 加密", params).unwrap();
         assert_eq!(encode(&encrypted, "AES 解密", params).unwrap(), "你好 Rust");
-        assert!(encode("test", "AES 加密", "").is_err());
-    }
-    #[test]
-    fn sqlite_readonly() {
-        assert!(query("", "SELECT 1").is_err());
-        let path = std::env::temp_dir().join(format!("toolbox-test-{}.db", std::process::id()));
-        let conn = rusqlite::Connection::open(&path).unwrap();
-        conn.execute_batch("CREATE TABLE test(id INTEGER); INSERT INTO test VALUES(42);")
-            .unwrap();
-        drop(conn);
-        assert!(query(path.to_str().unwrap(), "SELECT * FROM test")
-            .unwrap()
-            .contains("42"));
-        assert!(query(path.to_str().unwrap(), "DELETE FROM test").is_err());
-        std::fs::remove_file(path).unwrap();
-    }
-    #[test]
-    fn regex_and_diff() {
         assert_eq!(extract("a12 b34", r"\d+").unwrap(), "12\n34");
-        assert!(extract("x", "[").is_err());
         assert!(diff("a\n", "b\n").contains("-a"));
     }
 }

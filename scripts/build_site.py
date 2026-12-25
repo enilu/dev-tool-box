@@ -214,7 +214,7 @@ def build_language(output, release, releases, windows, checksums, language):
             'home',
             '',
             'Dev Toolbox — Everyday dev tools. Native on your desktop.',
-            'A fast, local developer toolbox built with Rust and GPUI Kit. JSON workbench, encoding, regex, diff and read-only SQLite.',
+            'A fast, local developer toolbox built with Rust and GPUI Kit. Twelve tools for data, encoding, time and images.',
         ),
         (
             'changelog',

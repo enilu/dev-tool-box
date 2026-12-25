@@ -7,8 +7,7 @@ try {
         cargo test --locked --workspace --features headless-tests
         if ($LASTEXITCODE -ne 0) { throw 'Core tests failed' }
     }
-    # Match bundled SQLite's C runtime to the statically linked Rust executable.
-    # cc-rs appends these flags after its /MD default; /MT selects the static CRT.
+    # Link the Rust Windows release executable with the static MSVC CRT.
     $env:CFLAGS_x86_64_pc_windows_msvc = ($previousCFlags + ' /MT').Trim()
     cargo rustc --locked --release -p dev-tool-box -- -C target-feature=+crt-static
     if ($LASTEXITCODE -ne 0) { throw 'Desktop build failed' }

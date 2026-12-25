@@ -1,12 +1,11 @@
-Dev Toolbox 0.2.0 — Windows x64
+Dev Toolbox 0.3.0 — Windows x64
 
 原生 Rust + GPUI 开发工具箱。
 适用 Windows 11 x64，需要支持 Direct3D 11 的显卡驱动。
 无需安装 Java、Node.js 或 WebView。
 当前用户安装，无需管理员权限。可从 Windows 设置中卸载。
 
-功能：JSON 格式化/压缩/结构预览，逐行编码转换，正则提取，文本差异，本地 SQLite 只读查询。
-数据库查询最多显示 500 行；MySQL/PostgreSQL 连接管理尚未迁移。
+功能：JSON 工作台（彩色折叠/压缩/XML/YAML/TOML/实体类代码生成）、链式流水线（迷你 CyberChef）、文本对比、编码与哈希（含本地文件算 SHA-256）、JWT 解析验签、UUID/密钥生成、时间戳、正则提取、Cron 解析、进制与颜色、二维码生成（支持中心图片）、本地图片转换与 Base64 互转。
 正则使用 Rust regex 语法，不支持前后查找和反向引用。
 Ctrl+Enter 执行默认操作，Ctrl+Q 退出。
 输入和结果仅保存于当前会话，关闭程序前请复制需要保留的内容。

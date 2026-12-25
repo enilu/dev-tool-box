@@ -26,8 +26,8 @@ for index in range(count):
     actual=pe.get_data(resource.OffsetToData,resource.Size)
     assert actual==icon[ico_entry[7]:ico_entry[7]+ico_entry[6]], 'Embedded icon differs from approved design'
 info=pe.VS_FIXEDFILEINFO[0]
-assert (info.FileVersionMS>>16,info.FileVersionMS&0xffff,info.FileVersionLS>>16)==(0,2,0)
+assert (info.FileVersionMS>>16,info.FileVersionMS&0xffff,info.FileVersionLS>>16)==(0,3,0)
 imports=[entry.dll.decode().lower() for entry in getattr(pe,'DIRECTORY_ENTRY_IMPORT',[])]
 assert not any(name.startswith(('vcruntime','msvcp')) for name in imports), 'Unexpected redistributable runtime dependency'
-print(f'PASS: x64 GUI executable; approved icon ({count} frames); version 0.2.0; no VC runtime DLL requirement')
+print(f'PASS: x64 GUI executable; approved icon ({count} frames); version 0.3.0; no VC runtime DLL requirement')
 print(f'Executable bytes: {exe.stat().st_size}')

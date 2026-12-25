@@ -7,7 +7,7 @@
 <section class="download-section container" aria-label="Download Dev Toolbox">
   <div class="download-grid">
     <article class="download-card">
-      <div class="platform-icon">$windows_icon</div><h2>Dev Toolbox for Windows</h2><p class="platform-description">A fast native workbench for daily text,<br>encoding and SQLite tasks.</p>
+      <div class="platform-icon">$windows_icon</div><h2>Dev Toolbox for Windows</h2><p class="platform-description">A fast native workbench for daily text,<br>encoding and image tasks.</p>
       <dl class="platform-details"><div><dt>Requires</dt><dd>Windows 11, x64</dd></div><div><dt>Graphics</dt><dd>Direct3D 11 GPU / driver</dd></div><div><dt>Download</dt><dd>EXE installer · $windows_size</dd></div></dl>
       <a class="button button-primary" href="$windows_url">$download_icon Download for Windows</a><p class="asset-name">$windows_name</p>
       <p class="platform-note">Installs for your user account without administrator privileges, with a Start Menu entry and an optional desktop shortcut.</p>
@@ -21,7 +21,7 @@
       <p class="signing-note">Released under the MIT license. Third-party notices are bundled in the installer.</p>
     </article>
   </div>
-  <aside class="backup-note">$file_icon<div><strong>Local-only processing &amp; read-only SQLite</strong><p>All inputs and outputs remain in memory for the current session only and are cleared when the app closes. Database queries open SQLite files in strict read-only mode with a 500-row display cap and a 5-second timeout.</p></div></aside>
+  <aside class="backup-note">$file_icon<div><strong>Local-only processing</strong><p>Session text remains in memory and is cleared when the app closes. Files are read or saved only through local tool actions. Image processing runs in the background.</p></div></aside>
   <section class="download-information" aria-labelledby="before-title">
     <div><h2 id="before-title">Before you install.</h2><p>$release_maturity_note The Windows installer is currently unsigned and does not bundle any telemetry or auto-updater. AES-128-CBC requires explicit 16-byte Key|IV input and is intended for developer debugging rather than authenticated data storage.</p><a class="text-link" href="$release_url">Read the release notes</a></div>
     <div><h2>Verify your download.</h2><p>Compare your file's SHA-256 hash with the published checksums.</p><a class="text-link" href="$checksums_url">Download SHA256SUMS.txt</a><details class="checksum-details"><summary>Show checksums and verification command</summary><p>$windows_name</p><code>$windows_sha256</code><p>PowerShell</p><code>Get-FileHash .\$windows_name -Algorithm SHA256</code></details></div>
