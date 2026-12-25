@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="$language">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="$description">
+  <meta name="theme-color" content="#ffffff">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Dev Toolbox">
+  <meta property="og:title" content="$title">
+  <meta property="og:description" content="$description">
+  <meta property="og:url" content="$canonical">
+  <meta property="og:image" content="https://toolbox.microapp.store/assets/og-preview.png">
+  <meta property="og:locale" content="$og_locale">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="$canonical">
+  $alternates
+  <link rel="icon" type="image/png" href="$baseassets/logo.png">
+  <link rel="shortcut icon" href="$baseassets/favicon.ico">
+  <link rel="stylesheet" href="$baseassets/style.css">
+  <title>$title</title>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="$base" aria-label="Dev Toolbox home"><img src="$baseassets/logo.png" width="30" height="30" alt=""><span>Dev Toolbox</span></a>
+      <nav class="main-navigation" aria-label="Main navigation">$navigation</nav>
+      <details class="language-picker">
+        <summary aria-label="$language_label: $language_name">$language_icon<span>$language_code</span><span aria-hidden="true">⌄</span></summary>
+        <nav class="language-menu" aria-label="$language_label">$language_links</nav>
+      </details>
+      <a class="github-link" href="https://github.com/enilu/dev-tool-box" aria-label="Dev Toolbox on GitHub">$github_icon<span>GitHub</span></a>
+    </div>
+  </header>
+  <main id="main">$content</main>
+  <footer class="site-footer container">
+    <div><a class="brand footer-brand" href="$base"><img src="$baseassets/logo.png" width="24" height="24" alt=""><span>Dev Toolbox</span></a><p>Fast. Local. Native on Windows.</p></div>
+    <div class="footer-links"><a href="https://github.com/enilu/dev-tool-box">GitHub</a><a href="https://github.com/enilu/dev-tool-box/blob/main/LICENSE">MIT license</a><a href="https://github.com/enilu/dev-tool-box/blob/main/docs/RELEASING.md">Releasing</a></div>
+    <p class="footer-note">Built with Rust and GPUI Kit. All processing stays on your machine.</p>
+  </footer>
+</body>
+</html>

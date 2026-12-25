@@ -1,6 +1,12 @@
 # Dev Toolbox
 
-Rust + GPUI Kit 原生开发工具箱，参考 [Hexa](https://github.com/enilu/hexa) 的组件选型与浅色工作台布局。无需 JRE、Node.js 或 WebView。
+<img src="apps/desktop/resources/dev-toolbox-icon.png" width="72" alt="Dev Toolbox icon">
+
+**Rust + GPUI Kit 原生开发工具箱。**
+
+[Website](https://toolbox.microapp.store/) · [Download](https://toolbox.microapp.store/download/) · [Changelog](https://toolbox.microapp.store/changelog/)
+
+参考 [Hexa](https://github.com/enilu/hexa) 的组件选型、浅色工作台布局与开源发版规范。无需 JRE、Node.js 或 WebView。
 
 ## 运行
 
@@ -32,13 +38,16 @@ AES 输入框使用 `Key|IV` 格式，Key 和 IV 分别为 16 个 UTF-8 字节�
 ```text
 apps/desktop/         GPUI Kit 桌面界面
 crates/toolbox-core/  独立 Rust 文本处理与查询逻辑
+docs/                 发版流程与项目文档
 installer/windows/    Inno Setup 安装包配置
-scripts/              Windows 构建、测试与校验脚本
+scripts/              Windows 构建、测试、发版校验与官网生成脚本
+website/              零 JS 多语言静态官网源码（部署至 toolbox.microapp.store）
 ```
 
 ## 验证
 
 ```powershell
+python scripts/check_project.py
 cargo fmt --all -- --check
 cargo test --locked -p toolbox-core
 cargo check --locked --workspace
@@ -52,17 +61,19 @@ cargo check --locked --workspace
 
 `headless-tests` 使用 GPUI 的内存 TestPlatform 渲染真实组件、分发虚拟事件，验证工具操作、异步结果、错误状态和窗口尺寸下的控件边界。
 
-## Windows 安装包
+## Windows 安装包与发版
 
 ```powershell
 ./scripts/Build-Installer.ps1
 # 已构建发布版时：
 ./scripts/Build-Installer.ps1 -SkipAppBuild
+# 在隔离目录中静默验证安装与卸载：
+./scripts/Verify-Installer.ps1
 ```
 
-额外构建依赖：Inno Setup 6、Python 的 `pefile` 包。发布程序使用 Windows GUI 子系统和静态 MSVC CRT，嵌入正式 ICO 与版本信息；侧栏使用同一设计的 PNG。安装包输出为 `dist/installer/DevToolbox-Setup-0.2.0-x64.exe`，旁边附 SHA-256 文件。
+额外构建依赖：Inno Setup 6、Python 的 `pefile` 包。发布程序使用 Windows GUI 子系统和静态 MSVC CRT，嵌入正式 ICO 与版本信息；侧栏使用同一设计的 PNG。安装包输出为 `dist/installer/DevToolbox-Setup-0.2.0-x64.exe`，并同步生成 `SHA256SUMS.txt` 与 `.sha256` 文件。
 
-安装包面向 Windows 11 x64，默认按当前用户安装到本地应用目录，无需管理员权限，提供开始菜单入口和可选桌面快捷方式。卸载移除安装文件，不操作用户选择的数据库文件。包内附第三方许可。当前安装包未进行代码签名。
+完整发版与官网联动流程见 [docs/RELEASING.md](docs/RELEASING.md) 与 [website/README.md](website/README.md)。
 
 ## 开源协议
 
