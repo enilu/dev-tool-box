@@ -1,0 +1,11 @@
+[package]
+name = "dev-tool-box"
+version = "0.2.0"
+edition = "2021"
+[dependencies]
+gpui-kit = { version = "=0.13.0", default-features = false, features = ["gpui-pre", "component", "assets"] }
+toolbox-core = { path = "../../crates/toolbox-core" }
+anyhow = "1"
+
+[features]
+headless-tests = ["gpui-kit/test-support"]

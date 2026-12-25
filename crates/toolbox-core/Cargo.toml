@@ -1,0 +1,15 @@
+[package]
+name = "toolbox-core"
+version = "0.2.0"
+edition = "2021"
+[dependencies]
+anyhow = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+base64 = "0.22"
+url = "2"
+md5 = "0.7"
+regex = "1"
+similar = "2"
+aes = "0.8"
+cbc = { version = "0.1", features = ["alloc", "block-padding"] }
+rusqlite = { version = "0.32", features = ["bundled", "hooks"] }
