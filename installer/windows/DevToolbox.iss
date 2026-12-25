@@ -1,14 +1,23 @@
 #ifndef AppVersion
 #define AppVersion "0.2.0"
 #endif
+#ifndef AppIdentity
+#define AppIdentity "DevToolbox.Desktop"
+#endif
+#ifndef AppDisplayName
+#define AppDisplayName "Dev Toolbox"
+#endif
+#ifndef OutputName
+#define OutputName "DevToolbox-Setup-" + AppVersion + "-x64"
+#endif
 [Setup]
-AppId=DevToolbox.Desktop
-AppName=Dev Toolbox
+AppId={#AppIdentity}
+AppName={#AppDisplayName}
 AppVersion={#AppVersion}
 AppPublisher=Dev Toolbox
 AppComments=原生开发工具箱
 DefaultDirName={localappdata}\Programs\DevToolbox
-DefaultGroupName=Dev Toolbox
+DefaultGroupName={#AppDisplayName}
 DisableProgramGroupPage=yes
 DisableDirPage=no
 PrivilegesRequired=lowest
@@ -20,7 +29,7 @@ UninstallDisplayIcon={app}\DevToolbox.exe
 VersionInfoVersion={#AppVersion}.0
 VersionInfoDescription=Dev Toolbox Installer
 OutputDir=..\..\dist\installer
-OutputBaseFilename=DevToolbox-Setup-{#AppVersion}-x64
+OutputBaseFilename={#OutputName}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern

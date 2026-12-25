@@ -18,5 +18,6 @@ try {
     $installer = Get-Item "dist/installer/DevToolbox-Setup-$version-x64.exe"
     $hash = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
     "$hash  $($installer.Name)" | Set-Content -LiteralPath "$($installer.FullName).sha256" -Encoding ascii
+    "$hash  $($installer.Name)" | Set-Content -LiteralPath "dist/installer/SHA256SUMS.txt" -Encoding ascii
     $installer | Select-Object FullName, Length
 } finally { Pop-Location }
