@@ -6,6 +6,9 @@ test("JSON preserves large integers and rejects unsafe cross-format conversion",
   assert.match(jsonTool(source, "format"), /9007199254740993/);
   assert.match(jsonTool(source, "sort"), /^\{\n  "id"/);
   assert.throws(() => jsonTool(source, "yaml"), /Unsafe number/);
+  assert.throws(() => jsonTool('{"id":9007199254740993.0}', 'toml'), /Unsafe number/);
+  assert.match(jsonTool('id: 9007199254740993', 'from-yaml'), /9007199254740993/);
+  assert.match(jsonTool('id = 9007199254740993', 'from-toml'), /9007199254740993/);
   assert.match(jsonTool("name: local\ncount: 2", "from-yaml"), /"name": "local"/);
   assert.match(jsonTool('name = "local"', "from-toml"), /local/);
   assert.match(jsonTool('{"x":1}', "toml"), /x = 1/);

@@ -1,4 +1,4 @@
-import { parse, stringify, isLosslessNumber } from "lossless-json";
+import { parse, stringify, isLosslessNumber, toSafeNumberOrThrow } from "lossless-json";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import tomlParse from "@iarna/toml/parse-string.js";
 import tomlStringify from "@iarna/toml/stringify.js";
@@ -34,8 +34,9 @@ function sort(v) {
 }
 function native(v) {
   if (isLosslessNumber(v)) {
-    const n = Number(v.value);
-    if (!Number.isFinite(n) || !/[.eE]/.test(v.value) && !Number.isSafeInteger(n)) throw Error("Unsafe number for this format / 此格式无法安全表示该大整数");
+    let n;
+    try { n = toSafeNumberOrThrow(v.value); }
+    catch { throw Error("Unsafe number for this format / 此格式无法安全表示该数字"); }
     return n;
   }
   if (Array.isArray(v)) return v.map(native);
@@ -107,7 +108,7 @@ ${fields.length ? fields.map((f) => `    ${f.id}: ${f.t} = field(default=None, m
   return ({ go: 'package models\n\nimport "encoding/json"\nvar _ json.Number\n\n', python: "from __future__ import annotations\nfrom dataclasses import dataclass, field\nfrom decimal import Decimal\nfrom typing import Any\n# json_name metadata describes original keys; use a mapper when deserializing.\n\n" }[lang] || "") + blocks.reverse().join("\n\n");
 }
 function jsonTool(input, action) {
-  if (action === "from-yaml") return stringify(parseYaml(input, { maxAliasCount: 50 }), null, 2);
+  if (action === "from-yaml") return stringify(parseYaml(input, { maxAliasCount: 50, intAsBigInt: true }), null, 2);
   if (action === "from-toml") return stringify(TOML.parse(input), null, 2);
   let v = parse(input);
   if (action === "unescape") {
