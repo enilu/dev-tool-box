@@ -5,12 +5,14 @@ on:
       - 'website/**'
       - 'scripts/build_site.py'
       - 'scripts/check_site.py'
+      - 'scripts/web_tools.py'
       - '.github/workflows/pages.yml'
   pull_request:
     paths-ignore:
       - 'website/**'
       - 'scripts/build_site.py'
       - 'scripts/check_site.py'
+      - 'scripts/web_tools.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:

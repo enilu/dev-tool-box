@@ -7,6 +7,7 @@ import argparse
 import json
 import re
 import shutil
+from web_tools import build_tools
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'website'
@@ -182,6 +183,9 @@ def build(output, release_path):
     for path in (SOURCE / 'static').iterdir():
         if path.is_file():
             shutil.copy2(path, assets / path.name)
+    if not (SOURCE / 'static/tools/app.js').is_file():
+        raise ValueError('Run npm ci && npm run build in website/ before building pages')
+    shutil.copytree(SOURCE / 'static/tools', assets / 'tools', dirs_exist_ok=True)
     (output / '.nojekyll').write_text('', encoding='utf-8')
     print(f'Built localized site pages for {release["tag_name"]}: {output}')
 
@@ -192,6 +196,7 @@ def build_language(output, release, releases, windows, checksums, language):
     context = {f'{name}_icon': icon(name) for name in PATHS}
     context.update(
         version=escape(version),
+        script_policy="'none'", extra_head='', page_scripts='',
         release_status=tr('Preview release' if release['prerelease'] else 'Stable release', language),
         release_date=date_label(release['published_at'], language),
         release_url=escape(release['html_url'], quote=True),
@@ -232,7 +237,7 @@ def build_language(output, release, releases, windows, checksums, language):
     for name, route, title, description in routes:
         base = '../' if route else './'
         links = []
-        for nav_name, nav_route, label in [('home', '', 'Home'), ('changelog', 'changelog/', 'Changelog'), ('download', 'download/', 'Download')]:
+        for nav_name, nav_route, label in [('home', '', 'Home'), ('tools', 'tools/', 'Online tools'), ('changelog', 'changelog/', 'Changelog'), ('download', 'download/', 'Download')]:
             current = ' aria-current="page"' if nav_name == name else ''
             links.append(f'<a href="{base}{nav_route}"{current}>{tr(label, language)}</a>')
         localized = language_context(language, route)
@@ -259,7 +264,7 @@ def build_language(output, release, releases, windows, checksums, language):
     )
     navigation = ''.join(
         f'<a href="/{prefix}{route}">{tr(label, language)}</a>'
-        for route, label in [('', 'Home'), ('changelog/', 'Changelog'), ('download/', 'Download')]
+        for route, label in [('', 'Home'), ('tools/', 'Online tools'), ('changelog/', 'Changelog'), ('download/', 'Download')]
     )
     (output / prefix / '404.html').write_text(
         layout.substitute(
@@ -276,6 +281,7 @@ def build_language(output, release, releases, windows, checksums, language):
         encoding='utf-8',
     )
 
+    build_tools(output, prefix, language, layout, context, language_context, SITE_URL)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

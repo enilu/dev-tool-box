@@ -127,5 +127,8 @@
   "A fast, local developer toolbox built with Rust and GPUI Kit. Twelve tools for data, encoding, time and images.": "A fast, local developer toolbox built with Rust and GPUI Kit. Twelve tools for data, encoding, time and images.",
   "Expand to twelve local tools with timestamps, JWT inspection and HMAC verification, UUID and random key generation, Cron previews, number bases and colors, QR codes and image conversion.": "Expand to twelve local tools with timestamps, JWT inspection and HMAC verification, UUID and random key generation, Cron previews, number bases and colors, QR codes and image conversion.",
   "Add JSON/YAML/TOML conversion, entity code generation, extended encodings and hashes, file checksums and a step-by-step transformation pipeline.": "Add JSON/YAML/TOML conversion, entity code generation, extended encodings and hashes, file checksums and a step-by-step transformation pipeline.",
-  "Improve large-input limits, decompression errors, conversion feedback, Cron Sunday ranges and background image processing; extend regression coverage.": "Improve large-input limits, decompression errors, conversion feedback, Cron Sunday ranges and background image processing; extend regression coverage."
+  "Improve large-input limits, decompression errors, conversion feedback, Cron Sunday ranges and background image processing; extend regression coverage.": "Improve large-input limits, decompression errors, conversion feedback, Cron Sunday ranges and background image processing; extend regression coverage.",
+  "Online tools": "Online tools",
+  "Open online tools": "Open online tools",
+  "Desktop built with Rust and GPUI Kit. Web tools run locally in your browser.": "Desktop built with Rust and GPUI Kit. Web tools run locally in your browser."
 }

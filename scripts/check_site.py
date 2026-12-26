@@ -4,7 +4,8 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 import argparse
 import re
-from build_site import LANGUAGES, SITE_URL
+from build_site import LANGUAGES, SITE_URL, SOURCE
+from web_tools import TOOLS
 
 
 class Page(HTMLParser):
@@ -16,6 +17,8 @@ class Page(HTMLParser):
         self.main = 0
         self.language = None
         self.scripts = 0
+        self.script_sources = []
+        self.csp = ''
         self.passwords = 0
         self.alternates = {}
         self.canonical = None
@@ -31,6 +34,11 @@ class Page(HTMLParser):
             self.main += 1
         if tag in {'script', 'iframe'}:
             self.scripts += 1
+            self.script_sources.append(attrs.get('src'))
+        if tag == 'meta' and attrs.get('http-equiv') == 'Content-Security-Policy':
+            self.csp = attrs.get('content', '')
+        if tag == 'script' and attrs.get('src'):
+            self.links.append(attrs['src'])
         if tag == 'input' and attrs.get('type') == 'password':
             self.passwords += 1
         if tag == 'link' and attrs.get('rel') == 'alternate':
@@ -51,8 +59,12 @@ class Page(HTMLParser):
 def check(root):
     root = root.resolve()
     expected = {'.nojekyll', 'assets/style.css', 'assets/logo.png', 'assets/favicon.ico', 'assets/og-preview.png'}
+    expected.add('assets/tools.css')
+    expected.update('assets/tools/' + p.name for p in (SOURCE / 'static/tools').iterdir() if p.is_file())
     for _, (prefix, _, _) in LANGUAGES.items():
         expected.update(prefix + name for name in ['index.html', 'changelog/index.html', 'download/index.html', '404.html'])
+        expected.add(prefix + 'tools/index.html')
+        expected.update(prefix + 'tools/' + slug + '/index.html' for slug in TOOLS)
     actual = {p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()}
     assert actual == expected, f'Unexpected/missing published files: {actual ^ expected}'
     parsed = {}
@@ -66,7 +78,11 @@ def check(root):
         prefix = LANGUAGES[language][0]
         route = relative.removeprefix(prefix).removesuffix('index.html')
         assert parser.language == language and parser.headings == 1 and parser.main == 1, path
-        assert parser.scripts == 0 and parser.passwords == 0, path
+        active = route in {f'tools/{slug}/' for slug in TOOLS}
+        assert parser.scripts == int(active), path
+        assert parser.script_sources == (['/assets/tools/app.js'] if active else []), path
+        assert ("script-src 'self'" if active else "script-src 'none'") in parser.csp, path
+        assert "connect-src 'none'" in parser.csp and "form-action 'none'" in parser.csp, path
         assert parser.canonical == SITE_URL + (prefix if route == '404.html' else prefix + route), path
         assert parser.alternates == {**{lang: SITE_URL + p + route for lang, (p, _, _) in LANGUAGES.items()}, 'x-default': SITE_URL + route}, path
         assert parser.language_links == {lang: '/' + p + route for lang, (p, _, _) in LANGUAGES.items()}, path
@@ -91,7 +107,7 @@ def check(root):
                 assert unquote(url.fragment) in parsed[target].ids, f'Missing anchor: {link}'
     css = (root / 'assets/style.css').read_text(encoding='utf-8')
     assert '@import' not in css and 'url(http' not in css
-    print('PASS: localized pages, 404 pages, same-page language switching, canonical/hreflang, assets/anchors, no runtime JS')
+    print('PASS: localized tools and marketing pages, navigation, canonical/hreflang, local assets, page-specific script policy')
 
 
 if __name__ == '__main__':

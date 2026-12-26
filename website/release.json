@@ -1,22 +1,41 @@
 [
   {
+    "tag_name": "v0.3.0",
+    "html_url": "https://github.com/enilu/dev-tool-box/releases/tag/v0.3.0",
+    "published_at": "2026-12-25T06:35:15Z",
+    "prerelease": false,
+    "draft": false,
+    "assets": [
+      {
+        "name": "DevToolbox-Setup-0.3.0-x64.exe",
+        "size": 10584779,
+        "digest": "sha256:16b35722e743b8e33b77dd8693aafaa05a06cd72a09cd7c69709b581b215d4aa",
+        "browser_download_url": "https://github.com/enilu/dev-tool-box/releases/download/v0.3.0/DevToolbox-Setup-0.3.0-x64.exe"
+      },
+      {
+        "name": "SHA256SUMS.txt",
+        "size": 98,
+        "digest": "sha256:d6452695e03afd8538523702b7591b5717241cf8eaac1563d780b94ba2b62ef7",
+        "browser_download_url": "https://github.com/enilu/dev-tool-box/releases/download/v0.3.0/SHA256SUMS.txt"
+      }
+    ]
+  },
+  {
     "tag_name": "v0.2.0",
     "html_url": "https://github.com/enilu/dev-tool-box/releases/tag/v0.2.0",
     "published_at": "2026-12-25T03:07:37Z",
-    "draft": false,
     "prerelease": false,
+    "draft": false,
     "assets": [
       {
         "name": "DevToolbox-Setup-0.2.0-x64.exe",
         "size": 10561521,
-        "state": "uploaded",
         "digest": "sha256:d4181f1694a9db71f70206f9d4fd5b7580c96b365c49a4143444a0b775366002",
         "browser_download_url": "https://github.com/enilu/dev-tool-box/releases/download/v0.2.0/DevToolbox-Setup-0.2.0-x64.exe"
       },
       {
         "name": "SHA256SUMS.txt",
         "size": 98,
-        "state": "uploaded",
         "digest": "sha256:3e16a2f8223160804aa77e4dc66832d0dbd3e054c2c87cfbaf723b7fff0e6922",
         "browser_download_url": "https://github.com/enilu/dev-tool-box/releases/download/v0.2.0/SHA256SUMS.txt"
       }

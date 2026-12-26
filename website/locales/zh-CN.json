@@ -127,5 +127,8 @@
   "A fast, local developer toolbox built with Rust and GPUI Kit. Twelve tools for data, encoding, time and images.": "基于 Rust 与 GPUI Kit 的轻量本地开发工具箱，十二项工具覆盖数据、编解码、时间与图片。",
   "Expand to twelve local tools with timestamps, JWT inspection and HMAC verification, UUID and random key generation, Cron previews, number bases and colors, QR codes and image conversion.": "扩展为十二项本地工具，新增时间戳、JWT 解析与 HMAC 验签、UUID 与随机密钥、Cron 预览、进制与颜色、二维码及图片转换。",
   "Add JSON/YAML/TOML conversion, entity code generation, extended encodings and hashes, file checksums and a step-by-step transformation pipeline.": "新增 JSON/YAML/TOML 互转、实体类生成、更多编解码与哈希、文件校验及逐步转换流水线。",
-  "Improve large-input limits, decompression errors, conversion feedback, Cron Sunday ranges and background image processing; extend regression coverage.": "完善大文本限制、解压超限报错、转换错误提示、Cron 周日范围及图片后台处理，并补充回归测试。"
+  "Improve large-input limits, decompression errors, conversion feedback, Cron Sunday ranges and background image processing; extend regression coverage.": "完善大文本限制、解压超限报错、转换错误提示、Cron 周日范围及图片后台处理，并补充回归测试。",
+  "Online tools": "在线工具",
+  "Open online tools": "打开在线工具",
+  "Desktop built with Rust and GPUI Kit. Web tools run locally in your browser.": "桌面版使用 Rust 与 GPUI Kit，在线工具在浏览器本地运行。"
 }

@@ -9,3 +9,7 @@
 .DS_Store
 Thumbs.db
 *.log
+
+/website/node_modules/
+/website/static/tools/
+/scripts/__pycache__/

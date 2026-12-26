@@ -54,7 +54,7 @@ crates/toolbox-core/  独立 Rust 文本处理与查询逻辑
 docs/                 发版流程与项目文档
 installer/windows/    Inno Setup 安装包配置
 scripts/              Windows 构建、测试、发版校验与官网生成脚本
-website/              零 JS 多语言静态官网源码（部署至 toolbox.microapp.store）
+website/              多语言静态官网与九项浏览器本地工具（部署至 toolbox.microapp.store）
 ```
 
 ## 验证

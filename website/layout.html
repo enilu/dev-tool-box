@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <meta name="description" content="$description">
   <meta name="theme-color" content="#ffffff">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src $script_policy; worker-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Dev Toolbox">
   <meta property="og:title" content="$title">
@@ -21,6 +21,7 @@
   <link rel="shortcut icon" href="$baseassets/favicon.ico">
   <link rel="stylesheet" href="$baseassets/style.css">
   <title>$title</title>
+  $extra_head
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -39,7 +40,8 @@
   <footer class="site-footer container">
     <div><a class="brand footer-brand" href="$base"><img src="$baseassets/logo.png" width="24" height="24" alt=""><span>Dev Toolbox</span></a><p>Fast. Local. Native on Windows.</p></div>
     <div class="footer-links"><a href="https://github.com/enilu/dev-tool-box">GitHub</a><a href="https://github.com/enilu/dev-tool-box/blob/main/LICENSE">MIT license</a><a href="https://github.com/enilu/dev-tool-box/blob/main/docs/RELEASING.md">Releasing</a></div>
-    <p class="footer-note">Built with Rust and GPUI Kit. All processing stays on your machine.</p>
+    <p class="footer-note">Desktop built with Rust and GPUI Kit. Web tools run locally in your browser.</p>
   </footer>
+$page_scripts
 </body>
 </html>
