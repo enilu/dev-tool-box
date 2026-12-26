@@ -8,6 +8,13 @@
     "test:browser": "playwright test"
   },
   "dependencies": {
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-javascript": "6.2.5",
+    "@codemirror/lang-json": "6.0.2",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/search": "6.7.3",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.5",
     "@iarna/toml": "2.2.5",
     "@noble/hashes": "2.0.1",
     "diff": "8.0.4",

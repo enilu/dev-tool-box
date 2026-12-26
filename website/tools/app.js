@@ -1,6 +1,8 @@
+import { setupWorkspace } from "./workspace.js";
 const zh = document.documentElement.lang === "zh-CN";
 const t = (en, cn) => zh ? cn : en;
 const host = document.querySelector("#tool-app"), tool = host.dataset.tool;
+host.inert = true;
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, attrs = {}) => {
   const e = document.createElement(tag);
@@ -16,7 +18,7 @@ const actions = {
   convert: [["radix", t("Number base", "进制转换")], ["color", t("Color", "颜色转换")]]
 };
 const samples = { json: '{"name":"Dev Toolbox","id":9007199254740993,"active":true,"tags":["local","web"],"meta":{"version":"0.3.0"}}', encoding: "Hello 你好 🌍", jwt: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZW1vIiwiZXhwIjoxODkzNDU2MDAwfQ.", uuid: "", timestamp: "1735689600\n2025-01-01T00:00:00Z", regex: "Order A-1024\nOrder B-2048", diff: "Hello world\nVersion 1\n", convert: "255", qrcode: "https://toolbox.microapp.store/" };
-let worker, timer, full = "", busy = false, generation = 0, canvas, logoFile;
+let worker, timer, full = "", busy = false, generation = 0, canvas, logoFile, workbench;
 const toolbar = el("div", void 0, { class: "tool-toolbar" });
 host.append(toolbar);
 function field(id, label, type = "text", value = "", parent = toolbar) {
@@ -117,6 +119,7 @@ button("clear", t("Clear", "清空"), () => {
   output.value = "";
   preview.replaceChildren();
   canvas = null;
+  workbench?.reset();
   status(t("Cleared", "已清空"));
 });
 button("copy", t("Copy result", "复制结果"), async () => {
@@ -209,27 +212,11 @@ async function show(result, job) {
     const swatch = el("input", void 0, { type: "color", value: result.hex, "aria-label": t("Color preview", "颜色预览"), disabled: "" });
     preview.append(swatch);
   }
-  if (tool === "json" && $("action").value === "tree") {
-    const { parse, isLosslessNumber, stringify } = await import("./json-tree.js");
-    if (job !== generation) return;
-    let count = 0;
-    const tree = (v, key) => {
-      if (++count > 1500) return el("p", t("Tree preview limit reached", "已达到树预览上限"));
-      if (v && typeof v === "object" && !isLosslessNumber(v)) {
-        const d = el("details"), s = el("summary", key + (Array.isArray(v) ? ` [${v.length}]` : ` {${Object.keys(v).length}}`));
-        d.open = count < 3;
-        d.append(s);
-        for (const [k, x] of Object.entries(v)) d.append(tree(x, k));
-        return d;
-      }
-      return el("pre", key + ": " + stringify(v));
-    };
-    preview.append(tree(parse(full), "root"));
-  }
 }
 async function execute(file) {
   stop();
   const job = ++generation;
+  const started = performance.now();
   full = "";
   output.value = "";
   preview.replaceChildren();
@@ -243,17 +230,20 @@ async function execute(file) {
     const payload = { tool, input: input.value, second: $("second")?.value, action: $("action")?.value || "", param: $("param")?.value || "", flags: $("flags")?.value, count: $("count")?.value, length: $("length")?.value, style: $("style")?.value, base: $("base")?.value, level: $("level")?.value };
     if (file) payload.fileBytes = await file.arrayBuffer();
     if (job !== generation) return;
-    worker = new Worker("/assets/tools/worker.js", { type: "module" });
+    worker = new Worker("/assets/tools/worker.js" + new URL(import.meta.url).search, { type: "module" });
     worker.onmessage = async ({ data }) => {
       if (job !== generation) return;
       stop();
       if (data.error) {
         status(data.error, true);
+        workbench?.error(data.error);
         return;
       }
       try {
         await show(data.result, job);
-        if (job === generation) status(t("Done · processed locally", "完成 · 已在浏览器本地处理"));
+        if (job !== generation) return;
+        workbench?.render(data.result, payload);
+        if (job === generation) status(t("Done · processed locally", "完成 · 已在浏览器本地处理") + ` · ${Math.round(performance.now() - started)} ms`);
       } catch (e) {
         if (job === generation) status(e.message, true);
       }
@@ -281,10 +271,16 @@ $("action")?.addEventListener("change", () => {
 host.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
     e.preventDefault();
+    e.stopPropagation();
     execute();
   }
-});
+}, true);
 window.addEventListener("pagehide", () => {
   stop();
 });
+runButton.disabled = true;
+workbench = await setupWorkspace({ host, toolbar, grid, inputPanel, outputPanel, input, output, preview, buttons, status, execute });
+runButton.disabled = false;
+host.dataset.ready = "true";
+host.inert = false;
 if (tool === "uuid") execute();

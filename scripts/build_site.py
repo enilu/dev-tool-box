@@ -196,7 +196,7 @@ def build_language(output, release, releases, windows, checksums, language):
     context = {f'{name}_icon': icon(name) for name in PATHS}
     context.update(
         version=escape(version),
-        script_policy="'none'", extra_head='', page_scripts='',
+        script_policy="'none'", style_policy="style-src 'self';", extra_head='', page_scripts='',
         release_status=tr('Preview release' if release['prerelease'] else 'Stable release', language),
         release_date=date_label(release['published_at'], language),
         release_url=escape(release['html_url'], quote=True),

@@ -4,7 +4,7 @@ import tomlParse from "@iarna/toml/parse-string.js";
 import tomlStringify from "@iarna/toml/stringify.js";
 const TOML = { parse: tomlParse, stringify: tomlStringify };
 import { md5 } from "@noble/hashes/legacy.js";
-import { createTwoFilesPatch } from "diff";
+import { createTwoFilesPatch, diffLines } from "diff";
 import QRCode from "qrcode";
 import { v4, v7 } from "uuid";
 const LIMIT = 2 * 1024 * 1024;
@@ -35,8 +35,11 @@ function sort(v) {
 function native(v) {
   if (isLosslessNumber(v)) {
     let n;
-    try { n = toSafeNumberOrThrow(v.value); }
-    catch { throw Error("Unsafe number for this format / 此格式无法安全表示该数字"); }
+    try {
+      n = toSafeNumberOrThrow(v.value);
+    } catch {
+      throw Error("Unsafe number for this format / 此格式无法安全表示该数字");
+    }
     return n;
   }
   if (Array.isArray(v)) return v.map(native);
@@ -185,7 +188,7 @@ async function jwt(token, secret = "") {
   const parts = token.trim().split(".");
   if (parts.length !== 3 || !parts.every((p) => /^[\w-]*$/.test(p))) throw Error("Invalid JWT / JWT 格式错误");
   const header = parse(decoder.decode(unb64(parts[0]))), payload = parse(decoder.decode(unb64(parts[1])));
-  if (!header || typeof header !== 'object' || Array.isArray(header) || !payload || typeof payload !== 'object' || Array.isArray(payload)) throw Error('JWT header/payload must be objects / JWT 头与载荷必须是对象');
+  if (!header || typeof header !== "object" || Array.isArray(header) || !payload || typeof payload !== "object" || Array.isArray(payload)) throw Error("JWT header/payload must be objects / JWT 头与载荷必须是对象");
   let signature = "Not verified / 未验签";
   if (secret) {
     const hash = { HS256: "SHA-256", HS384: "SHA-384", HS512: "SHA-512" }[header.alg];
@@ -194,7 +197,7 @@ async function jwt(token, secret = "") {
     signature = await crypto.subtle.verify("HMAC", k, unb64(parts[2]), bytes(parts[0] + "." + parts[1])) ? "Signature valid / 签名有效" : "Signature invalid / 签名无效";
   }
   const times = {};
-  const number = value => isLosslessNumber(value) ? Number(value.value) : typeof value === 'number' ? value : null;
+  const number = (value) => isLosslessNumber(value) ? Number(value.value) : typeof value === "number" ? value : null;
   for (const k of ["iat", "nbf", "exp"]) if (number(payload[k]) !== null) {
     const d = new Date(number(payload[k]) * 1e3);
     times[k] = { utc: d.toISOString(), local: d.toString() };
@@ -315,10 +318,10 @@ async function run(p) {
         matches.push({ index: m.index, match: m[0], groups: m.slice(1), named: m.groups });
         if (matches.length >= 1e4) throw Error("More than 10000 matches / 匹配数量超限");
       }
-      return { text: JSON.stringify(matches, null, 2) };
+      return { text: JSON.stringify(matches, null, 2), matches };
     }
     case "diff":
-      return { text: createTwoFilesPatch("original", "modified", p.input, p.second, "", "") };
+      return { text: createTwoFilesPatch("original", "modified", p.input, p.second, "", ""), changes: diffLines(p.input, p.second) };
     case "convert":
       return p.action === "color" ? color(p.input) : { text: radix(p.input, p.base) };
     case "qrcode": {

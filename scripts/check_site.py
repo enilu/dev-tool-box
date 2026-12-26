@@ -19,6 +19,7 @@ class Page(HTMLParser):
         self.scripts = 0
         self.script_sources = []
         self.csp = ''
+        self.style_nonce = None
         self.passwords = 0
         self.alternates = {}
         self.canonical = None
@@ -37,6 +38,8 @@ class Page(HTMLParser):
             self.script_sources.append(attrs.get('src'))
         if tag == 'meta' and attrs.get('http-equiv') == 'Content-Security-Policy':
             self.csp = attrs.get('content', '')
+        if tag == 'meta' and attrs.get('name') == 'tool-style-nonce':
+            self.style_nonce = attrs.get('content')
         if tag == 'script' and attrs.get('src'):
             self.links.append(attrs['src'])
         if tag == 'input' and attrs.get('type') == 'password':
@@ -80,7 +83,12 @@ def check(root):
         assert parser.language == language and parser.headings == 1 and parser.main == 1, path
         active = route in {f'tools/{slug}/' for slug in TOOLS}
         assert parser.scripts == int(active), path
-        assert parser.script_sources == (['/assets/tools/app.js'] if active else []), path
+        assert (len(parser.script_sources) == 1 and re.fullmatch(r'/assets/tools/app\.js\?v=[a-f0-9]{16}', parser.script_sources[0])) if active else parser.script_sources == [], path
+        if active:
+            assert parser.style_nonce and f"'nonce-{parser.style_nonce}'" in parser.csp, path
+            assert "style-src-attr 'unsafe-inline'" in parser.csp, path
+        else:
+            assert "style-src 'self';" in parser.csp and 'unsafe-inline' not in parser.csp, path
         assert ("script-src 'self'" if active else "script-src 'none'") in parser.csp, path
         assert "connect-src 'none'" in parser.csp and "form-action 'none'" in parser.csp, path
         assert parser.canonical == SITE_URL + (prefix if route == '404.html' else prefix + route), path

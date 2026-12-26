@@ -1,5 +1,8 @@
 """Generate localized browser tools using the existing static site layout."""
 from html import escape
+import secrets
+import hashlib
+from pathlib import Path
 
 TOOLS = {
     'json': ('JSON workbench', 'JSON 工作台', 'Format, fold and convert JSON, YAML and TOML; generate entity code.', '格式化、折叠、转换 JSON/YAML/TOML，生成实体类代码。'),
@@ -15,19 +18,26 @@ TOOLS = {
 
 
 def build_tools(output, prefix, language, layout, context, language_context, site_url):
+    bundle_dir = Path(__file__).resolve().parents[1] / 'website/static/tools'
+    bundle_hash = hashlib.sha256()
+    for bundle in sorted(bundle_dir.glob('*.js')):
+        bundle_hash.update(bundle.read_bytes())
+    asset_version = bundle_hash.hexdigest()[:16]
     zh = language == 'zh-CN'
     def text(en, cn):
         return cn if zh else en
     def nav(route):
         return ''.join(f'<a href="/{prefix}{r}"' + (' aria-current="page"' if r == 'tools/' else '') + f'>{label}</a>' for r, label in [('', text('Home', '首页')), ('tools/', text('Online tools', '在线工具')), ('changelog/', text('Changelog', '更新记录')), ('download/', text('Download', '下载'))])
     def render(route, title, description, content, active=False):
+        nonce = secrets.token_urlsafe(18)
         values = context | language_context(language, route) | dict(
             title=escape(title + ' — Dev Toolbox'), description=escape(description, quote=True),
             canonical=site_url + prefix + route, base='/' + prefix, baseassets='/assets',
             navigation=nav(route), content=content,
             script_policy="'self'" if active else "'none'",
-            extra_head='<link rel="stylesheet" href="/assets/tools.css">',
-            page_scripts='<script type="module" src="/assets/tools/app.js"></script>' if active else '',
+            style_policy=f"style-src 'self' 'nonce-{nonce}'; style-src-attr 'unsafe-inline';" if active else "style-src 'self';",
+            extra_head='<link rel="stylesheet" href="/assets/tools.css">' + (f'<meta name="tool-style-nonce" content="{nonce}">' if active else ''),
+            page_scripts=f'<script type="module" src="/assets/tools/app.js?v={asset_version}"></script>' if active else '',
         )
         destination = output / prefix / route / 'index.html'
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -46,5 +56,5 @@ def build_tools(output, prefix, language, layout, context, language_context, sit
     for slug, v in TOOLS.items():
         title, description = (v[1], v[3]) if zh else (v[0], v[2])
         tabs = ''.join(f'<a href="/{prefix}tools/{s}/"' + (' aria-current="page"' if s == slug else '') + f'>{escape(vv[1 if zh else 0])}</a>' for s, vv in TOOLS.items())
-        content = f'<section class="container tool-heading"><a class="text-link" href="/{prefix}tools/">← ' + text('All tools', '全部工具') + f'</a><h1>{escape(title)}</h1><p>{escape(description)}</p></section><div class="container tool-shell"><nav class="tool-tabs" aria-label="' + text('Online tools', '在线工具') + '">' + tabs + f'</nav><div id="tool-app" data-tool="{slug}"></div><noscript>' + text('Enable JavaScript to use this local browser tool.', '请启用 JavaScript 使用此浏览器本地工具。') + '</noscript><p id="tool-hint" class="tool-hint">' + escape(hints.get(slug, text('Input limit: 2 MiB. Ctrl/Cmd+Enter to run. Copy or download results before leaving.', '输入上限 2 MiB，Ctrl/Cmd+Enter 执行。离开页面前请复制或下载结果。'))) + '</p><p class="tool-privacy">' + privacy + '</p></div>'
+        content = f'<section class="container tool-heading"><a class="text-link" href="/{prefix}tools/">← ' + text('All tools', '全部工具') + f'</a><h1>{escape(title)}</h1></section><div class="container tool-shell"><nav class="tool-tabs" aria-label="' + text('Online tools', '在线工具') + '">' + tabs + f'</nav><div id="tool-app" data-tool="{slug}"></div><noscript>' + text('Enable JavaScript to use this local browser tool.', '请启用 JavaScript 使用此浏览器本地工具。') + '</noscript><details class="tool-help"><summary>' + text('Help & limits', '使用说明与限制') + '</summary><p>' + escape(description) + '</p><p id="tool-hint" class="tool-hint">' + escape(hints.get(slug, text('Input limit: 2 MiB. Ctrl/Cmd+Enter to run. Copy or download results before leaving.', '输入上限 2 MiB，Ctrl/Cmd+Enter 执行。离开页面前请复制或下载结果。'))) + '</p></details><p class="tool-privacy">' + privacy + '</p></div>'
         render(f'tools/{slug}/', title, description, content, True)
