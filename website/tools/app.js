@@ -90,7 +90,7 @@ outputPanel.append(output);
 const preview = el("div", void 0, { id: "preview" });
 outputPanel.append(preview);
 const buttons = el("div", void 0, { class: "tool-buttons" });
-host.append(buttons);
+host.insertBefore(buttons, grid);
 function button(id, title, fn, primary = false) {
   const b = el("button", title, { id, type: "button", class: "button " + (primary ? "button-primary" : "button-secondary") });
   b.addEventListener("click", fn);

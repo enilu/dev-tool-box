@@ -56,6 +56,13 @@ test("desktop and mobile layouts fit; QR PNG is downloadable", async ({ page }) 
     for (const route of ["tools/", "tools/json/", "tools/encoding/", "tools/qrcode/"]) {
       await page.goto("/zh-CN/" + route);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      if (route !== 'tools/') {
+        const shell = await page.locator('.tool-shell').boundingBox();
+        expect(shell.width).toBe(width);
+        const buttons = await page.locator('.tool-buttons').boundingBox();
+        const input = await page.locator('#input').boundingBox();
+        expect(buttons.y + buttons.height).toBeLessThanOrEqual(input.y);
+      }
     }
   }
   await page.locator("#run").click();
