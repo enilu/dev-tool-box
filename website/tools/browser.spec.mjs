@@ -62,6 +62,11 @@ test("desktop and mobile layouts fit; QR PNG is downloadable", async ({ page }) 
         const buttons = await page.locator('.tool-buttons').boundingBox();
         const input = await page.locator('#input').boundingBox();
         expect(buttons.y + buttons.height).toBeLessThanOrEqual(input.y);
+      } else {
+        const cards = await page.locator('.tool-cards').boundingBox();
+        const header = await page.locator('.header-inner').boundingBox();
+        expect(cards.width).toBe(header.width);
+        expect(cards.x).toBe(header.x);
       }
     }
   }
