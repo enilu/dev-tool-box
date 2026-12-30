@@ -5,7 +5,7 @@ from urllib.parse import unquote, urlsplit
 import argparse
 import re
 from build_site import LANGUAGES, SITE_URL, SOURCE
-from web_tools import TOOLS
+from web_tools import TOOLS, DOCUMENT_TOOLS
 
 
 class Page(HTMLParser):
@@ -63,7 +63,7 @@ def check(root):
     root = root.resolve()
     expected = {'.nojekyll', 'assets/style.css', 'assets/logo.png', 'assets/favicon.ico', 'assets/og-preview.png'}
     expected.add('assets/tools.css')
-    expected.update('assets/tools/' + p.name for p in (SOURCE / 'static/tools').iterdir() if p.is_file())
+    expected.update('assets/tools/' + p.relative_to(SOURCE / 'static/tools').as_posix() for p in (SOURCE / 'static/tools').rglob('*') if p.is_file())
     for _, (prefix, _, _) in LANGUAGES.items():
         expected.update(prefix + name for name in ['index.html', 'changelog/index.html', 'download/index.html', '404.html'])
         expected.add(prefix + 'tools/index.html')
@@ -90,7 +90,9 @@ def check(root):
         else:
             assert "style-src 'self';" in parser.csp and 'unsafe-inline' not in parser.csp, path
         assert ("script-src 'self'" if active else "script-src 'none'") in parser.csp, path
-        assert "connect-src 'none'" in parser.csp and "form-action 'none'" in parser.csp, path
+        document_page = route in {f'tools/{slug}/' for slug in DOCUMENT_TOOLS}
+        assert ("connect-src 'self'" if document_page else "connect-src 'none'") in parser.csp, path
+        assert "form-action 'none'" in parser.csp, path
         assert parser.canonical == SITE_URL + (prefix if route == '404.html' else prefix + route), path
         assert parser.alternates == {**{lang: SITE_URL + p + route for lang, (p, _, _) in LANGUAGES.items()}, 'x-default': SITE_URL + route}, path
         assert parser.language_links == {lang: '/' + p + route for lang, (p, _, _) in LANGUAGES.items()}, path

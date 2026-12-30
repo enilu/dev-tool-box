@@ -1,5 +1,8 @@
 import { test, expect } from "@playwright/test";
 import path from "node:path";
+import { readFile } from "node:fs/promises";
+import { PDFDocument } from "pdf-lib";
+import { unzipSync } from "fflate";
 async function fillInput(page, id, value) {
   const tab = page.locator('.workspace-tabs [aria-controls="panel-input"]');
   if (await tab.isVisible()) await tab.click();
@@ -76,7 +79,7 @@ test("desktop and mobile layouts fit; QR PNG is downloadable", async ({ page }) 
         const input = await page.locator("#panel-input").boundingBox();
         expect(buttons.y + buttons.height).toBeLessThanOrEqual(input.y);
       } else {
-        const cards = await page.locator(".tool-cards").boundingBox();
+        const cards = await page.locator(".tool-cards").first().boundingBox();
         const header = await page.locator(".header-inner").boundingBox();
         expect(cards.width).toBe(header.width);
         expect(cards.x).toBe(header.x);
@@ -150,4 +153,121 @@ test("specialized views, per-value copies and source diff highlights", async ({ 
   await expect(page.locator('[data-for="second"] .diff-added')).not.toHaveCount(0);
   const left = await page.locator("#panel-input").boundingBox(), right = await page.locator("#panel-second").boundingBox();
   expect(right.x).toBeGreaterThan(left.x + left.width);
+});
+async function documentFixture(widths) {
+  const pdf = await PDFDocument.create();
+  widths.forEach((w, i) => pdf.addPage([w, 400]).drawText("Document page " + (i + 1), { x: 20, y: 300 }));
+  return Buffer.from(await pdf.save());
+}
+async function downloadDocument(page) {
+  const event = page.waitForEvent("download");
+  await page.locator("#doc-download").click();
+  const file = await event;
+  return { name: file.suggestedFilename(), bytes: new Uint8Array(await readFile(await file.path())) };
+}
+test("PDF merge works in both languages with local thumbnails and preserves selected file order", async ({ page }) => {
+  const errors = [], outbound = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("request", (r) => {
+    if (!r.url().startsWith("blob:") && (r.method() !== "GET" || !r.url().startsWith("http://127.0.0.1:4173/"))) outbound.push(r.url());
+  });
+  page.on("console", (m) => {
+    if (m.type() === "error" && /Content Security Policy|Refused to/i.test(m.text())) errors.push(m.text());
+  });
+  for (const locale of ["", "zh-CN/"]) {
+    await page.goto("/" + locale + "tools/pdf-merge/");
+    await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
+    await page.locator("#doc-files").setInputFiles([{ name: "first.pdf", mimeType: "application/pdf", buffer: await documentFixture([201, 202]) }, { name: "second.pdf", mimeType: "application/pdf", buffer: await documentFixture([301]) }]);
+    await expect(page.locator("#doc-file-list .document-file")).toHaveCount(2);
+    await expect(page.locator("#doc-export")).toBeEnabled();
+    await expect(page.locator("#doc-cards canvas").first()).toBeVisible();
+    await page.locator("#doc-file-list .document-file").first().locator(".file-actions button").nth(1).click();
+    await page.locator("#doc-export").click();
+    await expect(page.locator("#doc-download")).toBeEnabled();
+    const result = await downloadDocument(page);
+    expect(result.name).toBe("merged.pdf");
+    const pdf = await PDFDocument.load(result.bytes);
+    expect(pdf.getPages().map((p) => p.getWidth())).toEqual([301, 201, 202]);
+  }
+  expect(errors).toEqual([]);
+  expect(outbound).toEqual([]);
+});
+test("clearing document jobs prevents late file results and rejects invalid PDFs", async ({ page }) => {
+  await page.goto("/tools/pdf-merge/");
+  await page.locator("#doc-files").setInputFiles({ name: "pending.pdf", mimeType: "application/pdf", buffer: await documentFixture([201, 202, 203]) });
+  await page.locator("#doc-clear").click();
+  await expect(page.locator("#doc-file-list .document-file")).toHaveCount(0);
+  await expect(page.locator("#doc-export")).toBeDisabled();
+  await expect(page.locator("#doc-status")).toContainText("Cleared");
+  await page.locator("#doc-files").setInputFiles({ name: "invalid.pdf", mimeType: "application/pdf", buffer: Buffer.from("invalid PDF") });
+  await expect(page.locator("#doc-status")).toHaveClass("error");
+  await expect(page.locator("#doc-file-list .document-file")).toHaveCount(0);
+});
+test("PDF page manager extracts, orders, rotates, deletes and splits actual output PDFs", async ({ page }) => {
+  await page.goto("/tools/pdf-pages/");
+  await page.locator("#doc-files").setInputFiles({ name: "pages.pdf", mimeType: "application/pdf", buffer: await documentFixture([201, 202, 203]) });
+  await expect(page.locator("[data-page]")).toHaveCount(3);
+  await page.locator("#doc-range").fill("3,1");
+  await page.locator("#doc-apply-range").click();
+  await page.locator('[data-page="3"]').getByRole("button", { name: "Rotate page 90°" }).click();
+  await page.locator('[data-page="2"]').getByRole("button", { name: "Delete page", exact: true }).click();
+  await expect(page.locator("[data-page]")).toHaveCount(2);
+  await page.locator("#doc-export").click();
+  await expect(page.locator("#doc-download")).toBeEnabled();
+  let result = await downloadDocument(page);
+  const pdf = await PDFDocument.load(result.bytes);
+  expect(pdf.getPages().map((p) => p.getWidth())).toEqual([203, 201]);
+  expect(pdf.getPage(0).getRotation().angle).toBe(90);
+  await page.locator("#doc-mode").selectOption("each");
+  await expect(page.locator("#doc-download")).toBeDisabled();
+  await page.locator("#doc-export").click();
+  await expect(page.locator("#doc-download")).toBeEnabled();
+  result = await downloadDocument(page);
+  expect(result.name).toMatch(/\.zip$/);
+  let parts = unzipSync(result.bytes);
+  expect(Object.keys(parts)).toHaveLength(2);
+  expect((await PDFDocument.load(parts["part-001.pdf"])).getPage(0).getWidth()).toBe(203);
+  await page.locator("#doc-mode").selectOption("groups");
+  await page.locator("#doc-groups").fill("1;3");
+  await page.locator("#doc-export").click();
+  await expect(page.locator("#doc-download")).toBeEnabled();
+  parts = unzipSync((await downloadDocument(page)).bytes);
+  expect((await PDFDocument.load(parts["part-001.pdf"])).getPage(0).getWidth()).toBe(201);
+  await page.locator("#doc-range").fill("99");
+  await page.locator("#doc-apply-range").click();
+  await expect(page.locator("#doc-status")).toHaveClass("error");
+  await page.locator("#doc-clear").click();
+  await expect(page.locator("#doc-download")).toBeDisabled();
+  await expect(page.locator("#doc-file-list .document-file")).toHaveCount(0);
+});
+test("images to PDF supports JPEG PNG WebP, page settings, rotation and phone layout", async ({ page }) => {
+  await page.goto("/tools/images-to-pdf/");
+  const data = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 80;
+    c.height = 120;
+    const x = c.getContext("2d");
+    x.fillStyle = "#28745a";
+    x.fillRect(0, 0, 80, 120);
+    return ["image/png", "image/jpeg", "image/webp"].map((type) => ({ type, data: c.toDataURL(type).split(",")[1] }));
+  });
+  await page.locator("#doc-files").setInputFiles(data.map((d, i) => ({ name: ["a.png", "b.jpg", "c.webp"][i], mimeType: d.type, buffer: Buffer.from(d.data, "base64") })));
+  await expect(page.locator("#doc-cards .document-page")).toHaveCount(3);
+  await page.locator("#doc-cards .document-page").first().getByRole("button", { name: "Rotate", exact: true }).click();
+  await page.locator("#doc-orientation").selectOption("landscape");
+  await page.locator("#doc-margin").selectOption("12");
+  await page.locator("#doc-export").click();
+  await expect(page.locator("#doc-download")).toBeEnabled({ timeout: 2e4 });
+  const result = await downloadDocument(page), pdf = await PDFDocument.load(result.bytes);
+  expect(pdf.getPageCount()).toBe(3);
+  expect(pdf.getPage(0).getWidth()).toBeCloseTo(841.89, 2);
+  await page.screenshot({ path: path.resolve(`../runtime/${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replaceAll("-", "")}/documents-desktop.png`), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: path.resolve(`../runtime/${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replaceAll("-", "")}/documents-mobile.png`), fullPage: true });
+  await page.locator("#doc-clear").click();
+  await page.locator("#doc-files").setInputFiles({ name: "broken.png", mimeType: "image/png", buffer: Buffer.from("invalid image") });
+  await page.locator("#doc-export").click();
+  await expect(page.locator("#doc-status")).toHaveClass("error");
+  await expect(page.locator("#doc-download")).toBeDisabled();
 });

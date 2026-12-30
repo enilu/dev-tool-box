@@ -4,7 +4,7 @@ Public site: https://toolbox.microapp.store/
 
 Home, Online tools, Changelog and Download are available in English and Simplified Chinese. English is the default at `/`; Simplified Chinese uses `/zh-CN/`. The header language menu keeps visitors on the corresponding page using native HTML disclosure and links.
 
-The site uses HTML/CSS and a Python standard-library builder. Nine browser tools live under `/tools/` and `/zh-CN/tools/`: JSON, encoding/hashes, JWT, UUID/secrets, timestamps, regex, diff, numbers/colors and QR codes. Only individual tool pages load JavaScript. Processing runs in a terminable Worker, using local assets with no external runtime dependencies, uploads, analytics, form submissions or saved session text.
+The site uses HTML/CSS and a Python standard-library builder. Twelve browser tools live under `/tools/` and `/zh-CN/tools/`: JSON, encoding/hashes, JWT, UUID/secrets, timestamps, regex, diff, numbers/colors, QR codes, PDF merge, PDF page management and images-to-PDF. Only individual tool pages load JavaScript. Processing runs in a terminable Worker, using local assets with no external runtime dependencies, uploads, analytics, form submissions or saved session text. Document tools are grouped separately on the centered tool directory.
 
 ```powershell
 # From website/, install the pinned browser dependencies and build local bundles:
@@ -19,7 +19,7 @@ python -m http.server 8000 --directory dist/site
 
 From `website/`, run `npm run test:browser` for Chrome integration tests. CI installs Playwright Chromium instead. Tests cover both languages, Worker processing under the page CSP, regex termination, local file hashing, error states, mobile layout and PNG download. Output and screenshots are stored under ignored `runtime/YYYYMMDD/`.
 
-Tool logic lives in `tools/core.js`, orchestration in `tools/app.js`, specialized result panels in `tools/workspace.js`, and the lazy-loaded CodeMirror adapter in `tools/editor.js`. Page generation lives in `../scripts/web_tools.py`. `build.mjs` bundles pinned npm dependencies into ignored `static/tools/`, including third-party notices. The static builder copies these bundles into `dist/site/assets/tools/`, adding a content version to entry script/worker URLs. Marketing pages retain `script-src 'none'`; tool pages permit only self-hosted scripts/workers. CodeMirror stylesheet elements use a build-generated CSP nonce; inline style attributes support editor measurements and panel resizing on tool pages. `connect-src 'none'` and `form-action 'none'` apply throughout.
+Tool logic lives in `tools/core.js`, orchestration in `tools/app.js`, specialized result panels in `tools/workspace.js`, and the lazy-loaded CodeMirror adapter in `tools/editor.js`. Page generation lives in `../scripts/web_tools.py`. `build.mjs` bundles pinned npm dependencies into ignored `static/tools/`, including third-party notices. The static builder copies these bundles into `dist/site/assets/tools/`, adding a content version to entry script/worker URLs. Marketing pages retain `script-src 'none'`; tool pages permit only self-hosted scripts/workers. CodeMirror stylesheet elements use a build-generated CSP nonce; inline style attributes support editor measurements and panel resizing on tool pages. `form-action 'none'` applies throughout. Developer tools use `connect-src 'none'`; document pages allow same-origin reads for bundled PDF.js CMaps/standard fonts and local blob image previews. They make no upload or third-party requests.
 
 The directory retains the same centered content width as the home page; individual tools use the full viewport width. Text tools have line numbers, syntax highlighting, folding, search, fullscreen and resizable input/output panels. JSON offers quick actions, separate conversion/model menus and a tree view. Diff sources are side by side with change highlighting; regex matches are highlighted and listed with capture groups. JWT, UUID, timestamps and colors use dedicated result cards with individual copy actions. Mobile tools switch between Input and Result tabs. Help is collapsed below the workspace.
 
@@ -33,3 +33,14 @@ The generated site lives in ignored `dist/site/`. Never publish the repository r
 - The Changelog page reads the root [CHANGELOG.md](../CHANGELOG.md).
 - [release.json](release.json) is a small checked-in snapshot of public GitHub Release metadata for offline local builds.
 - The GitHub Pages workflow fetches current published releases during its build and passes that JSON to `scripts/build_site.py --release-data`, validating asset names, repository URLs, sizes and SHA-256 digests before publishing `dist/site`.
+
+
+## Local document tools
+
+- `/tools/pdf-merge/`: choose 2–50 PDFs, preview their pages, adjust file order and download one PDF.
+- `/tools/pdf-pages/`: manage one PDF, select original page numbers (e.g. `3,1-2`), move/rotate/delete pages, restore the original selection, export a PDF, split each selected page into a ZIP, or split original page ranges into groups (`1-3;4-6`). Export includes only selected, non-deleted pages.
+- `/tools/images-to-pdf/`: arrange JPEG/PNG/WebP images, rotate them and choose A4/Letter/image-sized paper, portrait/landscape and margins. Browser decoding applies EXIF orientation. Images over 24 MP are rejected; the long edge is capped at 4096 px, JPEG re-encoding uses quality 0.94 and other formats become PNG.
+
+Limits: 32 MiB per file, 64 MiB total, 50 files, 300 PDF pages and 128 MiB output. Normalized image bytes are also capped at 64 MiB. Processing runs in `document-worker.js` with a 90-second cancellation limit; Clear/cancel discards document state and releases worker/preview resources. PDFs are copied as pages without rasterizing text; interactive forms, bookmarks and digital signatures are not guaranteed to survive modification. Encrypted PDFs are rejected.
+
+`document-core.js` holds testable PDF/ZIP logic; `documents.js` implements the document workspace and lazily rendered PDF.js thumbnails. `pdf-preview-worker.js`, CMaps and standard fonts are bundled locally. Document bytes never leave the browser. Unit tests validate page counts, page order/rotation and split archives; integration tests reopen downloaded files, verify paper settings, thumbnails, localization, mobile layout and absence of uploads.

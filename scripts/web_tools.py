@@ -4,7 +4,12 @@ import secrets
 import hashlib
 from pathlib import Path
 
+DOCUMENT_TOOLS = {'pdf-merge', 'pdf-pages', 'images-to-pdf'}
+
 TOOLS = {
+    'pdf-merge': ('Merge PDFs', 'PDF 合并', 'Merge local PDFs in the order you choose, with page previews.', '按自定义文件顺序合并 PDF，支持页面缩略图预览。'),
+    'pdf-pages': ('PDF page manager', 'PDF 页面管理', 'Select, extract, reorder, rotate and delete pages; split into PDFs or ZIP groups.', '选择、提取、排序、旋转、删除页面，逐页或按分组拆分导出。'),
+    'images-to-pdf': ('Images to PDF', '图片转 PDF', 'Turn JPEG, PNG and WebP images into a PDF with custom paper, orientation and margins.', '将 JPEG、PNG、WebP 图片合成 PDF，自定义纸张、方向和边距。'),
     'json': ('JSON workbench', 'JSON 工作台', 'Format, fold and convert JSON, YAML and TOML; generate entity code.', '格式化、折叠、转换 JSON/YAML/TOML，生成实体类代码。'),
     'encoding': ('Encoding & hashes', '编码与哈希', 'Base64, URL, Hex, Unicode, HTML, Gzip, hashes and AES-CBC.', 'Base64、URL、Hex、Unicode、HTML、Gzip、哈希与 AES-CBC。'),
     'jwt': ('JWT inspector', 'JWT 解析', 'Inspect claims and dates; verify HS256/384/512 signatures locally.', '解析声明和时间，在浏览器本地验证 HS256/384/512 签名。'),
@@ -30,10 +35,12 @@ def build_tools(output, prefix, language, layout, context, language_context, sit
         return ''.join(f'<a href="/{prefix}{r}"' + (' aria-current="page"' if r == 'tools/' else '') + f'>{label}</a>' for r, label in [('', text('Home', '首页')), ('tools/', text('Online tools', '在线工具')), ('changelog/', text('Changelog', '更新记录')), ('download/', text('Download', '下载'))])
     def render(route, title, description, content, active=False):
         nonce = secrets.token_urlsafe(18)
+        document_page = route in {f'tools/{slug}/' for slug in DOCUMENT_TOOLS}
         values = context | language_context(language, route) | dict(
             title=escape(title + ' — Dev Toolbox'), description=escape(description, quote=True),
             canonical=site_url + prefix + route, base='/' + prefix, baseassets='/assets',
             navigation=nav(route), content=content,
+            connection_policy="connect-src 'self'; img-src 'self' blob:;" if document_page else "connect-src 'none'; img-src 'self';",
             script_policy="'self'" if active else "'none'",
             style_policy=f"style-src 'self' 'nonce-{nonce}'; style-src-attr 'unsafe-inline';" if active else "style-src 'self';",
             extra_head='<link rel="stylesheet" href="/assets/tools.css">' + (f'<meta name="tool-style-nonce" content="{nonce}">' if active else ''),
@@ -43,10 +50,14 @@ def build_tools(output, prefix, language, layout, context, language_context, sit
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(layout.substitute(values), encoding='utf-8')
     privacy = text('Runs in your browser. No input uploads, account or saved session text.', '在浏览器本地运行，无需上传输入、无需账号，不保存会话文本。')
-    cards = ''.join(f'<a class="tool-card" href="/{prefix}tools/{slug}/"><span class="tool-card-number">{i:02}</span><h2>{escape(v[1 if zh else 0])}</h2><p>{escape(v[3 if zh else 2])}</p><span class="tool-card-arrow" aria-hidden="true">↗</span></a>' for i, (slug, v) in enumerate(TOOLS.items(), 1))
+    def cards_for(document):
+        return ''.join(f'<a class="tool-card" href="/{prefix}tools/{slug}/"><span class="tool-card-number">{i:02}</span><h2>{escape(v[1 if zh else 0])}</h2><p>{escape(v[3 if zh else 2])}</p><span class="tool-card-arrow" aria-hidden="true">↗</span></a>' for i, (slug, v) in enumerate(((slug,v) for slug,v in TOOLS.items() if (slug in DOCUMENT_TOOLS) == document), 1))
     render('tools/', text('Online tools', '在线工具'), privacy,
-        '<section class="container tools-intro"><p class="eyebrow">DEV TOOLBOX / WEB</p><h1>' + text('Your everyday workbench.<br>Right in the browser.', '日常开发工具，<br>打开浏览器就能用。') + '</h1><p>' + privacy + '</p></section><section class="container tool-cards" aria-label="' + text('Tools', '工具列表') + '">' + cards + '</section><section class="container tools-bottom"><p>' + text('Need Cron, image processing or transformation pipelines? Try the desktop app.', '需要 Cron、图片处理或链式流水线？可使用桌面版。') + f'</p><a class="text-link" href="/{prefix}download/">' + text('Get Dev Toolbox for Windows →', '下载 Windows 桌面版 →') + '</a></section>')
+        '<section class="container tools-intro"><p class="eyebrow">DEV TOOLBOX / WEB</p><h1>' + text('Your everyday workbench.<br>Right in the browser.', '日常开发工具，<br>打开浏览器就能用。') + '</h1><p>' + privacy + '</p></section><section class="container tool-category"><h2>' + text('Document tools', '文档处理') + '</h2><p>' + text('Local PDF and image workflows. Your files stay on your device.', 'PDF 与图片在浏览器本地处理，文件不离开你的设备。') + '</p></section><section class="container tool-cards" aria-label="' + text('Document tools','文档处理') + '">' + cards_for(True) + '</section><section class="container tool-category"><h2>' + text('Developer tools','开发工具') + '</h2></section><section class="container tool-cards" aria-label="' + text('Developer tools', '开发工具') + '">' + cards_for(False) + '</section><section class="container tools-bottom"><p>' + text('Need Cron, image processing or transformation pipelines? Try the desktop app.', '需要 Cron、图片处理或链式流水线？可使用桌面版。') + f'</p><a class="text-link" href="/{prefix}download/">' + text('Get Dev Toolbox for Windows →', '下载 Windows 桌面版 →') + '</a></section>')
     hints = {
+        'pdf-merge': text('2–50 PDFs, 32 MiB per file, 64 MiB total, up to 300 pages. Encrypted PDFs are not supported. Only static pages are guaranteed; review forms, bookmarks and signatures after export.', '支持 2–50 个 PDF，单文件 32 MiB，总计 64 MiB，最多 300 页。暂不支持加密 PDF，面向静态页面处理，表单、书签和签名需在导出后核对。'),
+        'pdf-pages': text('Select one PDF. Page ranges refer to original page numbers. Example: 3,1-2; grouped split example: 1-3;4-6. Files are processed locally.', '选择一个 PDF，页码均指原始页码。选择示例：3,1-2；分组拆分示例：1-3;4-6。文件在浏览器本地处理。'),
+        'images-to-pdf': text('JPEG, PNG and WebP. Up to 50 images, 32 MiB each, 64 MiB total. Images are normalized locally with orientation correction before PDF creation.', '支持 JPEG、PNG、WebP，最多 50 张，单文件 32 MiB，总计 64 MiB。导出前在浏览器本地校正图片方向并生成 PDF。'),
         'json': text('Large integers are preserved. YAML/TOML conversion rejects numbers it cannot safely represent. Code generation infers types from examples; review generated models before use.', '保留大整数精度；YAML/TOML 转换遇到无法安全表示的数字会报错。实体类按示例推断类型，使用前请检查生成结果。'),
         'encoding': text('AES uses Key|IV, each 16 UTF-8 bytes, with CBC/PKCS7 and Base64 ciphertext. HMAC uses a UTF-8 secret. File hashing is limited to 64 MiB.', 'AES 参数为 Key|IV，各 16 个 UTF-8 字节，采用 CBC/PKCS7 与 Base64 密文。HMAC 使用 UTF-8 密钥。文件哈希上限 64 MiB。'),
         'timestamp': text('ISO dates with Z or offsets are explicit. Date-times without an offset use your browser timezone; date-only values use UTC. Numeric units are inferred by digit count.', '带 Z 或偏移量的 ISO 日期指定时区；无偏移量的日期时间使用浏览器本地时区，纯日期使用 UTC。数字时间戳按位数推断单位。'),
@@ -56,5 +67,5 @@ def build_tools(output, prefix, language, layout, context, language_context, sit
     for slug, v in TOOLS.items():
         title, description = (v[1], v[3]) if zh else (v[0], v[2])
         tabs = ''.join(f'<a href="/{prefix}tools/{s}/"' + (' aria-current="page"' if s == slug else '') + f'>{escape(vv[1 if zh else 0])}</a>' for s, vv in TOOLS.items())
-        content = f'<section class="container tool-heading"><a class="text-link" href="/{prefix}tools/">← ' + text('All tools', '全部工具') + f'</a><h1>{escape(title)}</h1></section><div class="container tool-shell"><nav class="tool-tabs" aria-label="' + text('Online tools', '在线工具') + '">' + tabs + f'</nav><div id="tool-app" data-tool="{slug}"></div><noscript>' + text('Enable JavaScript to use this local browser tool.', '请启用 JavaScript 使用此浏览器本地工具。') + '</noscript><details class="tool-help"><summary>' + text('Help & limits', '使用说明与限制') + '</summary><p>' + escape(description) + '</p><p id="tool-hint" class="tool-hint">' + escape(hints.get(slug, text('Input limit: 2 MiB. Ctrl/Cmd+Enter to run. Copy or download results before leaving.', '输入上限 2 MiB，Ctrl/Cmd+Enter 执行。离开页面前请复制或下载结果。'))) + '</p></details><p class="tool-privacy">' + privacy + '</p></div>'
+        content = f'<section class="container tool-heading"><a class="text-link" href="/{prefix}tools/">← ' + text('All tools', '全部工具') + f'</a><h1>{escape(title)}</h1></section><div class="container tool-shell"><nav class="tool-tabs" aria-label="' + text('Online tools', '在线工具') + '">' + tabs + f'</nav><div id="tool-app" data-tool="{slug}" data-asset-version="{asset_version}"></div><noscript>' + text('Enable JavaScript to use this local browser tool.', '请启用 JavaScript 使用此浏览器本地工具。') + '</noscript><details class="tool-help"><summary>' + text('Help & limits', '使用说明与限制') + '</summary><p>' + escape(description) + '</p><p id="tool-hint" class="tool-hint">' + escape(hints.get(slug, text('Input limit: 2 MiB. Ctrl/Cmd+Enter to run. Copy or download results before leaving.', '输入上限 2 MiB，Ctrl/Cmd+Enter 执行。离开页面前请复制或下载结果。'))) + '</p></details><p class="tool-privacy">' + privacy + '</p></div>'
         render(f'tools/{slug}/', title, description, content, True)
