@@ -1,4 +1,4 @@
-import { WorkerMessageHandler } from "pdfjs-dist/build/pdf.worker.mjs";
+import { WorkerMessageHandler } from "pdfjs-dist/legacy/build/pdf.worker.mjs";
 export {
   WorkerMessageHandler
 };

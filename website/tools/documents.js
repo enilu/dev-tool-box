@@ -1,5 +1,5 @@
 import { LIMITS, checkFiles, parsePages } from "./document-core.js";
-import { getDocument, GlobalWorkerOptions } from "pdfjs-dist/build/pdf.mjs";
+import { getDocument, GlobalWorkerOptions } from "pdfjs-dist/legacy/build/pdf.mjs";
 function setupDocuments(host) {
   const zh = document.documentElement.lang === "zh-CN", t = (en, cn) => zh ? cn : en, tool = host.dataset.tool;
   const version = "?v=" + host.dataset.assetVersion;
@@ -442,8 +442,8 @@ function setupDocuments(host) {
           }
           if (job.version === view) job.frame.replaceChildren(canvas);
           page.cleanup();
-        } catch {
-          if (job.version === view) job.frame.replaceChildren(el("span", t("Preview unavailable; export is still available.", "预览不可用，仍可尝试导出。")));
+        } catch (error) {
+          if (job.version === view) job.frame.replaceChildren(el("span", t("Preview unavailable; export is still available.", "预览不可用，仍可尝试导出。"), {class:'preview-failed',title:error.message}));
         }
       }
     } finally {

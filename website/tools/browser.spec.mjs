@@ -55,6 +55,13 @@ test("JSON tree, conversions, error feedback, file hashing and clearing secrets"
   await expect(page.locator("#output")).toHaveValue("");
 });
 test("regex timeout leaves the page usable and stale results do not reappear", async ({ page }) => {
+  await page.addInitScript(()=>{
+    const NativeWorker=window.Worker;let stall=true;
+    window.Worker=class extends NativeWorker{
+      constructor(url,options){super(url,options);this.stalled=stall&&String(url).includes('/assets/tools/worker.js');if(this.stalled)stall=false;}
+      postMessage(...args){if(!this.stalled)super.postMessage(...args);}
+    };
+  });
   await page.goto("/tools/regex/");
   await page.locator("#param").fill("(a+)+$");
   await fillInput(page, "input", "a".repeat(100) + "!");
@@ -180,6 +187,8 @@ test("PDF merge works in both languages with local thumbnails and preserves sele
     await page.locator("#doc-files").setInputFiles([{ name: "first.pdf", mimeType: "application/pdf", buffer: await documentFixture([201, 202]) }, { name: "second.pdf", mimeType: "application/pdf", buffer: await documentFixture([301]) }]);
     await expect(page.locator("#doc-file-list .document-file")).toHaveCount(2);
     await expect(page.locator("#doc-export")).toBeEnabled();
+    await expect(page.locator('#doc-cards canvas, #doc-cards .preview-failed').first()).toBeVisible();
+    if(await page.locator('#doc-cards .preview-failed').count())throw Error(await page.locator('#doc-cards .preview-failed').first().getAttribute('title'));
     await expect(page.locator("#doc-cards canvas").first()).toBeVisible();
     await page.locator("#doc-file-list .document-file").first().locator(".file-actions button").nth(1).click();
     await page.locator("#doc-export").click();
