@@ -37,7 +37,7 @@ The generated site lives in ignored `dist/site/`. Never publish the repository r
 
 ## Local document tools
 
-- `/tools/pdf-merge/`: choose 2–50 PDFs, preview their pages, adjust file order and download one PDF.
+- `/tools/pdf-merge/`: choose 2–50 PDFs; the right workspace shows all files as first-page preview cards with names, page counts and sizes. Drag cards to reorder (touch grip, keyboard arrows and move buttons are supported), remove files, then download one PDF. Generation reports reading/file/page progress from the worker, switches to an indeterminate bar while serializing, and reaches 100% only after output is ready. Any file/settings change invalidates the prior download.
 - `/tools/pdf-pages/`: manage one PDF, select original page numbers (e.g. `3,1-2`), move/rotate/delete pages, restore the original selection, export a PDF, split each selected page into a ZIP, or split original page ranges into groups (`1-3;4-6`). Export includes only selected, non-deleted pages.
 - `/tools/images-to-pdf/`: arrange JPEG/PNG/WebP images, rotate them and choose A4/Letter/image-sized paper, portrait/landscape and margins. Browser decoding applies EXIF orientation. Images over 24 MP are rejected; the long edge is capped at 4096 px, JPEG re-encoding uses quality 0.94 and other formats become PNG.
 

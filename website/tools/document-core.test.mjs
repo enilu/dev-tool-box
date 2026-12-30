@@ -16,6 +16,15 @@ test("merge preserves source order and original PDF page dimensions", async () =
   const out = await PDFDocument.load(await mergePdfs([second, first]));
   assert.deepEqual(out.getPages().map((p) => p.getWidth()), [301, 201, 202]);
   assert.ok(out.getPages().every((p) => p.node.Contents()));
+  const progress = [];
+  await mergePdfs([first, second], { onProgress: (event) => progress.push(event) });
+  assert.equal(progress[0].percent, 0);
+  assert.ok(progress.some((event) => event.stage === "copying" && event.completedPages === 2 && event.totalPages === 3));
+  assert.ok(progress.some((event) => event.stage === "saving" && event.percent === null));
+  assert.equal(progress.at(-1).percent, 100);
+  assert.equal(progress.at(-1).completedPages, 3);
+  const percentages = progress.filter((event) => event.percent !== null).map((event) => event.percent);
+  assert.deepEqual(percentages, [...percentages].sort((a, b) => a - b));
   await assert.rejects(() => mergePdfs([first]), /2–50/);
 });
 test("page ranges preserve requested order and reject ambiguous or out-of-range input", () => {

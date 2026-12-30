@@ -55,11 +55,18 @@ test("JSON tree, conversions, error feedback, file hashing and clearing secrets"
   await expect(page.locator("#output")).toHaveValue("");
 });
 test("regex timeout leaves the page usable and stale results do not reappear", async ({ page }) => {
-  await page.addInitScript(()=>{
-    const NativeWorker=window.Worker;let stall=true;
-    window.Worker=class extends NativeWorker{
-      constructor(url,options){super(url,options);this.stalled=stall&&String(url).includes('/assets/tools/worker.js');if(this.stalled)stall=false;}
-      postMessage(...args){if(!this.stalled)super.postMessage(...args);}
+  await page.addInitScript(() => {
+    const NativeWorker = window.Worker;
+    let stall = true;
+    window.Worker = class extends NativeWorker {
+      constructor(url, options) {
+        super(url, options);
+        this.stalled = stall && String(url).includes("/assets/tools/worker.js");
+        if (this.stalled) stall = false;
+      }
+      postMessage(...args) {
+        if (!this.stalled) super.postMessage(...args);
+      }
     };
   });
   await page.goto("/tools/regex/");
@@ -187,10 +194,11 @@ test("PDF merge works in both languages with local thumbnails and preserves sele
     await page.locator("#doc-files").setInputFiles([{ name: "first.pdf", mimeType: "application/pdf", buffer: await documentFixture([201, 202]) }, { name: "second.pdf", mimeType: "application/pdf", buffer: await documentFixture([301]) }]);
     await expect(page.locator("#doc-file-list .document-file")).toHaveCount(2);
     await expect(page.locator("#doc-export")).toBeEnabled();
-    await expect(page.locator('#doc-cards canvas, #doc-cards .preview-failed').first()).toBeVisible();
-    if(await page.locator('#doc-cards .preview-failed').count())throw Error(await page.locator('#doc-cards .preview-failed').first().getAttribute('title'));
+    await expect(page.locator("#doc-cards canvas, #doc-cards .preview-failed").first()).toBeVisible();
+    if (await page.locator("#doc-cards .preview-failed").count()) throw Error(await page.locator("#doc-cards .preview-failed").first().getAttribute("title"));
     await expect(page.locator("#doc-cards canvas").first()).toBeVisible();
-    await page.locator("#doc-file-list .document-file").first().locator(".file-actions button").nth(1).click();
+    await expect(page.locator("[data-merge-file]")).toHaveCount(2);
+    await page.locator("[data-merge-file]").first().getByRole("button", { name: /Move PDF later|PDF 后移/ }).click();
     await page.locator("#doc-export").click();
     await expect(page.locator("#doc-download")).toBeEnabled();
     const result = await downloadDocument(page);
@@ -200,6 +208,53 @@ test("PDF merge works in both languages with local thumbnails and preserves sele
   }
   expect(errors).toEqual([]);
   expect(outbound).toEqual([]);
+});
+test("merge file cards support drag reorder, deletion, touch controls and real progress", async ({ page }) => {
+  await page.goto("/tools/pdf-merge/");
+  await page.locator("#doc-files").setInputFiles([
+    { name: "a.pdf", mimeType: "application/pdf", buffer: await documentFixture([201, 202]) },
+    { name: "b.pdf", mimeType: "application/pdf", buffer: await documentFixture([301]) },
+    { name: "c.pdf", mimeType: "application/pdf", buffer: await documentFixture([401]) }
+  ]);
+  await expect(page.locator("[data-merge-file]")).toHaveCount(3);
+  await expect(page.locator("#doc-export")).toBeEnabled();
+  await page.locator("[data-merge-file]").first().dragTo(page.locator("[data-merge-file]").last());
+  await expect(page.locator(".merge-file-name")).toHaveText(["b.pdf", "c.pdf", "a.pdf"]);
+  await page.locator("[data-merge-file]").first().getByRole("button", { name: "Remove PDF", exact: true }).click();
+  await expect(page.locator(".merge-file-name")).toHaveText(["c.pdf", "a.pdf"]);
+  await page.evaluate(() => {
+    window.mergeProgress = [];
+    const progress = document.querySelector("#doc-progress");
+    new MutationObserver(() => window.mergeProgress.push(progress.hasAttribute("value") ? progress.value : null)).observe(progress, { attributes: true, attributeFilter: ["value"] });
+  });
+  await page.locator("#doc-export").click();
+  await expect(page.locator("#doc-download")).toBeEnabled();
+  await expect(page.locator("#doc-progress")).toHaveAttribute("value", "100");
+  const values = await page.evaluate(() => window.mergeProgress);
+  expect(values).toContain(null);
+  expect(values.some((p) => p > 0 && p < 100)).toBe(true);
+  const out = await PDFDocument.load((await downloadDocument(page)).bytes);
+  expect(out.getPages().map((p) => p.getWidth())).toEqual([401, 201, 202]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.locator("[data-merge-file]").last().getByRole("button", { name: "Move PDF earlier", exact: true }).click();
+  await expect(page.locator(".merge-file-name")).toHaveText(["a.pdf", "c.pdf"]);
+  await expect(page.locator("#doc-download")).toBeDisabled();
+  await expect(page.locator("#doc-progress-box")).toBeHidden();
+  await expect(page.locator("#doc-status")).toContainText("Generate the file again");
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
+  const grip = page.locator(".merge-drag-grip").first();
+  await grip.scrollIntoViewIfNeeded();
+  const start = await grip.boundingBox(), target = await page.locator("[data-merge-file]").last().boundingBox();
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: start.x + start.width / 2, y: start.y + start.height / 2 }] });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: target.x + target.width / 2, y: start.y + start.height / 2 }] });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect(page.locator(".merge-file-name")).toHaveText(["c.pdf", "a.pdf"]);
+  await cdp.detach();
+  await page.screenshot({ path: path.resolve(`../runtime/${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replaceAll("-", "")}/merge-cards-mobile.png`), fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 1e3 });
+  await page.screenshot({ path: path.resolve(`../runtime/${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replaceAll("-", "")}/merge-cards-desktop.png`), fullPage: true });
 });
 test("clearing document jobs prevents late file results and rejects invalid PDFs", async ({ page }) => {
   await page.goto("/tools/pdf-merge/");

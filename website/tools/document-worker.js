@@ -31,7 +31,7 @@ self.onmessage = async ({ data }) => {
         const b = sources.get(id);
         if (!b) throw Error("Please select the files again / 请重新选择文件");
         return b;
-      })), name: "merged.pdf", type: "application/pdf" };
+      }), { onProgress: (progress) => self.postMessage({ requestId, progress }) }), name: "merged.pdf", type: "application/pdf" };
       else if (data.tool === "pdf-pages") {
         const source = sources.get(data.id);
         if (!source) throw Error("Please select the PDF again / 请重新选择 PDF");

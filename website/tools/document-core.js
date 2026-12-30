@@ -56,18 +56,34 @@ function outputCheck(bytes) {
   if (bytes.length > LIMITS.outputBytes) throw Error("Output exceeds 128 MiB / 输出超过 128 MiB");
   return bytes;
 }
-async function mergePdfs(sources) {
+async function mergePdfs(sources, { onProgress = () => {
+} } = {}) {
   if (sources.length < 2 || sources.length > LIMITS.files) throw Error("Select 2–50 PDFs / 请选择 2–50 个 PDF");
   checkFiles(sources.map((b) => ({ size: b.byteLength })));
   const out = await PDFDocument.create();
   let count = 0;
-  for (const bytes of sources) {
+  const documents = [];
+  onProgress({ stage: "loading", percent: 0, currentFile: 0, totalFiles: sources.length });
+  for (const [index, bytes] of sources.entries()) {
     const doc = await loadPdf(bytes);
     count += doc.getPageCount();
     if (count > LIMITS.pages) throw Error("Total page count exceeds 300 / 总页数超过 300");
-    for (const page of await out.copyPages(doc, doc.getPageIndices())) out.addPage(page);
+    documents.push(doc);
+    onProgress({ stage: "loading", percent: Math.round((index + 1) / sources.length * 15), currentFile: index + 1, totalFiles: sources.length });
   }
-  return outputCheck(await out.save());
+  let completedPages = 0;
+  for (const [index, doc] of documents.entries()) {
+    onProgress({ stage: "copying", percent: 15 + Math.floor(completedPages / count * 70), completedPages, totalPages: count, currentFile: index + 1, totalFiles: sources.length });
+    for (const page of await out.copyPages(doc, doc.getPageIndices())) {
+      out.addPage(page);
+      completedPages++;
+      onProgress({ stage: "copying", percent: 15 + Math.floor(completedPages / count * 70), completedPages, totalPages: count, currentFile: index + 1, totalFiles: sources.length });
+    }
+  }
+  onProgress({ stage: "saving", percent: null, completedPages, totalPages: count, totalFiles: sources.length });
+  const result = outputCheck(await out.save());
+  onProgress({ stage: "done", percent: 100, completedPages, totalPages: count, totalFiles: sources.length });
+  return result;
 }
 async function exportPages(bytes, pages, mode = "single", groupsText = "") {
   const source = await loadPdf(bytes);

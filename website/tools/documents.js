@@ -34,6 +34,7 @@ function setupDocuments(host) {
   settings.append(limit);
   const list = el("div", void 0, { id: "doc-file-list", class: "document-file-list" });
   settings.append(list);
+  list.hidden = tool === "pdf-merge";
   const controls = el("div", void 0, { class: "document-options" });
   settings.append(controls);
   function select(id, label, options) {
@@ -100,11 +101,117 @@ function setupDocuments(host) {
   button(actions, "doc-clear", t("Clear / cancel", "清空 / 取消"), () => reset(t("Cleared. Files were not uploaded.", "已清空，文件未上传。")));
   const statusEl = el("p", t("Choose files to begin. All processing stays in this browser.", "请选择文件开始，所有处理均在当前浏览器内完成。"), { id: "doc-status", role: "status", "aria-live": "polite" });
   settings.append(statusEl);
+  const progressBox = el("div", void 0, { id: "doc-progress-box", class: "document-progress", hidden: "" });
+  const progressLabel = el("p", "", { id: "doc-progress-label", "aria-live": "polite" }), progressBar = el("progress", void 0, { id: "doc-progress", max: "100", value: "0", "aria-labelledby": "doc-progress-label" });
+  progressBox.append(progressLabel, progressBar);
+  settings.append(progressBox);
+  function mergeProgress(progress) {
+    progressBox.hidden = false;
+    if (progress.percent === null) progressBar.removeAttribute("value");
+    else progressBar.value = progress.percent;
+    const message = progress.stage === "loading" ? t(`Reading PDFs ${progress.currentFile} / ${progress.totalFiles}`, `读取 PDF：${progress.currentFile} / ${progress.totalFiles}`) : progress.stage === "saving" ? t(`All ${progress.totalPages} pages processed. Writing PDF…`, `已处理全部 ${progress.totalPages} 页，正在写入 PDF…`) : progress.stage === "done" ? t("Complete · 100%", "完成 · 100%") : t(`File ${progress.currentFile} / ${progress.totalFiles} · pages ${progress.completedPages} / ${progress.totalPages} · ${progress.percent}%`, `文件 ${progress.currentFile} / ${progress.totalFiles} · 页面 ${progress.completedPages} / ${progress.totalPages} · ${progress.percent}%`);
+    progressLabel.textContent = message;
+    progressBar.setAttribute("aria-valuetext", message);
+    status(message);
+  }
   const heading = el("div", void 0, { class: "document-preview-bar" }), summary = el("h2", t("Page preview", "页面预览"), { id: "doc-summary" }), pageActions = el("div", void 0, { class: "document-page-actions" });
   heading.append(summary, pageActions);
   work.append(heading);
+  if (tool === "pdf-merge") work.append(el("p", t("Drag PDF cards to reorder. Files merge left to right, top to bottom. On touchscreens, drag the grip or use the move buttons.", "拖动 PDF 卡片调整顺序，按从左到右、从上到下合并。触屏可拖动手柄，或使用移动按钮。"), { id: "doc-sort-hint", class: "document-sort-hint" }));
   const cards = el("div", void 0, { id: "doc-cards", class: "document-cards" });
   work.append(cards);
+  cards.addEventListener("dragover", (event) => {
+    if ([...event.dataTransfer.types].includes("Files")) event.preventDefault();
+  });
+  cards.addEventListener("drop", (event) => {
+    if (event.dataTransfer.files.length) {
+      event.preventDefault();
+      addFiles([...event.dataTransfer.files]);
+    }
+  });
+  let draggingId = null, touchTarget = null;
+  function clearDrag() {
+    draggingId = null;
+    touchTarget = null;
+    for (const card of cards.querySelectorAll(".dragging,.drop-target")) card.classList.remove("dragging", "drop-target");
+  }
+  function reorderFile(id, target) {
+    if (busy) return;
+    const from = files.findIndex((f) => f.id === id), to = files.findIndex((f) => f.id === target);
+    clearDrag();
+    if (from < 0 || to < 0 || from === to) return;
+    const [item] = files.splice(from, 1);
+    files.splice(to, 0, item);
+    invalidate();
+    render();
+  }
+  function targetCard(card) {
+    for (const other of cards.querySelectorAll(".drop-target")) other.classList.remove("drop-target");
+    if (card && card.dataset.mergeFile !== draggingId) {
+      card.classList.add("drop-target");
+      touchTarget = card.dataset.mergeFile;
+    } else touchTarget = null;
+  }
+  function wireDrag(card, grip, id) {
+    card.addEventListener("dragstart", (event) => {
+      if (busy) {
+        event.preventDefault();
+        return;
+      }
+      draggingId = id;
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", id);
+      card.classList.add("dragging");
+    });
+    card.addEventListener("dragover", (event) => {
+      if (!busy && draggingId) {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        targetCard(card);
+      }
+    });
+    card.addEventListener("drop", (event) => {
+      if (draggingId) {
+        event.preventDefault();
+        event.stopPropagation();
+        reorderFile(draggingId, id);
+      }
+    });
+    card.addEventListener("dragend", clearDrag);
+    grip.addEventListener("keydown", (event) => {
+      if (!busy && ["ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown"].includes(event.key)) {
+        event.preventDefault();
+        const index = files.findIndex((f) => f.id === id), delta = ["ArrowLeft", "ArrowUp"].includes(event.key) ? -1 : 1;
+        if (files[index + delta]) {
+          reorderFile(id, files[index + delta].id);
+          cards.querySelector(`[data-merge-file="${id}"] .merge-drag-grip`)?.focus();
+        }
+      }
+    });
+    grip.addEventListener("pointerdown", (event) => {
+      if (busy || event.pointerType === "mouse") return;
+      event.preventDefault();
+      draggingId = id;
+      grip.setPointerCapture(event.pointerId);
+      card.classList.add("dragging");
+    });
+    grip.addEventListener("pointermove", (event) => {
+      if (!draggingId || !grip.hasPointerCapture(event.pointerId)) return;
+      event.preventDefault();
+      const rect = cards.getBoundingClientRect();
+      if (event.clientY < rect.top + 35) cards.scrollTop -= 12;
+      else if (event.clientY > rect.bottom - 35) cards.scrollTop += 12;
+      targetCard(document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-merge-file]"));
+    });
+    grip.addEventListener("pointerup", (event) => {
+      if (!grip.hasPointerCapture(event.pointerId)) return;
+      const target = touchTarget;
+      grip.releasePointerCapture(event.pointerId);
+      clearDrag();
+      if (target) reorderFile(id, target);
+    });
+    grip.addEventListener("pointercancel", clearDrag);
+  }
   if (tool === "pdf-pages") {
     for (const [id, text, fn] of [
       ["doc-select-all", t("All", "全选"), () => pages.forEach((p) => p.selected = true)],
@@ -132,10 +239,13 @@ function setupDocuments(host) {
     statusEl.classList.toggle("error", error);
   }
   function invalidate() {
+    const hadOutput = Boolean(result || downloadUrl);
     if (downloadUrl) URL.revokeObjectURL(downloadUrl);
     downloadUrl = null;
     result = null;
     downloadButton.disabled = true;
+    progressBox.hidden = true;
+    if (hadOutput) status(t("Files or settings changed. Generate the file again.", "文件或设置已修改，请重新生成文件。"));
   }
   function updateControls() {
     if (busy) for (const node of host.querySelectorAll(".document-cards button,.document-cards input,.document-file-list button")) node.disabled = true;
@@ -158,7 +268,8 @@ function setupDocuments(host) {
       const job = pending.get(data.requestId);
       if (!job) return;
       if (data.progress) {
-        status(t("Processing images: ", "正在处理图片：") + data.progress);
+        if (typeof data.progress === "object") mergeProgress(data.progress);
+        else status(t("Processing images: ", "正在处理图片：") + data.progress);
         return;
       }
       clearTimeout(job.timer);
@@ -177,6 +288,7 @@ function setupDocuments(host) {
     });
   }
   function reset(message, error = false) {
+    clearDrag();
     epoch++;
     view++;
     worker?.terminate();
@@ -331,7 +443,38 @@ function setupDocuments(host) {
       updateControls();
       return;
     }
-    if (tool === "images-to-pdf") {
+    if (tool === "pdf-merge") {
+      summary.textContent = t(`${files.length} PDFs · ${files.reduce((n, f) => n + f.count, 0)} pages`, `${files.length} 个 PDF · 共 ${files.reduce((n, f) => n + f.count, 0)} 页`);
+      const jobs = /* @__PURE__ */ new WeakMap();
+      observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) if (entry.isIntersecting) {
+          observer.unobserve(entry.target);
+          queue.push(jobs.get(entry.target));
+        }
+        pump();
+      }, { rootMargin: "250px" });
+      files.forEach((item, index) => {
+        const card = el("article", void 0, { class: "document-page merge-file-card", "data-merge-file": item.id, draggable: String(!busy), "aria-label": `${index + 1}. ${item.name}` });
+        const head = el("div", void 0, { class: "merge-file-heading" }), grip = el("span", "⠿", { class: "merge-drag-grip", role: "button", tabindex: "0", "aria-label": t("Drag to reorder PDF", "拖动调整 PDF 顺序"), "aria-describedby": "doc-sort-hint" });
+        head.append(el("span", String(index + 1).padStart(2, "0"), { class: "merge-file-number" }), grip);
+        const remove = button(head, "", "×", () => removeFile(item.id));
+        remove.setAttribute("aria-label", t("Remove PDF", "移除 PDF"));
+        remove.disabled = busy;
+        const frame = el("div", void 0, { class: "document-thumb" });
+        frame.append(el("span", t("Loading first page…", "加载首页预览…")));
+        const name = el("h3", item.name, { class: "merge-file-name", title: item.name }), info = el("p", `${item.count} ${t("pages", "页")} · ${(item.file.size / 1048576).toFixed(2)} MiB`, { class: "merge-file-info" }), ops = el("div", void 0, { class: "document-page-tools" });
+        for (const [delta, label] of [[-1, t("Move PDF earlier", "PDF 前移")], [1, t("Move PDF later", "PDF 后移")]]) {
+          const b = button(ops, "", delta < 0 ? "←" : "→", () => move(files, index, delta));
+          b.setAttribute("aria-label", label);
+          b.disabled = busy || index + delta < 0 || index + delta >= files.length;
+        }
+        card.append(head, frame, name, info, ops);
+        cards.append(card);
+        wireDrag(card, grip, item.id);
+        jobs.set(frame, { item, index: 0, rotation: 0, frame, version: version2 });
+        observer.observe(frame);
+      });
+    } else if (tool === "images-to-pdf") {
       summary.textContent = t(`${files.length} images → ${files.length} PDF pages`, `${files.length} 张图片 → ${files.length} 页 PDF`);
       files.forEach((item, index) => {
         const card = pageCard(index, item.name);
@@ -443,7 +586,7 @@ function setupDocuments(host) {
           if (job.version === view) job.frame.replaceChildren(canvas);
           page.cleanup();
         } catch (error) {
-          if (job.version === view) job.frame.replaceChildren(el("span", t("Preview unavailable; export is still available.", "预览不可用，仍可尝试导出。"), {class:'preview-failed',title:error.message}));
+          if (job.version === view) job.frame.replaceChildren(el("span", t("Preview unavailable; export is still available.", "预览不可用，仍可尝试导出。"), { class: "preview-failed", title: error.message }));
         }
       }
     } finally {
@@ -456,6 +599,7 @@ function setupDocuments(host) {
     setBusy(true);
     invalidate();
     status(t("Generating locally…", "正在本地生成文件…"));
+    if (tool === "pdf-merge") mergeProgress({ stage: "loading", percent: 0, currentFile: 0, totalFiles: files.length });
     try {
       let data = { type: "export", tool };
       const transfer = [];
@@ -477,7 +621,10 @@ function setupDocuments(host) {
       downloadUrl = URL.createObjectURL(new Blob([output.bytes], { type: output.type }));
       status(t(`Ready · ${(output.bytes.length / 1048576).toFixed(2)} MiB · click Download`, `已生成 · ${(output.bytes.length / 1048576).toFixed(2)} MiB · 点击下载文件`));
     } catch (e) {
-      if (current === epoch) status(e.message, true);
+      if (current === epoch) {
+        progressBox.hidden = true;
+        status(e.message, true);
+      }
     } finally {
       if (current === epoch) {
         setBusy(false);
