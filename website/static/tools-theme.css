@@ -1,0 +1,57 @@
+/* This stylesheet and its controller are loaded only by /tools/ pages. */
+#tools-theme-toggle{border:1px solid var(--line);border-radius:7px;padding:6px 9px;background:var(--white);color:var(--ink);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+#tools-theme-toggle:hover{border-color:var(--green);color:var(--green)}
+#tools-theme-toggle:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+@media(max-width:700px){.header-inner .main-navigation{gap:12px;flex-wrap:wrap}.header-inner .main-navigation a{font-size:12px}#tools-theme-toggle{font-size:11px;padding:5px 7px}}
+
+html[data-tools-theme=dark]{color-scheme:dark;--ink:#e0e8e3;--muted:#a4b4aa;--green:#89d2ae;--soft:#202c25;--line:#344139;--white:#151b19;--surface:#1c2520;--raised:#253129;--accent:#285b44;background:var(--white);color:var(--ink)}
+html[data-tools-theme=dark] .site-header{background:var(--white)}
+html[data-tools-theme=dark] :is(.header-inner .main-navigation a,.github-link){color:var(--muted)}
+html[data-tools-theme=dark] :is(.header-inner .main-navigation a:hover,.header-inner .main-navigation a[aria-current],.github-link:hover){color:var(--ink)}
+html[data-tools-theme=dark] .language-picker .language-menu{background:var(--surface);box-shadow:0 12px 32px #0005}
+html[data-tools-theme=dark] .tool-card{background:linear-gradient(145deg,var(--surface),#18211c)}
+html[data-tools-theme=dark] :is(#tool-app,#tool-app.workbench,#tool-app.document-workspace){background:#18211c;border-color:var(--line)}
+html[data-tools-theme=dark] :is(.workbench .tool-panel,.document-settings,.document-preview,#tool-app.notepad){background:var(--surface);border-color:var(--line)}
+html[data-tools-theme=dark] :is(.tool-field input,.tool-field select,.tool-panel textarea,.tool-panel textarea[readonly],.document-field input,.document-field select,#note-text){background:var(--surface);color:var(--ink);border-color:var(--line)}
+html[data-tools-theme=dark] :is(input,textarea)::placeholder{color:#839b8b}
+html[data-tools-theme=dark] :is(.panel-action,.doc-button,.button-secondary){background:var(--raised);color:var(--ink);border-color:#43564a}
+html[data-tools-theme=dark] :is(.panel-action:hover,.doc-button:hover,.button-secondary:hover){background:#304336;border-color:var(--green)}
+html[data-tools-theme=dark] :is(.button-primary,.doc-button.primary,.tool-tabs a[aria-current]){background:var(--accent);border-color:#4d8967;color:#edfff3}
+html[data-tools-theme=dark] :is(.panel-action[aria-pressed=true],.workspace-tabs [aria-selected=true]){background:var(--accent);border-color:#619978;color:#edfff3}
+html[data-tools-theme=dark] :is(.workbench .panel-bar,.panel-stats,.tree-actions,.document-preview-bar,.notepad-toolbar,.notepad-footer){background:#202b24;border-color:var(--line)}
+html[data-tools-theme=dark] :is(.panel-stats,.value-label,.document-steps,.document-field,.document-page-title,.merge-file-info,.document-empty,.preview-placeholder,.notepad-footer,.document-sort-hint,.matches-table th){color:var(--muted)}
+html[data-tools-theme=dark] :is(.result-card pre,.value-row code,.result-card h3){color:var(--ink)}
+html[data-tools-theme=dark] .value-row{border-color:var(--line)}
+html[data-tools-theme=dark] .matches-table tr:hover{background:var(--raised)}
+html[data-tools-theme=dark] :is(.document-drop,.document-page,.merge-file-card){background:#222e25;border-color:#425447}
+html[data-tools-theme=dark] :is(.document-drop.drag-over,.document-file.active,.document-page.selected){background:#294333;border-color:#7ea98b}
+html[data-tools-theme=dark] .document-thumb{background:#303c32}
+html[data-tools-theme=dark] .merge-file-number{background:#344937;color:#d3e8d8}
+html[data-tools-theme=dark] .document-actions{background:var(--surface)}
+html[data-tools-theme=dark] .merge-file-heading .doc-button{color:#efaaa2}
+html[data-tools-theme=dark] .document-progress{background:#203c2b;border-color:#486b51}
+html[data-tools-theme=dark] .document-progress p{color:#c2dfcc}
+html[data-tools-theme=dark] .document-progress progress::-webkit-progress-bar{background:#344c3b}
+html[data-tools-theme=dark] .signature-state{background:var(--raised);color:var(--ink)}
+html[data-tools-theme=dark] .signature-state.valid{background:#244a35;color:#aff0bf}
+html[data-tools-theme=dark] .signature-state.invalid{background:#512d2b;color:#ffc0ba}
+html[data-tools-theme=dark] :is(#status.tool-error,#doc-status.error,#note-state.error){color:#ffaaa0}
+html[data-tools-theme=dark] .notepad-conflict{background:#483b22;color:#f4d799}
+html[data-tools-theme=dark] .regex-hit{background:#405534;border-color:#b2cc80}
+html[data-tools-theme=dark] .diff-added{background:#244631!important;color:#b4e9c1}
+html[data-tools-theme=dark] .diff-removed{background:#4b2b2b!important;color:#f5b7b0}
+html[data-tools-theme=dark] .tool-panel:fullscreen{background:var(--white)}
+html[data-tools-theme=dark] .panel-divider:before{background:#617b68}
+html[data-tools-theme=dark] .workspace-tabs{border-color:var(--line)}
+
+/* Theme changes retain the editor document, selection, undo stack and search. */
+html[data-tools-theme=dark] :is(.code-editor,.code-editor .cm-editor){background:var(--surface);color:var(--ink)}
+html[data-tools-theme=dark] .code-editor .cm-gutters{background:#18211c;color:#90a796;border-color:var(--line)}
+html[data-tools-theme=dark] .code-editor :is(.cm-activeLine,.cm-activeLineGutter){background:#27372b}
+html[data-tools-theme=dark] .code-editor .cm-cursor{border-left-color:#d5ecdc}
+html[data-tools-theme=dark] .code-editor .cm-focused{outline-color:#87ad91}
+html[data-tools-theme=dark] .code-editor .cm-selectionBackground{background:#355440!important}
+html[data-tools-theme=dark] .code-editor .cm-searchMatch{background:#65572b;outline:1px solid #b39a56}
+html[data-tools-theme=dark] .code-editor .cm-searchMatch-selected{background:#87723c}
+html[data-tools-theme=dark] .code-editor :is(.cm-panels,.cm-tooltip){background:var(--raised);color:var(--ink);border-color:var(--line)}
+html[data-tools-theme=dark] .code-editor :is(.cm-textfield,.cm-button){background:var(--surface);color:var(--ink);border-color:#536958}

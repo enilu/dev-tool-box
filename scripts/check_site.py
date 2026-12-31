@@ -63,6 +63,7 @@ def check(root):
     root = root.resolve()
     expected = {'.nojekyll', 'assets/style.css', 'assets/logo.png', 'assets/favicon.ico', 'assets/og-preview.png'}
     expected.add('assets/tools.css')
+    expected.add('assets/tools-theme.css')
     expected.update('assets/tools/' + p.relative_to(SOURCE / 'static/tools').as_posix() for p in (SOURCE / 'static/tools').rglob('*') if p.is_file())
     for _, (prefix, _, _) in LANGUAGES.items():
         expected.update(prefix + name for name in ['index.html', 'changelog/index.html', 'download/index.html', '404.html'])
@@ -82,14 +83,17 @@ def check(root):
         route = relative.removeprefix(prefix).removesuffix('index.html')
         assert parser.language == language and parser.headings == 1 and parser.main == 1, path
         active = route in {f'tools/{slug}/' for slug in TOOLS}
-        assert parser.scripts == int(active), path
-        assert (len(parser.script_sources) == 1 and re.fullmatch(r'/assets/tools/app\.js\?v=[a-f0-9]{16}', parser.script_sources[0])) if active else parser.script_sources == [], path
+        tool_page = route == 'tools/' or active
+        assert parser.scripts == int(active) + int(tool_page), path
+        expected_scripts = ['theme', 'app'] if active else ['theme'] if tool_page else []
+        assert len(parser.script_sources) == len(expected_scripts) and all(re.fullmatch(fr'/assets/tools/{name}\.js\?v=[a-f0-9]{{16}}', src) for name, src in zip(expected_scripts, parser.script_sources)), path
+        assert ('tools-theme-toggle' in parser.ids) == tool_page, path
         if active:
             assert parser.style_nonce and f"'nonce-{parser.style_nonce}'" in parser.csp, path
             assert "style-src-attr 'unsafe-inline'" in parser.csp, path
         else:
             assert "style-src 'self';" in parser.csp and 'unsafe-inline' not in parser.csp, path
-        assert ("script-src 'self'" if active else "script-src 'none'") in parser.csp, path
+        assert ("script-src 'self'" if tool_page else "script-src 'none'") in parser.csp, path
         document_page = route in {f'tools/{slug}/' for slug in DOCUMENT_TOOLS}
         assert ("connect-src 'self'" if document_page else "connect-src 'none'") in parser.csp, path
         assert "form-action 'none'" in parser.csp, path

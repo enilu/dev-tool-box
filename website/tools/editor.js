@@ -1,11 +1,13 @@
 import { EditorState, Compartment, StateEffect, StateField } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers, highlightActiveLineGutter, drawSelection, highlightActiveLine, Decoration } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
-import { foldGutter, foldKeymap, syntaxHighlighting, defaultHighlightStyle, bracketMatching } from "@codemirror/language";
+import { foldGutter, foldKeymap, syntaxHighlighting, defaultHighlightStyle, HighlightStyle, bracketMatching } from "@codemirror/language";
 import { searchKeymap, highlightSelectionMatches, openSearchPanel } from "@codemirror/search";
 import { json } from "@codemirror/lang-json";
 import { javascript } from "@codemirror/lang-javascript";
 const replaceMarks = StateEffect.define();
+const darkColors = { "#404740": "#a6b8ac", "#708": "#d6a4ef", "#219": "#baa8f5", "#164": "#99d6b0", "#a11": "#f0b391", "#e40": "#f4b684", "#00f": "#95bef2", "#30a": "#c0b0f5", "#085": "#8bd4b3", "#167": "#89ccd8", "#256": "#93c5d0", "#00c": "#9cbbf5", "#940": "#e3c18d", "#f00": "#ff9d97" };
+const darkHighlight = HighlightStyle.define(defaultHighlightStyle.specs.map((spec) => ({ ...spec, ...spec.color ? { color: darkColors[spec.color] || spec.color } : {} })));
 const marks = StateField.define({
   create: () => Decoration.none,
   update(value, tr) {
@@ -27,6 +29,8 @@ function mountEditor(textarea, { language = "", readOnly = false, label = "", on
   stats.className = "panel-stats";
   parent.after(stats);
   const lang = new Compartment();
+  const theme = new Compartment();
+  const themeExtension = () => document.documentElement.dataset.toolsTheme === "dark" ? [EditorView.theme({}, { dark: true }), syntaxHighlighting(darkHighlight)] : syntaxHighlighting(defaultHighlightStyle);
   const extension = (name) => name === "json" ? json() : name === "javascript" || name === "typescript" ? javascript({ typescript: name === "typescript" }) : [];
   const view = new EditorView({ parent, state: EditorState.create({ doc: textarea.value, extensions: [
     EditorView.cspNonce.of(document.querySelector('meta[name="tool-style-nonce"]').content),
@@ -38,7 +42,7 @@ function mountEditor(textarea, { language = "", readOnly = false, label = "", on
     highlightActiveLine(),
     foldGutter(),
     bracketMatching(),
-    syntaxHighlighting(defaultHighlightStyle),
+    theme.of(themeExtension()),
     highlightSelectionMatches(),
     lang.of(extension(language)),
     marks,
@@ -53,6 +57,7 @@ function mountEditor(textarea, { language = "", readOnly = false, label = "", on
       }
     })
   ] }) });
+  document.addEventListener("tools-theme-change", () => view.dispatch({ effects: theme.reconfigure(themeExtension()) }));
   function updateStats() {
     nativeValue.set.call(textarea, view.state.doc.toString());
     const zh = document.documentElement.lang === "zh-CN";

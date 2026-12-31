@@ -35,7 +35,7 @@ def build_tools(output, prefix, language, layout, context, language_context, sit
     def text(en, cn):
         return cn if zh else en
     def nav(route):
-        return ''.join(f'<a href="/{prefix}{r}"' + (' aria-current="page"' if r == 'tools/' else '') + f'>{label}</a>' for r, label in [('', text('Home', '首页')), ('tools/', text('Online tools', '在线工具')), ('changelog/', text('Changelog', '更新记录')), ('download/', text('Download', '下载'))])
+        return ''.join(f'<a href="/{prefix}{r}"' + (' aria-current="page"' if r == 'tools/' else '') + f'>{label}</a>' for r, label in [('', text('Home', '首页')), ('tools/', text('Online tools', '在线工具')), ('changelog/', text('Changelog', '更新记录')), ('download/', text('Download', '下载'))]) + '<button type="button" id="tools-theme-toggle" aria-pressed="false">' + text('☾ Dark mode', '☾ 暗黑模式') + '</button>'
     def render(route, title, description, content, active=False):
         nonce = secrets.token_urlsafe(18)
         document_page = route in {f'tools/{slug}/' for slug in DOCUMENT_TOOLS}
@@ -44,9 +44,9 @@ def build_tools(output, prefix, language, layout, context, language_context, sit
             canonical=site_url + prefix + route, base='/' + prefix, baseassets='/assets',
             navigation=nav(route), content=content,
             connection_policy="connect-src 'self'; img-src 'self' blob:;" if document_page else "connect-src 'none'; img-src 'self';",
-            script_policy="'self'" if active else "'none'",
+            script_policy="'self'",
             style_policy=f"style-src 'self' 'nonce-{nonce}'; style-src-attr 'unsafe-inline';" if active else "style-src 'self';",
-            extra_head='<link rel="stylesheet" href="/assets/tools.css">' + (f'<meta name="tool-style-nonce" content="{nonce}">' if active else ''),
+            extra_head='<link rel="stylesheet" href="/assets/tools.css"><link rel="stylesheet" href="/assets/tools-theme.css">' + f'<script src="/assets/tools/theme.js?v={asset_version}"></script>' + (f'<meta name="tool-style-nonce" content="{nonce}">' if active else ''),
             page_scripts=f'<script type="module" src="/assets/tools/app.js?v={asset_version}"></script>' if active else '',
         )
         destination = output / prefix / route / 'index.html'

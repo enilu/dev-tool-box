@@ -3,6 +3,68 @@ import path from "node:path";
 import { readFile } from "node:fs/promises";
 import { PDFDocument } from "pdf-lib";
 import { unzipSync } from "fflate";
+test("tools theme defaults to light, persists across tools and languages, and leaves marketing pages unchanged", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/zh-CN/tools/");
+  await expect(page.locator("html")).toHaveAttribute("data-tools-theme", "light");
+  await page.locator("#tools-theme-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-tools-theme", "dark");
+  await expect(page.locator("#tools-theme-toggle")).toHaveAttribute("aria-pressed", "true");
+  await page.locator('.tool-card[href="/zh-CN/tools/json/"]').click();
+  await fillInput(page, "input", '{"theme":"keep me"}');
+  const input = page.locator('.code-editor[data-for="input"] .cm-content');
+  await page.locator("#tools-theme-toggle").click();
+  await expect(input).toContainText('"keep me"');
+  await expect(page.locator(".cm-editor").first()).toHaveCSS("color", "rgb(36, 59, 45)");
+  await page.locator("#tools-theme-toggle").click();
+  await expect(page.locator(".cm-editor").first()).toHaveCSS("color", "rgb(224, 232, 227)");
+  await expect(input).toContainText('"keep me"');
+  await input.press("ControlOrMeta+z");
+  await expect(input).not.toContainText('"keep me"');
+  await input.press(process.platform === "darwin" ? "Meta+Shift+z" : "Control+y");
+  await expect(input).toContainText('"keep me"');
+  await page.goto("/tools/notepad/");
+  await expect(page.locator("html")).toHaveAttribute("data-tools-theme", "dark");
+  await page.locator("#note-text").fill("Keep this note while switching themes");
+  await page.locator("#tools-theme-toggle").click();
+  await expect(page.locator("#note-text")).toHaveValue("Keep this note while switching themes");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-tools-theme", "light");
+  await page.locator("#tools-theme-toggle").click();
+  for (const route of ["/", "/zh-CN/", "/download/", "/zh-CN/changelog/"]) {
+    await page.goto(route);
+    expect(await page.locator("html").getAttribute("data-tools-theme")).toBeNull();
+    await expect(page.locator("#tools-theme-toggle")).toHaveCount(0);
+    await expect(page.locator('script[src*="theme.js"]')).toHaveCount(0);
+    await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute("content", "light");
+  }
+  await page.goto("/zh-CN/tools/pdf-merge/");
+  await expect(page.locator("html")).toHaveAttribute("data-tools-theme", "dark");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator("#tools-theme-toggle")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+test("theme switching works when local storage is unavailable and updates other tabs", async ({ page, context }) => {
+  await page.goto("/tools/");
+  const other = await context.newPage();
+  await other.goto("/zh-CN/tools/notepad/");
+  await page.locator("#tools-theme-toggle").click();
+  await expect(other.locator("html")).toHaveAttribute("data-tools-theme", "dark");
+  await context.addInitScript(() => {
+    Storage.prototype.getItem = () => {
+      throw new DOMException("Blocked", "SecurityError");
+    };
+    Storage.prototype.setItem = () => {
+      throw new DOMException("Blocked", "SecurityError");
+    };
+  });
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-tools-theme", "light");
+  await page.locator("#tools-theme-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-tools-theme", "dark");
+  await page.locator("#tools-theme-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-tools-theme", "light");
+});
 test("notepad saves locally, restores across languages, imports and downloads UTF-8 text", async ({ page }) => {
   const requests = [];
   page.on("request", (r) => {
