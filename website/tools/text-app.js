@@ -18,7 +18,7 @@ const actions = {
   convert: [["radix", t("Number base", "进制转换")], ["color", t("Color", "颜色转换")]]
 };
 const samples = { json: '{"name":"Dev Toolbox","id":9007199254740993,"active":true,"tags":["local","web"],"meta":{"version":"0.3.0"}}', encoding: "Hello 你好 🌍", jwt: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZW1vIiwiZXhwIjoxODkzNDU2MDAwfQ.", uuid: "", timestamp: "1735689600\n2025-01-01T00:00:00Z", regex: "Order A-1024\nOrder B-2048", diff: "Hello world\nVersion 1\n", convert: "255", qrcode: "https://toolbox.microapp.store/" };
-let worker, timer, full = "", busy = false, generation = 0, canvas, logoFile, workbench;
+let worker, timer, liveTimer, full = "", busy = false, generation = 0, canvas, logoFile, workbench;
 const toolbar = el("div", void 0, { class: "tool-toolbar" });
 host.append(toolbar);
 function field(id, label, type = "text", value = "", parent = toolbar) {
@@ -99,7 +99,7 @@ function button(id, title, fn, primary = false) {
   buttons.append(b);
   return b;
 }
-const runButton = button("run", t("Run", "执行"), () => execute(), true);
+const runButton = tool === "json" ? null : button("run", t("Run", "执行"), () => execute(), true);
 button("sample", t("Example", "填入示例"), () => {
   input.value = samples[tool];
   if (tool === "convert") {
@@ -168,10 +168,27 @@ function status(text, error = false) {
 function stop() {
   worker?.terminate();
   clearTimeout(timer);
+  clearTimeout(liveTimer);
   busy = false;
-  runButton.disabled = false;
+  if (runButton) runButton.disabled = false;
   host.setAttribute("aria-busy", "false");
 }
+function scheduleJson() {
+  if (tool !== "json") return;
+  stop();
+  generation++;
+  full = "";
+  output.value = "";
+  preview.replaceChildren();
+  workbench?.reset();
+  if (!input.value.trim()) {
+    status(t("Cleared", "已清空"));
+    return;
+  }
+  status(t("Updating result…", "正在更新结果…"));
+  liveTimer = setTimeout(() => execute(), 200);
+}
+if (tool === "json") input.addEventListener("input", scheduleJson);
 async function show(result, job) {
   full = result.text ?? "";
   output.value = full.length > 2e5 ? full.slice(0, 2e5) + "\n" + t("Preview truncated; copy/download keeps the full result.", "预览已截断，复制或下载可获取完整结果。") : full;
@@ -215,6 +232,10 @@ async function show(result, job) {
 }
 async function execute(file) {
   stop();
+  if (tool === "json" && !input.value.trim()) {
+    scheduleJson();
+    return;
+  }
   const job = ++generation;
   const started = performance.now();
   full = "";
@@ -222,7 +243,7 @@ async function execute(file) {
   preview.replaceChildren();
   canvas = null;
   busy = true;
-  runButton.disabled = true;
+  if (runButton) runButton.disabled = true;
   host.setAttribute("aria-busy", "true");
   status(t("Processing…", "处理中…"));
   try {
@@ -267,6 +288,7 @@ async function execute(file) {
 }
 $("action")?.addEventListener("change", () => {
   if (tool === "convert") input.value = $("action").value === "color" ? "#28745a" : "255";
+  if (tool === "json") execute();
 });
 host.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
@@ -278,9 +300,12 @@ host.addEventListener("keydown", (e) => {
 window.addEventListener("pagehide", () => {
   stop();
 });
-runButton.disabled = true;
-workbench = await setupWorkspace({ host, toolbar, grid, inputPanel, outputPanel, input, output, preview, buttons, status, execute });
-runButton.disabled = false;
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted && tool === "json") execute();
+});
+if (runButton) runButton.disabled = true;
+workbench = await setupWorkspace({ host, toolbar, grid, inputPanel, outputPanel, input, output, preview, buttons, status, execute, onInputChange: scheduleJson });
+if (runButton) runButton.disabled = false;
 host.dataset.ready = "true";
 host.inert = false;
-if (tool === "uuid") execute();
+if (tool === "uuid" || tool === "json") execute();

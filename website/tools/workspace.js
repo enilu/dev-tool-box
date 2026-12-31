@@ -105,7 +105,7 @@ async function setupWorkspace(ctx) {
     const { mountEditor } = await import("./editor.js");
     for (const textarea of [input, $("second"), output].filter(Boolean)) {
       const lang = tool === "json" ? "json" : "";
-      editors.set(textarea.id, mountEditor(textarea, { language: lang, readOnly: textarea === output, label: textarea === output ? t("Result editor", "结果编辑器") : textarea === $("second") ? t("Modified text editor", "修改后文本编辑器") : t("Input editor", "输入编辑器") }));
+      editors.set(textarea.id, mountEditor(textarea, { language: lang, readOnly: textarea === output, onChange: textarea === input ? ctx.onInputChange : void 0, label: textarea === output ? t("Result editor", "结果编辑器") : textarea === $("second") ? t("Modified text editor", "修改后文本编辑器") : t("Input editor", "输入编辑器") }));
     }
     for (const [id, editor] of editors) {
       const bar = id === "output" ? outputBar : id === "second" ? secondPanel.firstChild : inputBar;
@@ -356,7 +356,7 @@ async function setupWorkspace(ctx) {
         editors.get("second").highlight(added, "diff-added");
       }
       display();
-      if (matchMedia("(max-width: 800px)").matches) setTab("output");
+      if (tool !== "json" && matchMedia("(max-width: 800px)").matches) setTab("output");
     }
   };
   if (special) {

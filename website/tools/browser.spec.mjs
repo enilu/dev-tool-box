@@ -3,6 +3,56 @@ import path from "node:path";
 import { readFile } from "node:fs/promises";
 import { PDFDocument } from "pdf-lib";
 import { unzipSync } from "fflate";
+test("JSON updates automatically after edits and operation changes, and cancels pending results on clear", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => {
+      window.jsonCopied = text;
+    } } });
+  });
+  for (const prefix of ["", "zh-CN/"]) {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/" + prefix + "tools/json/");
+    await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
+    await expect(page.locator("#run")).toHaveCount(0);
+    await expect(page.locator("#status")).toContainText(/Done|完成/);
+    await fillInput(page, "input", '{"count":1}');
+    await expect(page.locator("#output")).toHaveValue('{\n  "count": 1\n}');
+    await page.locator("#code-language").selectOption("typescript");
+    await expect(page.locator("#output")).toHaveValue(/"count": number/);
+    await fillInput(page, "input", '{"title":"Live"}');
+    await expect(page.locator("#output")).toHaveValue(/"title": string/);
+    await page.locator("#action").selectOption("format");
+    await expect(page.locator("#output")).toHaveValue('{\n  "title": "Live"\n}');
+    await page.locator('[data-view="tree"]').click();
+    await fillInput(page, "input", '{"updated":42}');
+    await expect(page.locator("#preview")).toContainText("updated: 42");
+    await fillInput(page, "input", "{bad");
+    await expect(page.locator("#status")).toHaveClass(/tool-error/);
+    await expect(page.locator("#output")).toHaveValue("");
+    await page.locator("#copy").click();
+    expect(await page.evaluate(() => window.jsonCopied)).toBe("");
+    await fillInput(page, "input", '{"pending":true}');
+    await page.locator("#clear").click();
+    await page.waitForTimeout(350);
+    await expect(page.locator("#output")).toHaveValue("");
+    await expect(page.locator("#preview")).toBeEmpty();
+    await expect(page.locator("#status")).toHaveText(/Cleared|已清空/);
+    await fillInput(page, "input", '{"restored":true}');
+    await expect(page.locator("#preview")).toContainText("restored: true");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await fillInput(page, "input", '{"mobile":true}');
+    await expect(page.locator("#preview")).toContainText("mobile: true");
+    await expect(page.locator("#panel-input")).toBeVisible();
+    await page.locator('.workspace-tabs [aria-controls="panel-output"]').click();
+    await expect(page.locator("#panel-output")).toBeVisible();
+  }
+  expect(errors).toEqual([]);
+});
 test("Markdown divider resizes panels and preview-only mode preserves source and split width", async ({ page }) => {
   for (const prefix of ["", "zh-CN/"]) {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -288,7 +338,7 @@ test("all nine tools execute in workers under site CSP, both languages", async (
   });
   for (const lang of ["", "zh-CN/"]) for (const tool of ["json", "encoding", "jwt", "uuid", "timestamp", "regex", "diff", "convert", "qrcode"]) {
     await page.goto("/" + lang + "tools/" + tool + "/");
-    if (tool !== "uuid") await page.locator("#run").click();
+    if (tool !== "uuid" && tool !== "json") await page.locator("#run").click();
     await expect(page.locator("#status")).toContainText(/Done|完成/);
     if (tool === "qrcode") await expect(page.locator("canvas")).toHaveCount(1);
     else expect(await page.locator("#output").inputValue()).not.toBe("");
@@ -299,14 +349,11 @@ test("all nine tools execute in workers under site CSP, both languages", async (
 test("JSON tree, conversions, error feedback, file hashing and clearing secrets", async ({ page }) => {
   await page.goto("/zh-CN/tools/json/");
   await page.locator('[data-view="tree"]').click();
-  await page.locator("#run").click();
   await expect(page.locator("#preview details")).not.toHaveCount(0);
   await fillInput(page, "input", '{"hello":"你好"}');
   await page.locator("#action").selectOption("toml");
-  await page.locator("#run").click();
   await expect(page.locator("#output")).toHaveValue(/hello = "你好"/);
   await fillInput(page, "input", "{bad");
-  await page.locator("#run").click();
   await expect(page.locator("#status")).toHaveClass(/tool-error/);
   await expect(page.locator("#output")).toHaveValue("");
   await page.goto("/zh-CN/tools/encoding/");
@@ -370,7 +417,6 @@ test("desktop and mobile layouts fit; QR PNG is downloadable", async ({ page }) 
   expect((await download).suggestedFilename()).toBe("dev-toolbox-qr.png");
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/zh-CN/tools/json/");
-  await page.locator("#run").click();
   await expect(page.locator("#status")).toContainText("完成");
   await page.screenshot({ path: path.resolve(`../runtime/${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replaceAll("-", "")}/web-tools-desktop.png`), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -398,7 +444,6 @@ test("editor search, quick actions, splitter and mobile panel switching", async 
   await page.getByRole("tab", { name: "Input", exact: true }).click();
   await expect(page.locator("#panel-input")).toBeVisible();
   await fillInput(page, "input", "{bad");
-  await page.locator("#run").click();
   await expect(page.locator("#goto-error")).toBeVisible();
   await page.locator("#goto-error").click();
   await expect(page.locator('[data-for="input"] .cm-content')).toBeFocused();
