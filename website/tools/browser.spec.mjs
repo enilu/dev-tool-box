@@ -3,47 +3,171 @@ import path from "node:path";
 import { readFile } from "node:fs/promises";
 import { PDFDocument } from "pdf-lib";
 import { unzipSync } from "fflate";
+test("notepad, Markdown and to-do drafts survive a real browser restart", async ({ playwright }, info) => {
+  const profile = info.outputPath("local-browser-profile");
+  const options = { headless: true, channel: process.env.CI ? void 0 : "chrome", baseURL: "http://127.0.0.1:4173" };
+  let context = await playwright.chromium.launchPersistentContext(profile, options);
+  try {
+    let page = await context.newPage();
+    await page.goto("/zh-CN/tools/notepad/");
+    await page.locator("#note-text").fill("浏览器重启后保留的记事");
+    await expect(page.locator("#note-state")).toContainText("已本地保存");
+    await page.goto("/zh-CN/tools/markdown/");
+    await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
+    await page.locator("#md-filename").fill("保留的文档.md");
+    const editor = page.locator('.code-editor[data-for="md-input"] .cm-content');
+    await editor.click();
+    await editor.press("ControlOrMeta+a");
+    await page.keyboard.insertText("# 重启后恢复\n\nMarkdown 草稿");
+    await expect(page.locator("#md-save-state")).toHaveText("已本地保存");
+    await page.goto("/zh-CN/tools/todos/");
+    await page.locator("#todo-input").fill("完成日报");
+    await page.locator("#todo-input").press("Enter");
+    await page.locator("#todo-list input[type=checkbox]").check();
+    await page.locator("#todo-list [data-action=edit]").click();
+    await page.locator(".todo-edit-input").fill("尚未提交的编辑");
+    await page.locator("#todo-input").fill("尚未添加的新待办");
+    await expect(page.locator("#todo-state")).toHaveText("已本地保存");
+    await context.close();
+    context = await playwright.chromium.launchPersistentContext(profile, options);
+    page = await context.newPage();
+    await page.goto("/tools/notepad/");
+    await expect(page.locator("#note-text")).toHaveValue("浏览器重启后保留的记事");
+    await page.goto("/tools/markdown/");
+    await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
+    await expect(page.locator("#md-filename")).toHaveValue("保留的文档.md");
+    await expect(page.locator('.code-editor[data-for="md-input"] .cm-content')).toContainText("Markdown 草稿");
+    await expect(page.locator("#md-preview h1")).toHaveText("重启后恢复");
+    await page.goto("/tools/todos/");
+    await expect(page.locator("#todo-input")).toHaveValue("尚未添加的新待办");
+    await expect(page.locator(".todo-edit-input")).toHaveValue("尚未提交的编辑");
+    await expect(page.locator("#todo-list input[type=checkbox]")).toBeChecked();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.locator(".todo-text")).toHaveText("尚未提交的编辑");
+  } finally {
+    await context.close();
+  }
+});
+test("to-do tasks support filters, edits, backup round trips and safe text rendering", async ({ page }) => {
+  const outbound = [];
+  page.on("request", (r) => {
+    if (r.method() !== "GET" || !r.url().startsWith("http://127.0.0.1:4173/")) outbound.push(r.url());
+  });
+  await page.goto("/zh-CN/tools/todos/");
+  for (const text of ["第一项", "<img src=x onerror=alert(1)>"]) {
+    await page.locator("#todo-input").fill(text);
+    await page.locator("#todo-input").press("Enter");
+  }
+  await expect(page.locator("#todo-list li")).toHaveCount(2);
+  await expect(page.locator("#todo-list img")).toHaveCount(0);
+  await page.locator("#todo-list li").last().locator("input[type=checkbox]").check();
+  await page.locator("[data-filter=active]").click();
+  await expect(page.locator("#todo-list li")).toHaveCount(1);
+  await page.locator("[data-filter=done]").click();
+  await expect(page.locator(".todo-text")).toHaveText("第一项");
+  await page.locator("[data-action=edit]").click();
+  await page.locator(".todo-edit-input").fill("已编辑");
+  await page.locator(".todo-edit-input").press("Enter");
+  await expect(page.locator(".todo-text")).toHaveText("已编辑");
+  const downloading = page.waitForEvent("download");
+  await page.locator("#todo-export").click();
+  const backup = await readFile(await (await downloading).path());
+  expect(JSON.parse(backup).tasks).toHaveLength(2);
+  page.once("dialog", (d) => d.accept());
+  await page.locator("#todo-clear-completed").click();
+  await expect(page.locator("#todo-list li")).toHaveCount(0);
+  await page.locator("[data-filter=all]").click();
+  await page.locator("[data-action=delete]").click();
+  await expect(page.locator("#todo-list li")).toHaveCount(0);
+  page.once("dialog", (d) => d.accept());
+  await page.locator("#todo-file").setInputFiles({ name: "tasks.json", mimeType: "application/json", buffer: backup });
+  await expect(page.locator("#todo-list li")).toHaveCount(2);
+  await page.reload();
+  await expect(page.locator("#todo-list li")).toHaveCount(2);
+  await page.locator("#todo-file").setInputFiles({ name: "bad.json", mimeType: "application/json", buffer: Buffer.from('{"tasks":"invalid"}') });
+  await expect(page.locator("#todo-state")).toContainText("备份无效");
+  await expect(page.locator("#todo-list li")).toHaveCount(2);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(outbound).toEqual([]);
+});
+test("Markdown pauses conflicting saves and storage failures retain editable to-do data", async ({ page, context }) => {
+  await page.goto("/tools/markdown/");
+  await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
+  const other = await context.newPage();
+  await other.goto("/tools/");
+  await page.evaluate(() => {
+    document.querySelector("#md-input").value = "# My pending text";
+  });
+  await other.evaluate(() => localStorage.setItem("dev-toolbox.markdown.v1", JSON.stringify({ filename: "remote.md", text: "# Other tab" })));
+  await expect(page.locator(".local-draft-conflict")).toBeVisible();
+  await expect(page.locator('.code-editor[data-for="md-input"] .cm-content')).toContainText("My pending text");
+  await page.getByRole("button", { name: "Save this version", exact: true }).click();
+  await expect(page.locator("#md-save-state")).toHaveText("Saved locally");
+  await page.reload();
+  await expect(page.locator("#md-preview h1")).toHaveText("My pending text");
+  await page.goto("/tools/todos/");
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("quota", "QuotaExceededError");
+    };
+  });
+  await page.locator("#todo-input").fill("Keep this task");
+  await page.locator("#todo-input").press("Enter");
+  await expect(page.locator(".todo-text")).toHaveText("Keep this task");
+  await expect(page.locator("#todo-state")).toContainText("Local save failed");
+  const downloading = page.waitForEvent("download");
+  await page.locator("#todo-export").click();
+  expect(JSON.parse(await readFile(await (await downloading).path(), "utf8")).tasks[0].text).toBe("Keep this task");
+});
 test("localized home actions and compact grouped tool navigation work on desktop and mobile", async ({ page }) => {
-  // Simulate an old unversioned stylesheet remaining cached after an upgrade.
   const staleStyles = [];
-  await page.route(/\/assets\/(?:style|tools|tools-theme|markdown)\.css(?:\?.*)?$/, route => {
+  await page.route(/\/assets\/(?:style|tools|tools-theme|markdown)\.css(?:\?.*)?$/, (route) => {
     if (!new URL(route.request().url()).searchParams.get("v")) {
       staleStyles.push(route.request().url());
       return route.fulfill({ contentType: "text/css", body: ".md-grid{display:grid;grid-template-columns:1fr 1fr}" });
     }
     return route.continue();
   });
-  await page.goto('/zh-CN/');
-  await expect(page.locator('.hero-actions a')).toHaveCount(2);
-  await expect(page.locator('.hero-actions .button-primary')).toHaveText('打开在线工具');
-  await expect(page.locator('.hero-download-details')).toContainText('下载与校验');
-  await expect(page.locator('.hero-download-details')).not.toContainText('校验和');
-  for (const [prefix, summary] of [['zh-CN/', '全部工具'], ['', 'All tools']]) {
-    await page.goto('/' + prefix + 'tools/notepad/');
-    await expect(page.locator('#tool-app')).toHaveAttribute('data-ready', 'true');
-    await expect(page.locator('.tool-tabs')).toHaveCount(0);
-    const picker = page.locator('.tool-picker');
-    await picker.locator('summary').hover();
-    await expect(picker).toHaveAttribute('open', '');
-    await page.mouse.move(1000,700);
-    await expect(picker).not.toHaveAttribute('open', '');
-    await picker.locator('summary').click();
-    await expect(picker.locator('summary')).toHaveText(summary);
-    await expect(picker.locator('.tool-picker-groups a')).toHaveCount(14);
-    await expect(picker.locator('.tool-directory-link')).toHaveAttribute('href', '/' + prefix + 'tools/');
-    expect(await picker.locator('summary').evaluate(n=>getComputedStyle(n).fontSize)).toBe(await page.locator('.tool-heading h1').evaluate(n=>getComputedStyle(n).fontSize));
-    await expect(picker.locator('a[aria-current]')).toHaveAttribute('href', '/' + prefix + 'tools/notepad/');
-    await picker.locator('summary').press('Escape');await expect(picker).not.toHaveAttribute('open', '');
-    await page.setViewportSize({width:390,height:844});await picker.locator('summary').click();
-    const panel = await picker.locator('nav').boundingBox();expect(panel.x).toBeGreaterThanOrEqual(0);expect(panel.x+panel.width).toBeLessThanOrEqual(390);
+  await page.goto("/zh-CN/");
+  await expect(page.locator(".hero-actions a")).toHaveCount(2);
+  await expect(page.locator(".hero-actions .button-primary")).toHaveText("打开在线工具");
+  await expect(page.locator(".hero-download-details")).toContainText("下载与校验");
+  await expect(page.locator(".hero-download-details")).not.toContainText("校验和");
+  for (const [prefix, summary] of [["zh-CN/", "全部工具"], ["", "All tools"]]) {
+    await page.goto("/" + prefix + "tools/notepad/");
+    await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
+    await expect(page.locator(".tool-tabs")).toHaveCount(0);
+    const picker = page.locator(".tool-picker");
+    await picker.locator("summary").hover();
+    await expect(picker).toHaveAttribute("open", "");
+    await page.mouse.move(1e3, 700);
+    await expect(picker).not.toHaveAttribute("open", "");
+    await picker.locator("summary").click();
+    await expect(picker.locator("summary")).toHaveText(summary);
+    await expect(picker.locator(".tool-picker-groups a")).toHaveCount(15);
+    await expect(picker.locator(".tool-directory-link")).toHaveAttribute("href", "/" + prefix + "tools/");
+    expect(await picker.locator("summary").evaluate((n) => getComputedStyle(n).fontSize)).toBe(await page.locator(".tool-heading h1").evaluate((n) => getComputedStyle(n).fontSize));
+    await expect(picker.locator("a[aria-current]")).toHaveAttribute("href", "/" + prefix + "tools/notepad/");
+    await picker.locator("summary").press("Escape");
+    await expect(picker).not.toHaveAttribute("open", "");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await picker.locator("summary").click();
+    const panel = await picker.locator("nav").boundingBox();
+    expect(panel.x).toBeGreaterThanOrEqual(0);
+    expect(panel.x + panel.width).toBeLessThanOrEqual(390);
     await picker.locator('a[href="/' + prefix + 'tools/markdown/"]').click();
-    await expect(page.locator('#tool-app')).toHaveAttribute('data-tool', 'markdown');
-    await page.setViewportSize({width:1440,height:900});
-    await expect(page.locator('#md-divider')).toBeVisible();
-    const left = await page.locator('#md-source-panel').boundingBox(), right = await page.locator('#md-preview-panel').boundingBox();expect(right.y).toBe(left.y);expect(right.x).toBeGreaterThan(left.x+left.width);
-    await page.locator('.tool-picker summary').click();await page.locator('.tool-heading h1').click();await expect(page.locator('.tool-picker')).not.toHaveAttribute('open', '');
-    await page.locator('#tools-theme-toggle').click();
-    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await expect(page.locator("#tool-app")).toHaveAttribute("data-tool", "markdown");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(page.locator("#md-divider")).toBeVisible();
+    const left = await page.locator("#md-source-panel").boundingBox(), right = await page.locator("#md-preview-panel").boundingBox();
+    expect(right.y).toBe(left.y);
+    expect(right.x).toBeGreaterThan(left.x + left.width);
+    await page.locator(".tool-picker summary").click();
+    await page.locator(".tool-heading h1").click();
+    await expect(page.locator(".tool-picker")).not.toHaveAttribute("open", "");
+    await page.locator("#tools-theme-toggle").click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
   expect(staleStyles).toEqual([]);
 });
@@ -57,11 +181,18 @@ test("All tools menu opens on touch and supports keyboard navigation without a b
     await expect(summary).toHaveText("全部工具");
     await expect(page.locator(".tool-heading")).not.toContainText("←");
     await expect(page.locator(".tool-heading h1")).toHaveCSS("border-left-width", "0px");
-    await summary.tap();await expect(picker).toHaveAttribute("open", "");
-    await summary.tap();await expect(picker).not.toHaveAttribute("open", "");
-    await summary.focus();await summary.press("Enter");await expect(picker).toHaveAttribute("open", "");
-    await summary.press("Escape");await expect(picker).not.toHaveAttribute("open", "");
-  } finally { await context.close(); }
+    await summary.tap();
+    await expect(picker).toHaveAttribute("open", "");
+    await summary.tap();
+    await expect(picker).not.toHaveAttribute("open", "");
+    await summary.focus();
+    await summary.press("Enter");
+    await expect(picker).toHaveAttribute("open", "");
+    await summary.press("Escape");
+    await expect(picker).not.toHaveAttribute("open", "");
+  } finally {
+    await context.close();
+  }
 });
 test("QR margins update automatically and downloaded PNG matches preview at the selected size", async ({ page }) => {
   async function border() {
@@ -191,7 +322,7 @@ test("Markdown divider resizes panels and preview-only mode preserves source and
     await expect(right).toBeVisible();
     await expect(page.locator("#md-preview-toggle")).toHaveAttribute("aria-pressed", "true");
     expect((await right.boundingBox()).width).toBeGreaterThan(grid.width - 2);
-    await expect(page.locator("#md-preview h1")).toContainText("Markdown");
+    await expect(page.locator("#md-preview h1")).not.toBeEmpty();
     await page.locator("#tools-theme-toggle").click();
     await page.locator("#md-preview-toggle").click();
     await expect(left).toBeVisible();

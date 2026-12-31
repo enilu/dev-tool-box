@@ -6,7 +6,7 @@ from pathlib import Path
 
 DOCUMENT_TOOLS = {'pdf-merge', 'pdf-pages', 'images-to-pdf'}
 
-DOCUMENT_CARDS = DOCUMENT_TOOLS | {'notepad', 'markdown'}
+DOCUMENT_CARDS = DOCUMENT_TOOLS | {'notepad', 'markdown', 'todos'}
 
 TOOLS = {
     'pdf-merge': ('Merge PDFs', 'PDF 合并', 'Merge local PDFs in the order you choose, with page previews.', '按自定义文件顺序合并 PDF，支持页面缩略图预览。'),
@@ -14,6 +14,7 @@ TOOLS = {
     'images-to-pdf': ('Images to PDF', '图片转 PDF', 'Turn JPEG, PNG and WebP images into a PDF with custom paper, orientation and margins.', '将 JPEG、PNG、WebP 图片合成 PDF，自定义纸张、方向和边距。'),
     'notepad': ('Online notepad', '在线记事本', 'A fast plain-text notepad with local auto-save, copy and TXT import/export.', '轻量纯文本记事，支持本地自动保存、复制与 TXT 导入导出。'),
     'markdown': ('Markdown editor', 'Markdown 编辑器', 'Edit Markdown with a live side-by-side preview; import, copy and download local files.', '双栏 Markdown 编辑与实时预览，支持本地文件导入、复制全文与下载。'),
+    'todos': ('Online to-do list', '在线待办事项', 'A lightweight to-do list with local auto-save, completion filters and backup import/export.', '轻量待办管理，支持本地自动保存、完成状态、筛选与备份导入导出。'),
     'json': ('JSON workbench', 'JSON 工作台', 'Format, fold and convert JSON, YAML and TOML; generate entity code.', '格式化、折叠、转换 JSON/YAML/TOML，生成实体类代码。'),
     'encoding': ('Encoding & hashes', '编码与哈希', 'Base64, URL, Hex, Unicode, HTML, Gzip, hashes and AES-CBC.', 'Base64、URL、Hex、Unicode、HTML、Gzip、哈希与 AES-CBC。'),
     'jwt': ('JWT inspector', 'JWT 解析', 'Inspect claims and dates; verify HS256/384/512 signatures locally.', '解析声明和时间，在浏览器本地验证 HS256/384/512 签名。'),
@@ -49,21 +50,22 @@ def build_tools(output, prefix, language, layout, context, language_context, sit
             connection_policy="connect-src 'self'; img-src 'self' blob:;" if document_page else "connect-src 'none'; img-src 'self';",
             script_policy="'self'",
             style_policy=f"style-src 'self' 'nonce-{nonce}'; style-src-attr 'unsafe-inline';" if active else "style-src 'self';",
-            extra_head=f'<link rel="stylesheet" href="/assets/tools.css?v={asset_version}"><link rel="stylesheet" href="/assets/tools-theme.css?v={asset_version}">' + (f'<link rel="stylesheet" href="/assets/markdown.css?v={asset_version}">' if route == 'tools/markdown/' else '') + f'<script src="/assets/tools/theme.js?v={asset_version}"></script>' + (f'<meta name="tool-style-nonce" content="{nonce}">' if active else ''),
+            extra_head=f'<link rel="stylesheet" href="/assets/tools.css?v={asset_version}"><link rel="stylesheet" href="/assets/tools-theme.css?v={asset_version}">' + (f'<link rel="stylesheet" href="/assets/markdown.css?v={asset_version}">' if route == 'tools/markdown/' else '') + (f'<link rel="stylesheet" href="/assets/todo.css?v={asset_version}">' if route == 'tools/todos/' else '') + f'<script src="/assets/tools/theme.js?v={asset_version}"></script>' + (f'<meta name="tool-style-nonce" content="{nonce}">' if active else ''),
             page_scripts=f'<script type="module" src="/assets/tools/app.js?v={asset_version}"></script>' if active else '',
         )
         destination = output / prefix / route / 'index.html'
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(layout.substitute(values), encoding='utf-8')
     privacy = text('Runs in your browser. No input uploads, account or saved session text.', '在浏览器本地运行，无需上传输入、无需账号，不保存会话文本。')
-    index_privacy = text('Runs locally in your browser. No uploads or account. Notepad drafts stay on this device.', '在浏览器本地处理，无需上传或账号；记事本草稿仅保存在当前设备。')
+    index_privacy = text('Runs locally in your browser. No uploads or account. Notepad, Markdown and to-do data stay on this device.', '在浏览器本地处理，无需上传或账号；记事本、Markdown 和待办数据仅保存在当前设备。')
     def cards_for(document):
         return ''.join(f'<a class="tool-card" href="/{prefix}tools/{slug}/"><span class="tool-card-number">{i:02}</span><h2>{escape(v[1 if zh else 0])}</h2><p>{escape(v[3 if zh else 2])}</p><span class="tool-card-arrow" aria-hidden="true">↗</span></a>' for i, (slug, v) in enumerate(((slug,v) for slug,v in TOOLS.items() if (slug in DOCUMENT_CARDS) == document), 1))
     render('tools/', text('Online tools', '在线工具'), index_privacy,
         '<section class="container tools-intro"><p class="eyebrow">DEV TOOLBOX / WEB</p><h1>' + text('Your everyday workbench.<br>Right in the browser.', '日常开发工具，<br>打开浏览器就能用。') + '</h1><p>' + index_privacy + '</p></section><section class="container tool-category"><h2>' + text('Document tools', '文档处理') + '</h2><p>' + text('Local PDF and image workflows. Your files stay on your device.', 'PDF 与图片在浏览器本地处理，文件不离开你的设备。') + '</p></section><section class="container tool-cards" aria-label="' + text('Document tools','文档处理') + '">' + cards_for(True) + '</section><section class="container tool-category"><h2>' + text('Developer tools','开发工具') + '</h2></section><section class="container tool-cards" aria-label="' + text('Developer tools', '开发工具') + '">' + cards_for(False) + '</section><section class="container tools-bottom"><p>' + text('Need Cron, image processing or transformation pipelines? Try the desktop app.', '需要 Cron、图片处理或链式流水线？可使用桌面版。') + f'</p><a class="text-link" href="/{prefix}download/">' + text('Get Dev Toolbox for Windows →', '下载 Windows 桌面版 →') + '</a></section>')
     hints = {
+        'todos': text('Tasks, completion state, new-task input and edit drafts auto-save in this browser. Up to 1,000 tasks, 500 characters each. Export JSON backups for migration or recovery. Clearing browser/site data removes the list; there is no account or cloud sync.', '待办内容、完成状态、新增输入和编辑草稿自动保存在当前浏览器。最多 1000 项，每项 500 字符。可导出 JSON 备份迁移或恢复。清理浏览器或站点数据会删除清单，不提供账号或云同步。'),
         'qrcode': text('Adjust the white border from 0 to 12 modules, default 4. Margin changes refresh the preview automatically and apply to the downloaded PNG. A module is one small square in the QR code; retain at least 4 for reliable scanning where possible.', '白边可调整为 0–12 个模块，默认为 4。修改边距会自动刷新预览，并应用到下载的 PNG。模块是二维码中的一个小方格，建议尽量保留至少 4 个模块以便稳定扫码。'),
-        'markdown': text('Drag the divider to resize the editor and preview; double-click to restore equal widths. Preview only hides the editor, and Back to split view restores it. Mobile has Edit/Preview tabs. UTF-8 import and preview limit: 1 MiB. Ctrl/Cmd+S downloads .md. This editor does not auto-save; download important work. Raw HTML is shown as text; images are represented by their alt text without network requests. Relative links are not opened in preview.', '拖动中间分隔线调整双栏宽度，双击恢复均分；点击“仅预览”隐藏编辑器，“返回双栏”恢复。手机使用编辑/预览标签。UTF-8 导入和预览上限 1 MiB，Ctrl/Cmd+S 下载 .md。此编辑器不自动保存，重要内容请及时下载。原始 HTML 按文本展示，图片仅显示替代文字，不发起网络请求；预览中不打开相对路径链接。'),
+        'markdown': text('Drag the divider to resize the editor and preview; double-click to restore equal widths. Preview only hides the editor, and Back to split view restores it. Mobile has Edit/Preview tabs. UTF-8 import and preview limit: 1 MiB. Ctrl/Cmd+S downloads .md. Content and file name auto-save in this browser and restore after reopening. Clearing site data removes drafts; download important work. Raw HTML is shown as text; images are represented by their alt text without network requests. Relative links are not opened in preview.', '拖动中间分隔线调整双栏宽度，双击恢复均分；点击“仅预览”隐藏编辑器，“返回双栏”恢复。手机使用编辑/预览标签。UTF-8 导入和预览上限 1 MiB，Ctrl/Cmd+S 下载 .md。内容与文件名自动保存在当前浏览器，重新打开可恢复；清理站点数据会删除草稿，重要内容请及时下载。原始 HTML 按文本展示，图片仅显示替代文字，不发起网络请求；预览中不打开相对路径链接。'),
         'pdf-merge': text('2–50 PDFs, 32 MiB per file, 64 MiB total, up to 300 pages. Encrypted PDFs are not supported. Only static pages are guaranteed; review forms, bookmarks and signatures after export.', '支持 2–50 个 PDF，单文件 32 MiB，总计 64 MiB，最多 300 页。暂不支持加密 PDF，面向静态页面处理，表单、书签和签名需在导出后核对。'),
         'pdf-pages': text('Select one PDF. Page ranges refer to original page numbers. Example: 3,1-2; grouped split example: 1-3;4-6. Files are processed locally.', '选择一个 PDF，页码均指原始页码。选择示例：3,1-2；分组拆分示例：1-3;4-6。文件在浏览器本地处理。'),
         'images-to-pdf': text('JPEG, PNG and WebP. Up to 50 images, 32 MiB each, 64 MiB total. Images are normalized locally with orientation correction before PDF creation.', '支持 JPEG、PNG、WebP，最多 50 张，单文件 32 MiB，总计 64 MiB。导出前在浏览器本地校正图片方向并生成 PDF。'),
@@ -76,7 +78,7 @@ def build_tools(output, prefix, language, layout, context, language_context, sit
     }
     for slug, v in TOOLS.items():
         title, description = (v[1], v[3]) if zh else (v[0], v[2])
-        page_privacy = text('Notepad auto-saves on this device only. No uploads or account.', '记事本自动保存在当前设备的浏览器中，无需上传或账号。') if slug == 'notepad' else privacy
+        page_privacy = text('Data auto-saves in this browser on this device. No uploads or account.', '内容自动保存在当前设备的浏览器中，无需上传或账号。') if slug in {'notepad', 'markdown', 'todos'} else privacy
         groups = ''
         for document, label in [(True, text('Documents & writing', '文档与写作')), (False, text('Developer tools', '开发工具'))]:
             links = ''.join(f'<a href="/{prefix}tools/{key}/"' + (' aria-current="page"' if key == slug else '') + f'>{escape(value[1 if zh else 0])}</a>' for key, value in TOOLS.items() if (key in DOCUMENT_CARDS) == document)

@@ -1,0 +1,184 @@
+import { localDraft } from "./local-draft.js";
+function setupTodo(host) {
+  const zh = document.documentElement.lang === "zh-CN", t = (en, cn) => zh ? cn : en;
+  const el = (tag, text, attrs = {}) => {
+    const n = document.createElement(tag);
+    if (text !== void 0) n.textContent = text;
+    for (const [key, value] of Object.entries(attrs)) n.setAttribute(key, value);
+    return n;
+  };
+  host.classList.add("todo-workspace");
+  const intro = el("div", void 0, { class: "todo-intro" });
+  intro.append(el("h2", t("A little less to remember.", "把事情记下来，专注眼前。")), el("p", t("Your list stays in this browser. No account needed.", "清单保存在当前浏览器，无需账号。")));
+  const add = el("form", void 0, { class: "todo-add" });
+  const input = el("input", void 0, { id: "todo-input", type: "text", maxlength: "500", placeholder: t("What needs to get done?", "添加一件要做的事，按 Enter 保存"), "aria-label": t("New task", "新增待办"), autocomplete: "off" });
+  const addButton = el("button", t("Add task", "添加待办"), { type: "submit", class: "panel-action todo-primary" });
+  add.append(input, addButton);
+  const bar = el("div", void 0, { class: "todo-toolbar" }), filters = el("div", void 0, { class: "todo-filters", role: "group", "aria-label": t("Filter tasks", "筛选待办") });
+  const counts = el("span", "", { id: "todo-counts" });
+  bar.append(filters, counts);
+  const list = el("ul", void 0, { id: "todo-list", "aria-label": t("Tasks", "待办清单") });
+  const empty = el("p", "", { class: "todo-empty", id: "todo-empty" });
+  const actions = el("div", void 0, { class: "todo-actions" });
+  const state = el("p", "", { id: "todo-state", class: "local-save-state", role: "status", "aria-live": "polite" });
+  const file = el("input", void 0, { id: "todo-file", type: "file", accept: ".json,application/json", hidden: "" });
+  host.append(intro, add, bar, list, empty, actions, state, file);
+  let model = { version: 1, tasks: [], draft: "", edit: null }, filter = "all", storage, importJob = 0;
+  function status(message, error = false) {
+    state.textContent = message;
+    state.classList.toggle("error", error);
+  }
+  function button(parent, text, fn, attrs = {}) {
+    const b = el("button", text, { type: "button", class: "panel-action", ...attrs });
+    b.addEventListener("click", fn);
+    parent.append(b);
+    return b;
+  }
+  function validate(value) {
+    if (!value || value.version !== 1 || !Array.isArray(value.tasks) || value.tasks.length > 1e3 || typeof value.draft !== "string" || value.draft.length > 500) throw Error("Invalid task backup");
+    const ids = /* @__PURE__ */ new Set();
+    for (const task of value.tasks) {
+      if (!task || typeof task.id !== "string" || task.id.length > 100 || ids.has(task.id) || typeof task.text !== "string" || !task.text.trim() || task.text.length > 500 || typeof task.done !== "boolean") throw Error("Invalid task");
+      ids.add(task.id);
+    }
+    if (value.edit !== null && (!value.edit || !ids.has(value.edit.id) || typeof value.edit.text !== "string" || value.edit.text.length > 500)) throw Error("Invalid edit draft");
+  }
+  function changed(redraw = false) {
+    storage.changed();
+    if (redraw) render();
+  }
+  function commit() {
+    changed(true);
+    storage.save();
+  }
+  for (const [value, label] of [["all", t("All", "全部")], ["active", t("Active", "未完成")], ["done", t("Completed", "已完成")]]) {
+    button(filters, label, () => {
+      filter = value;
+      render();
+    }, { "data-filter": value, "aria-pressed": String(value === "all") });
+  }
+  function render() {
+    input.value = model.draft;
+    const active = model.tasks.filter((task) => !task.done).length;
+    counts.textContent = t(`${active} remaining · ${model.tasks.length - active} completed`, `${active} 项未完成 · ${model.tasks.length - active} 项已完成`);
+    for (const b of filters.children) b.setAttribute("aria-pressed", String(b.dataset.filter === filter));
+    list.replaceChildren();
+    const visible = model.tasks.filter((task) => filter === "all" || (filter === "done" ? task.done : !task.done));
+    empty.hidden = visible.length > 0;
+    empty.textContent = model.tasks.length === 0 ? t("Start with one small task.", "还没有待办，从一件小事开始。") : t("No tasks in this view.", "当前筛选下没有待办事项。");
+    clearCompleted.disabled = model.tasks.every((task) => !task.done);
+    for (const task of visible) {
+      const row = el("li", void 0, { class: "todo-row" + (task.done ? " completed" : ""), "data-id": task.id });
+      const check = el("input", void 0, { type: "checkbox", "aria-label": t("Mark completed: ", "标记完成：") + task.text });
+      check.checked = task.done;
+      check.addEventListener("change", () => {
+        task.done = check.checked;
+        commit();
+      });
+      row.append(check);
+      if (model.edit?.id === task.id) {
+        const editor = el("input", void 0, { class: "todo-edit-input", type: "text", maxlength: "500", "aria-label": t("Edit task", "编辑待办") });
+        editor.value = model.edit.text;
+        editor.addEventListener("input", () => {
+          model.edit.text = editor.value;
+          changed();
+        });
+        const save = () => {
+          const value = editor.value.trim();
+          if (!value) {
+            status(t("Task cannot be empty.", "待办内容不能为空。"), true);
+            return;
+          }
+          task.text = value;
+          model.edit = null;
+          commit();
+        };
+        editor.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            save();
+          }
+          if (event.key === "Escape") {
+            model.edit = null;
+            commit();
+          }
+        });
+        row.append(editor);
+        button(row, t("Save", "保存"), save);
+        button(row, t("Cancel", "取消"), () => {
+          model.edit = null;
+          commit();
+        });
+      } else {
+        row.append(el("span", task.text, { class: "todo-text" }));
+        button(row, t("Edit", "编辑"), () => {
+          model.edit = { id: task.id, text: task.text };
+          commit();
+          list.querySelector(".todo-edit-input")?.focus();
+        }, { "data-action": "edit" });
+      }
+      button(row, t("Delete", "删除"), () => {
+        model.tasks = model.tasks.filter((item) => item.id !== task.id);
+        if (model.edit?.id === task.id) model.edit = null;
+        commit();
+      }, { "data-action": "delete", "aria-label": t("Delete task: ", "删除待办：") + task.text });
+      list.append(row);
+    }
+  }
+  input.addEventListener("input", () => {
+    model.draft = input.value;
+    changed();
+  });
+  add.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    if (model.tasks.length >= 1e3) {
+      status(t("Limit: 1,000 tasks. Export or clear completed tasks.", "最多保存 1000 项待办，请导出备份或清理已完成事项。"), true);
+      return;
+    }
+    model.tasks.unshift({ id: crypto.randomUUID(), text, done: false });
+    model.draft = "";
+    filter = "all";
+    commit();
+    input.focus();
+  });
+  button(actions, t("Export backup", "导出备份"), () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(model, null, 2)], { type: "application/json;charset=utf-8" }));
+    el("a", void 0, { href: url, download: "dev-toolbox-todos.json" }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1e3);
+  }, { id: "todo-export" });
+  button(actions, t("Import backup", "导入备份"), () => file.click(), { id: "todo-import" });
+  const clearCompleted = button(actions, t("Clear completed", "清理已完成"), () => {
+    if (!confirm(t("Delete all completed tasks?", "删除所有已完成的待办事项？"))) return;
+    model.tasks = model.tasks.filter((task) => !task.done);
+    if (model.edit && !model.tasks.some((task) => task.id === model.edit.id)) model.edit = null;
+    commit();
+  }, { id: "todo-clear-completed" });
+  file.addEventListener("change", async () => {
+    const selected = file.files[0];
+    if (!selected) return;
+    const current = ++importJob;
+    try {
+      if (selected.size > 1024 * 1024) throw Error("Backup exceeds 1 MiB");
+      const value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await selected.arrayBuffer()));
+      validate(value);
+      if (current !== importJob) return;
+      if (!confirm(t("Replace this list and its drafts with the imported backup?", "用备份替换当前清单及输入草稿？"))) return;
+      model = value;
+      commit();
+    } catch {
+      status(t("Invalid backup. Import a Dev Toolbox JSON backup up to 1 MiB; the current list was kept.", "备份无效，请导入不超过 1 MiB 的 Dev Toolbox JSON 备份，当前清单已保留。"), true);
+    } finally {
+      file.value = "";
+    }
+  });
+  storage = localDraft({ key: "dev-toolbox.todos.v1", host, validate, initialValue: model, getValue: () => model, applyValue(value) {
+    model = value;
+    render();
+  }, status });
+  host.dataset.ready = "true";
+}
+export {
+  setupTodo
+};

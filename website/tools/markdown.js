@@ -1,5 +1,6 @@
 import { markdown } from "@codemirror/lang-markdown";
 import { mountEditor } from "./editor.js";
+import { localDraft } from "./local-draft.js";
 const LIMIT = 1024 * 1024;
 function setupMarkdown(host) {
   const zh = document.documentElement.lang === "zh-CN", t = (en, cn) => zh ? cn : en;
@@ -27,12 +28,13 @@ function setupMarkdown(host) {
   const input = el("textarea", void 0, { id: "md-input", "aria-label": t("Markdown source", "Markdown 源文"), spellcheck: "false" });
   const preview = el("article", void 0, { id: "md-preview", class: "md-content", "aria-label": t("Markdown preview", "Markdown 预览"), tabindex: "0" });
   const state = el("p", "", { id: "md-status", role: "status", "aria-live": "polite" });
+  const saveState = el("p", "", { id: "md-save-state", class: "local-save-state", role: "status", "aria-live": "polite" });
   const file = el("input", void 0, { id: "md-file", type: "file", accept: ".md,.markdown,.txt,text/markdown,text/plain", hidden: "" });
   left.append(leftBar, input);
   right.append(rightBar, preview);
   grid.append(left, divider, right);
-  host.append(toolbar, tabs, grid, state, file);
-  let worker, busy = false, job = 0, debounce, deadline, importJob = 0, dirty = false, editor;
+  host.append(toolbar, tabs, grid, state, saveState, file);
+  let worker, busy = false, job = 0, debounce, deadline, importJob = 0, editor, draft;
   const sample = t("# Markdown editor\n\nWrite on the left, preview on the right.\n\n## Quick start\n\n- **Bold** and *italic*\n- [Markdown guide](https://www.markdownguide.org/)\n- Import a local `.md` file, or download your work.\n\n> Everything is processed in your browser.\n\n| Feature | Available |\n| --- | --- |\n| Live preview | Yes |\n| Import and download | Yes |\n\n```javascript\nconsole.log('Hello, Markdown!');\n```\n", "# Markdown 编辑器\n\n在左侧编写，在右侧实时预览。\n\n## 快速开始\n\n- **加粗**与*斜体*\n- [Markdown 指南](https://www.markdownguide.org/)\n- 导入本地 `.md` 文件，或下载编辑结果。\n\n> 所有内容均在浏览器本地处理。\n\n| 功能 | 支持 |\n| --- | --- |\n| 实时预览 | 是 |\n| 导入与下载 | 是 |\n\n```javascript\nconsole.log('你好，Markdown！');\n```\n");
   function status(message, error = false) {
     state.textContent = message;
@@ -64,7 +66,7 @@ function setupMarkdown(host) {
           return;
         }
         preview.innerHTML = data.html;
-        status(t("Preview updated · content stays in this tab; download to save.", "预览已更新 · 内容仅保留在当前标签页，请下载保存。"));
+        status(t("Preview updated · processed locally", "预览已更新 · 已在浏览器本地处理"));
       };
       worker.onerror = () => {
         stop();
@@ -85,7 +87,7 @@ function setupMarkdown(host) {
     }, 5e3);
   }
   function changed() {
-    dirty = true;
+    draft?.changed();
     job++;
     importJob++;
     clearTimeout(debounce);
@@ -105,7 +107,7 @@ function setupMarkdown(host) {
     const url = URL.createObjectURL(new Blob([input.value], { type: "text/markdown;charset=utf-8" }));
     el("a", void 0, { href: url, download: name + ".md" }).click();
     setTimeout(() => URL.revokeObjectURL(url), 1e3);
-    dirty = false;
+    draft.save();
   }
   action(toolbar, "md-import", t("Import file", "导入文件"), () => file.click());
   action(toolbar, "md-download", t("Download .md", "下载 .md"), download);
@@ -200,7 +202,7 @@ function setupMarkdown(host) {
       if (input.value && !confirm(t("Replace the current document with this file?", "用导入文件替换当前内容？"))) return;
       filename.value = selected.name.slice(0, 100);
       replace(text);
-      dirty = false;
+      draft.save();
     } catch (error) {
       status(error instanceof TypeError ? t("Please import a UTF-8 text file.", "请导入 UTF-8 编码的文本文件。") : error.message, true);
     } finally {
@@ -213,12 +215,6 @@ function setupMarkdown(host) {
       download();
     }
   });
-  window.addEventListener("beforeunload", (event) => {
-    if (dirty && input.value) {
-      event.preventDefault();
-      event.returnValue = "";
-    }
-  });
   window.addEventListener("pagehide", () => {
     importJob++;
     clearTimeout(debounce);
@@ -227,7 +223,30 @@ function setupMarkdown(host) {
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) render();
   });
-  input.value = sample;
+  draft = localDraft({
+    key: "dev-toolbox.markdown.v1",
+    host,
+    initialValue: { filename: "document.md", text: sample },
+    validate(value) {
+      if (!value || typeof value.filename !== "string" || value.filename.length > 100 || typeof value.text !== "string" || new TextEncoder().encode(value.text).length > LIMIT) throw new RangeError(t("Draft limit: 1 MiB", "草稿上限 1 MiB"));
+    },
+    getValue: () => ({ filename: filename.value, text: input.value }),
+    applyValue(value) {
+      filename.value = value.filename;
+      input.value = value.text;
+      if (editor) {
+        job++;
+        clearTimeout(debounce);
+        stop();
+        render();
+      }
+    },
+    status(message, error) {
+      saveState.textContent = message;
+      saveState.classList.toggle("error", Boolean(error));
+    }
+  });
+  filename.addEventListener("input", () => draft.changed());
   editor = mountEditor(input, { extensions: [markdown()], label: t("Markdown source editor", "Markdown 源文编辑器"), onChange: changed });
   host.dataset.ready = "true";
   render();

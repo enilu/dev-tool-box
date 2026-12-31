@@ -27,6 +27,9 @@ if (["pdf-merge", "pdf-pages", "images-to-pdf"].includes(host.dataset.tool)) {
 } else if (host.dataset.tool === "notepad") {
   const { setupNotepad } = await import("./notepad.js");
   setupNotepad(host);
+} else if (host.dataset.tool === "todos") {
+  const { setupTodo } = await import("./todo.js");
+  setupTodo(host);
 } else {
   await import("./text-app.js");
 }

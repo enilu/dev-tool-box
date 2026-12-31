@@ -69,6 +69,7 @@ def check(root):
     expected.add('assets/tools.css')
     expected.add('assets/tools-theme.css')
     expected.add('assets/markdown.css')
+    expected.add('assets/todo.css')
     expected.update('assets/tools/' + p.relative_to(SOURCE / 'static/tools').as_posix() for p in (SOURCE / 'static/tools').rglob('*') if p.is_file())
     for _, (prefix, _, _) in LANGUAGES.items():
         expected.update(prefix + name for name in ['index.html', 'changelog/index.html', 'download/index.html', '404.html'])
@@ -97,7 +98,7 @@ def check(root):
         expected_styles = [f'/assets/style.css?v={style_version}']
         if tool_page:
             tool_version = parser.script_sources[0].split('?v=')[1]
-            expected_styles += [f'/assets/{name}.css?v={tool_version}' for name in ['tools', 'tools-theme'] + (['markdown'] if route == 'tools/markdown/' else [])]
+            expected_styles += [f'/assets/{name}.css?v={tool_version}' for name in ['tools', 'tools-theme'] + (['markdown'] if route == 'tools/markdown/' else ['todo'] if route == 'tools/todos/' else [])]
         assert parser.stylesheets == expected_styles, f'Unversioned or unexpected stylesheets: {path}'
         if language == 'zh-CN' and route == '':
             assert '>打开在线工具<' in source and '>Open online tools<' not in source, path
