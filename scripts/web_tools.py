@@ -6,13 +6,14 @@ from pathlib import Path
 
 DOCUMENT_TOOLS = {'pdf-merge', 'pdf-pages', 'images-to-pdf'}
 
-DOCUMENT_CARDS = DOCUMENT_TOOLS | {'notepad'}
+DOCUMENT_CARDS = DOCUMENT_TOOLS | {'notepad', 'markdown'}
 
 TOOLS = {
     'pdf-merge': ('Merge PDFs', 'PDF 合并', 'Merge local PDFs in the order you choose, with page previews.', '按自定义文件顺序合并 PDF，支持页面缩略图预览。'),
     'pdf-pages': ('PDF page manager', 'PDF 页面管理', 'Select, extract, reorder, rotate and delete pages; split into PDFs or ZIP groups.', '选择、提取、排序、旋转、删除页面，逐页或按分组拆分导出。'),
     'images-to-pdf': ('Images to PDF', '图片转 PDF', 'Turn JPEG, PNG and WebP images into a PDF with custom paper, orientation and margins.', '将 JPEG、PNG、WebP 图片合成 PDF，自定义纸张、方向和边距。'),
     'notepad': ('Online notepad', '在线记事本', 'A fast plain-text notepad with local auto-save, copy and TXT import/export.', '轻量纯文本记事，支持本地自动保存、复制与 TXT 导入导出。'),
+    'markdown': ('Markdown editor', 'Markdown 编辑器', 'Edit Markdown with a live side-by-side preview; import, copy and download local files.', '双栏 Markdown 编辑与实时预览，支持本地文件导入、复制全文与下载。'),
     'json': ('JSON workbench', 'JSON 工作台', 'Format, fold and convert JSON, YAML and TOML; generate entity code.', '格式化、折叠、转换 JSON/YAML/TOML，生成实体类代码。'),
     'encoding': ('Encoding & hashes', '编码与哈希', 'Base64, URL, Hex, Unicode, HTML, Gzip, hashes and AES-CBC.', 'Base64、URL、Hex、Unicode、HTML、Gzip、哈希与 AES-CBC。'),
     'jwt': ('JWT inspector', 'JWT 解析', 'Inspect claims and dates; verify HS256/384/512 signatures locally.', '解析声明和时间，在浏览器本地验证 HS256/384/512 签名。'),
@@ -46,7 +47,7 @@ def build_tools(output, prefix, language, layout, context, language_context, sit
             connection_policy="connect-src 'self'; img-src 'self' blob:;" if document_page else "connect-src 'none'; img-src 'self';",
             script_policy="'self'",
             style_policy=f"style-src 'self' 'nonce-{nonce}'; style-src-attr 'unsafe-inline';" if active else "style-src 'self';",
-            extra_head='<link rel="stylesheet" href="/assets/tools.css"><link rel="stylesheet" href="/assets/tools-theme.css">' + f'<script src="/assets/tools/theme.js?v={asset_version}"></script>' + (f'<meta name="tool-style-nonce" content="{nonce}">' if active else ''),
+            extra_head='<link rel="stylesheet" href="/assets/tools.css"><link rel="stylesheet" href="/assets/tools-theme.css">' + ('<link rel="stylesheet" href="/assets/markdown.css">' if route == 'tools/markdown/' else '') + f'<script src="/assets/tools/theme.js?v={asset_version}"></script>' + (f'<meta name="tool-style-nonce" content="{nonce}">' if active else ''),
             page_scripts=f'<script type="module" src="/assets/tools/app.js?v={asset_version}"></script>' if active else '',
         )
         destination = output / prefix / route / 'index.html'
@@ -59,6 +60,7 @@ def build_tools(output, prefix, language, layout, context, language_context, sit
     render('tools/', text('Online tools', '在线工具'), index_privacy,
         '<section class="container tools-intro"><p class="eyebrow">DEV TOOLBOX / WEB</p><h1>' + text('Your everyday workbench.<br>Right in the browser.', '日常开发工具，<br>打开浏览器就能用。') + '</h1><p>' + index_privacy + '</p></section><section class="container tool-category"><h2>' + text('Document tools', '文档处理') + '</h2><p>' + text('Local PDF and image workflows. Your files stay on your device.', 'PDF 与图片在浏览器本地处理，文件不离开你的设备。') + '</p></section><section class="container tool-cards" aria-label="' + text('Document tools','文档处理') + '">' + cards_for(True) + '</section><section class="container tool-category"><h2>' + text('Developer tools','开发工具') + '</h2></section><section class="container tool-cards" aria-label="' + text('Developer tools', '开发工具') + '">' + cards_for(False) + '</section><section class="container tools-bottom"><p>' + text('Need Cron, image processing or transformation pipelines? Try the desktop app.', '需要 Cron、图片处理或链式流水线？可使用桌面版。') + f'</p><a class="text-link" href="/{prefix}download/">' + text('Get Dev Toolbox for Windows →', '下载 Windows 桌面版 →') + '</a></section>')
     hints = {
+        'markdown': text('Markdown source on the left, live preview on the right. Mobile has Edit/Preview tabs. UTF-8 import and preview limit: 1 MiB. Ctrl/Cmd+S downloads .md. This editor does not auto-save; download important work. Raw HTML is shown as text; images are represented by their alt text without network requests. Relative links are not opened in preview.', '左侧编辑 Markdown，右侧实时预览，手机使用编辑/预览标签。UTF-8 导入和预览上限 1 MiB，Ctrl/Cmd+S 下载 .md。此编辑器不自动保存，重要内容请及时下载。原始 HTML 按文本展示，图片仅显示替代文字，不发起网络请求；预览中不打开相对路径链接。'),
         'pdf-merge': text('2–50 PDFs, 32 MiB per file, 64 MiB total, up to 300 pages. Encrypted PDFs are not supported. Only static pages are guaranteed; review forms, bookmarks and signatures after export.', '支持 2–50 个 PDF，单文件 32 MiB，总计 64 MiB，最多 300 页。暂不支持加密 PDF，面向静态页面处理，表单、书签和签名需在导出后核对。'),
         'pdf-pages': text('Select one PDF. Page ranges refer to original page numbers. Example: 3,1-2; grouped split example: 1-3;4-6. Files are processed locally.', '选择一个 PDF，页码均指原始页码。选择示例：3,1-2；分组拆分示例：1-3;4-6。文件在浏览器本地处理。'),
         'images-to-pdf': text('JPEG, PNG and WebP. Up to 50 images, 32 MiB each, 64 MiB total. Images are normalized locally with orientation correction before PDF creation.', '支持 JPEG、PNG、WebP，最多 50 张，单文件 32 MiB，总计 64 MiB。导出前在浏览器本地校正图片方向并生成 PDF。'),

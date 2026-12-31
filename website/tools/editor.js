@@ -17,7 +17,7 @@ const marks = StateField.define({
   },
   provide: (field) => EditorView.decorations.from(field)
 });
-function mountEditor(textarea, { language = "", readOnly = false, label = "", onChange = () => {
+function mountEditor(textarea, { language = "", extensions = [], readOnly = false, label = "", onChange = () => {
 } } = {}) {
   const nativeValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value");
   const parent = document.createElement("div");
@@ -45,6 +45,7 @@ function mountEditor(textarea, { language = "", readOnly = false, label = "", on
     theme.of(themeExtension()),
     highlightSelectionMatches(),
     lang.of(extension(language)),
+    extensions,
     marks,
     keymap.of([...defaultKeymap, ...historyKeymap, ...foldKeymap, ...searchKeymap, indentWithTab]),
     EditorView.lineWrapping,

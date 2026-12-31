@@ -64,6 +64,7 @@ def check(root):
     expected = {'.nojekyll', 'assets/style.css', 'assets/logo.png', 'assets/favicon.ico', 'assets/og-preview.png'}
     expected.add('assets/tools.css')
     expected.add('assets/tools-theme.css')
+    expected.add('assets/markdown.css')
     expected.update('assets/tools/' + p.relative_to(SOURCE / 'static/tools').as_posix() for p in (SOURCE / 'static/tools').rglob('*') if p.is_file())
     for _, (prefix, _, _) in LANGUAGES.items():
         expected.update(prefix + name for name in ['index.html', 'changelog/index.html', 'download/index.html', '404.html'])

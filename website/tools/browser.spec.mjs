@@ -3,6 +3,87 @@ import path from "node:path";
 import { readFile } from "node:fs/promises";
 import { PDFDocument } from "pdf-lib";
 import { unzipSync } from "fflate";
+test("Markdown edits and previews locally, imports UTF-8, copies source and downloads Markdown in both languages", async ({ page }) => {
+  const requests = [], errors = [];
+  page.on("request", (r) => {
+    if (r.method() !== "GET" || !r.url().startsWith("http://127.0.0.1:4173/")) requests.push(r.url());
+  });
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => {
+      window.copiedMarkdown = text;
+    } } });
+  });
+  const source = '# 工作记录\n\n**完成**与*计划*\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n```js\nconsole.log("hello");\n```\n';
+  for (const prefix of ["", "zh-CN/"]) {
+    await page.goto("/" + prefix + "tools/markdown/");
+    await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
+    const editor = page.locator('.code-editor[data-for="md-input"] .cm-content');
+    await editor.click();
+    await editor.press("ControlOrMeta+a");
+    await page.keyboard.insertText(source);
+    await expect(page.locator("#md-preview h1")).toHaveText("工作记录");
+    await expect(page.locator("#md-preview strong")).toHaveText("完成");
+    await expect(page.locator("#md-preview table")).toHaveCount(1);
+    await expect(page.locator("#md-preview pre code")).toContainText("console.log");
+    const left = await page.locator("#md-source-panel").boundingBox(), right = await page.locator("#md-preview-panel").boundingBox();
+    expect(right.x).toBeGreaterThan(left.x + left.width);
+    await page.locator("#tools-theme-toggle").click();
+    await expect(editor).toContainText("工作记录");
+    await page.locator("#md-copy").click();
+    expect(await page.evaluate(() => window.copiedMarkdown)).toBe(source);
+    await page.locator("#md-filename").fill("工作记录.md");
+    const download = page.waitForEvent("download");
+    await editor.press("ControlOrMeta+s");
+    const file = await download;
+    expect(file.suggestedFilename()).toBe("工作记录.md");
+    expect(await readFile(await file.path(), "utf8")).toBe(source);
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.locator("#md-file").setInputFiles({ name: "imported.md", mimeType: "text/markdown", buffer: Buffer.from("# Imported 中文\n\n- item") });
+    await expect(page.locator("#md-preview h1")).toHaveText("Imported 中文");
+    await expect(page.locator("#md-filename")).toHaveValue("imported.md");
+    await page.locator("#md-file").setInputFiles({ name: "invalid.md", mimeType: "text/plain", buffer: Buffer.from([255, 254, 255]) });
+    await expect(page.locator("#md-status")).toContainText("UTF-8");
+    await expect(editor).toContainText("Imported 中文");
+    page.once("dialog", (dialog) => dialog.dismiss());
+    await page.locator("#md-clear").click();
+    await expect(editor).toContainText("Imported 中文");
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.locator("#md-clear").click();
+    await expect(page.locator("#md-preview")).toBeEmpty();
+  }
+  expect(requests).toEqual([]);
+  expect(errors).toEqual([]);
+});
+test("Markdown blocks active HTML and image requests, rejects large imports and supports mobile preview", async ({ page }) => {
+  await page.goto("/zh-CN/tools/markdown/");
+  await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
+  const editor = page.locator('.code-editor[data-for="md-input"] .cm-content');
+  const outbound = [];
+  page.on("request", (r) => {
+    if (!r.url().startsWith("http://127.0.0.1:4173/")) outbound.push(r.url());
+  });
+  await editor.click();
+  await editor.press("ControlOrMeta+a");
+  await page.keyboard.insertText('# Safe\n\n<script>window.markdownXss=true<\/script>\n\n<img src="https://example.com/track" onerror="window.markdownXss=true">\n\n![外部图片](https://example.com/picture.png)\n\n[bad](javascript:alert(1))');
+  await expect(page.locator("#md-preview h1")).toHaveText("Safe");
+  await expect(page.locator("#md-preview .md-image")).toHaveText("[外部图片]");
+  await expect(page.locator("#md-preview script,#md-preview img,#md-preview iframe")).toHaveCount(0);
+  expect(await page.evaluate(() => window.markdownXss)).toBeUndefined();
+  expect(outbound).toEqual([]);
+  await page.locator("#md-file").setInputFiles({ name: "large.md", mimeType: "text/markdown", buffer: Buffer.alloc(1024 * 1024 + 1, 65) });
+  await expect(page.locator("#md-status")).toContainText("1 MiB");
+  await expect(editor).toContainText("Safe");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator("#md-source-panel")).toBeVisible();
+  await expect(page.locator("#md-preview-panel")).toBeHidden();
+  await page.locator("#md-tab-preview").click();
+  await expect(page.locator("#md-preview-panel")).toBeVisible();
+  await expect(page.locator("#md-source-panel")).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.locator("#md-tab-edit").click();
+  await expect(editor).toContainText("Safe");
+});
 test("tools theme defaults to light, persists across tools and languages, and leaves marketing pages unchanged", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/zh-CN/tools/");
