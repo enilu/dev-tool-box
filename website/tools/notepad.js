@@ -9,8 +9,7 @@ function setupNotepad(host) {
     return n;
   };
   host.classList.add("notepad");
-  const bar = el("div", void 0, { class: "notepad-toolbar" }), title = el("input", void 0, { id: "note-title", type: "text", maxlength: "100", placeholder: t("Untitled note", "未命名记事"), "aria-label": t("Note title", "记事标题"), autocomplete: "off" });
-  bar.append(title);
+  const bar = el("div", void 0, { class: "notepad-toolbar" });
   host.append(bar);
   const editor = el("textarea", void 0, { id: "note-text", "aria-label": t("Note text", "记事内容"), placeholder: t("Write here. Your draft is saved only in this browser.", "在这里开始记录，草稿仅保存在当前浏览器。"), spellcheck: "false", autocomplete: "off" });
   const footer = el("div", void 0, { class: "notepad-footer" }), stats = el("span", "", { id: "note-stats" }), state = el("span", "", { id: "note-state", role: "status", "aria-live": "polite" });
@@ -38,7 +37,6 @@ function setupNotepad(host) {
   }
   function apply(raw) {
     const data = read(raw);
-    title.value = data.title;
     editor.value = data.text;
     lastRaw = raw;
     dirty = false;
@@ -69,7 +67,7 @@ function setupNotepad(host) {
         status(t("Auto-save paused: another tab changed this draft.", "草稿已在其他标签页修改，自动保存已暂停。"), true);
         return;
       }
-      const raw = JSON.stringify({ title: title.value, text: editor.value });
+      const raw = JSON.stringify({ title: "", text: editor.value });
       localStorage.setItem(KEY, raw);
       lastRaw = raw;
       dirty = false;
@@ -85,7 +83,6 @@ function setupNotepad(host) {
     timer = setTimeout(save, 400);
   }
   editor.addEventListener("input", changed);
-  title.addEventListener("input", changed);
   function action(parent, id, text, fn) {
     const b = el("button", text, { id, type: "button", class: "panel-action" });
     b.addEventListener("click", fn);
@@ -93,9 +90,8 @@ function setupNotepad(host) {
     return b;
   }
   function download() {
-    const name = title.value.trim().replace(/\.txt$/i, "").replace(/[\\/:*?"<>|\x00-\x1f]/g, "_").slice(0, 100) || "note";
     const url = URL.createObjectURL(new Blob([editor.value], { type: "text/plain;charset=utf-8" }));
-    const a = el("a", void 0, { href: url, download: name + ".txt" });
+    const a = el("a", void 0, { href: url, download: "note.txt" });
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1e3);
   }
@@ -110,7 +106,7 @@ function setupNotepad(host) {
   action(bar, "note-download", t("Download TXT", "下载 TXT"), download);
   action(bar, "note-import", t("Import text", "导入文本"), () => file.click());
   action(bar, "note-clear", t("Clear", "清空"), () => {
-    if ((editor.value || title.value) && !confirm(t("Clear this note and delete its local draft?", "清空当前记事并删除本地草稿？"))) return;
+    if (editor.value && !confirm(t("Clear this note and delete its local draft?", "清空当前记事并删除本地草稿？"))) return;
     try {
       localStorage.removeItem(KEY);
       lastRaw = null;
@@ -148,9 +144,8 @@ function setupNotepad(host) {
       if (selected.size > LIMIT) throw Error(t("Import limit: 1 MiB", "导入文件不能超过 1 MiB"));
       const text = new TextDecoder("utf-8", { fatal: true }).decode(await selected.arrayBuffer());
       if (job !== importId) return;
-      if ((editor.value || title.value) && !confirm(t("Replace the current note with this file?", "用导入文件替换当前记事？"))) return;
+      if (editor.value && !confirm(t("Replace the current note with this file?", "用导入文件替换当前记事？"))) return;
       editor.value = text;
-      title.value = selected.name.replace(/\.[^.]+$/, "").slice(0, 100);
       changed();
       save();
       editor.focus();
@@ -170,9 +165,6 @@ function setupNotepad(host) {
   editor.addEventListener("blur", () => {
     if (dirty) save();
   });
-  title.addEventListener("blur", () => {
-    if (dirty) save();
-  });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && dirty) save();
   });
@@ -181,7 +173,7 @@ function setupNotepad(host) {
     if (dirty) save();
   });
   window.addEventListener("beforeunload", (event) => {
-    if (dirty && (editor.value || title.value)) {
+    if (dirty && editor.value) {
       save();
       if (dirty) {
         event.preventDefault();

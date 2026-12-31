@@ -14,8 +14,6 @@ function setupMarkdown(host) {
   host.dataset.view = "edit";
   host.dataset.layout = "split";
   const toolbar = el("div", void 0, { class: "md-toolbar" });
-  const filename = el("input", void 0, { id: "md-filename", type: "text", value: "document.md", maxlength: "100", "aria-label": t("File name", "文件名"), autocomplete: "off" });
-  toolbar.append(filename);
   const tabs = el("div", void 0, { class: "md-tabs", role: "tablist", "aria-label": t("Workspace view", "工作区视图") });
   const grid = el("div", void 0, { class: "md-grid" });
   const divider = el("div", void 0, { id: "md-divider", role: "separator", tabindex: "0", "aria-label": t("Resize editor and preview", "调整编辑与预览宽度"), "aria-orientation": "vertical", "aria-controls": "md-source-panel md-preview-panel", "aria-valuemin": "25", "aria-valuemax": "75", "aria-valuenow": "50", title: t("Drag to resize; double-click to reset", "拖动调整宽度，双击恢复均分") });
@@ -103,9 +101,8 @@ function setupMarkdown(host) {
     return button;
   }
   function download() {
-    const name = filename.value.trim().replace(/\.(md|markdown|txt)$/i, "").replace(/[\\/:*?"<>|\x00-\x1f]/g, "_").slice(0, 100) || "document";
     const url = URL.createObjectURL(new Blob([input.value], { type: "text/markdown;charset=utf-8" }));
-    el("a", void 0, { href: url, download: name + ".md" }).click();
+    el("a", void 0, { href: url, download: "document.md" }).click();
     setTimeout(() => URL.revokeObjectURL(url), 1e3);
     draft.save();
   }
@@ -200,7 +197,6 @@ function setupMarkdown(host) {
       const text = new TextDecoder("utf-8", { fatal: true }).decode(await selected.arrayBuffer());
       if (current !== importJob) return;
       if (input.value && !confirm(t("Replace the current document with this file?", "用导入文件替换当前内容？"))) return;
-      filename.value = selected.name.slice(0, 100);
       replace(text);
       draft.save();
     } catch (error) {
@@ -230,9 +226,8 @@ function setupMarkdown(host) {
     validate(value) {
       if (!value || typeof value.filename !== "string" || value.filename.length > 100 || typeof value.text !== "string" || new TextEncoder().encode(value.text).length > LIMIT) throw new RangeError(t("Draft limit: 1 MiB", "草稿上限 1 MiB"));
     },
-    getValue: () => ({ filename: filename.value, text: input.value }),
+    getValue: () => ({ filename: "document.md", text: input.value }),
     applyValue(value) {
-      filename.value = value.filename;
       input.value = value.text;
       if (editor) {
         job++;
@@ -246,7 +241,6 @@ function setupMarkdown(host) {
       saveState.classList.toggle("error", Boolean(error));
     }
   });
-  filename.addEventListener("input", () => draft.changed());
   editor = mountEditor(input, { extensions: [markdown()], label: t("Markdown source editor", "Markdown 源文编辑器"), onChange: changed });
   host.dataset.ready = "true";
   render();
