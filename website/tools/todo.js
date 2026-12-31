@@ -8,19 +8,15 @@ function setupTodo(host) {
     return n;
   };
   host.classList.add("todo-workspace");
-  const heading = el("div", void 0, { class: "todo-heading" });
-  const intro = el("div", void 0, { class: "todo-intro" });
-  intro.append(el("h2", t("My tasks", "我的待办")), el("p", (/* @__PURE__ */ new Date()).toLocaleDateString(zh ? "zh-CN" : "en-US", { month: "long", day: "numeric", weekday: "long" })));
   const menu = el("details", void 0, { class: "todo-menu" });
   menu.append(el("summary", "···", { "aria-label": t("More options", "更多操作"), title: t("More options", "更多操作") }));
-  heading.append(intro, menu);
   const add = el("form", void 0, { class: "todo-add" });
   const input = el("input", void 0, { id: "todo-input", type: "text", maxlength: "500", placeholder: t("Add a task · press Enter", "添加任务，按 Enter 确认"), "aria-label": t("New task", "新增待办"), autocomplete: "off" });
   const addButton = el("button", "↵", { type: "submit", class: "todo-primary", "aria-label": t("Add task", "添加待办"), title: t("Add task (Enter)", "添加待办（Enter）") });
   add.append(el("span", "+", { class: "todo-add-icon", "aria-hidden": "true" }), input, addButton);
   const bar = el("div", void 0, { class: "todo-toolbar" }), filters = el("div", void 0, { class: "todo-filters", role: "group", "aria-label": t("Filter tasks", "筛选待办") });
   const counts = el("span", "", { id: "todo-counts" });
-  bar.append(filters, counts);
+  bar.append(filters, counts, menu);
   const list = el("ul", void 0, { id: "todo-list", "aria-label": t("Tasks", "待办清单") });
   const empty = el("p", "", { class: "todo-empty", id: "todo-empty" });
   const actions = el("div", void 0, { class: "todo-actions" });
@@ -29,7 +25,7 @@ function setupTodo(host) {
   const file = el("input", void 0, { id: "todo-file", type: "file", accept: ".json,application/json", hidden: "" });
   const content = el("div", void 0, { class: "todo-content" });
   content.append(list, empty);
-  host.append(heading, bar, content, add, state, file);
+  host.append(bar, content, add, state, file);
   document.addEventListener("click", (event) => {
     if (!menu.contains(event.target)) menu.open = false;
   });
@@ -42,7 +38,7 @@ function setupTodo(host) {
   actions.addEventListener("click", (event) => {
     if (event.target.closest("button")) menu.open = false;
   });
-  let model = { version: 1, tasks: [], draft: "", edit: null }, filter = "all", storage, importJob = 0;
+  let model = { version: 1, tasks: [], draft: "", edit: null }, composerText = "", filter = "all", storage, importJob = 0;
   function status(message, error = false) {
     state.textContent = message;
     state.classList.toggle("error", error);
@@ -59,6 +55,7 @@ function setupTodo(host) {
     for (const task of value.tasks) {
       if (!task || typeof task.id !== "string" || task.id.length > 100 || ids.has(task.id) || typeof task.text !== "string" || !task.text.trim() || task.text.length > 500 || typeof task.done !== "boolean") throw Error("Invalid task");
       ids.add(task.id);
+      if (task.createdAt !== void 0 && (typeof task.createdAt !== "string" || !Number.isFinite(Date.parse(task.createdAt)))) throw Error("Invalid task timestamp");
     }
     if (value.edit !== null && (!value.edit || !ids.has(value.edit.id) || typeof value.edit.text !== "string" || value.edit.text.length > 500)) throw Error("Invalid edit draft");
   }
@@ -77,7 +74,7 @@ function setupTodo(host) {
     }, { "data-filter": value, "aria-pressed": String(value === "all") });
   }
   function render() {
-    input.value = model.draft;
+    input.value = composerText;
     const active = model.tasks.filter((task) => !task.done).length;
     counts.textContent = t(`${active} remaining · ${model.tasks.length - active} completed`, `${active} 项未完成 · ${model.tasks.length - active} 项已完成`);
     for (const b of filters.children) b.setAttribute("aria-pressed", String(b.dataset.filter === filter));
@@ -100,7 +97,6 @@ function setupTodo(host) {
         editor.value = model.edit.text;
         editor.addEventListener("input", () => {
           model.edit.text = editor.value;
-          changed();
         });
         const save = () => {
           const value = editor.value.trim();
@@ -119,20 +115,20 @@ function setupTodo(host) {
           }
           if (event.key === "Escape") {
             model.edit = null;
-            commit();
+            render();
           }
         });
         row.append(editor);
         button(row, t("Save", "保存"), save);
         button(row, t("Cancel", "取消"), () => {
           model.edit = null;
-          commit();
+          render();
         });
       } else {
         row.append(el("span", task.text, { class: "todo-text" }));
         button(row, t("Edit", "编辑"), () => {
           model.edit = { id: task.id, text: task.text };
-          commit();
+          render();
           list.querySelector(".todo-edit-input")?.focus();
         }, { "data-action": "edit" });
       }
@@ -141,12 +137,13 @@ function setupTodo(host) {
         if (model.edit?.id === task.id) model.edit = null;
         commit();
       }, { "data-action": "delete", "aria-label": t("Delete task: ", "删除待办：") + task.text });
+      const created = task.createdAt ? new Date(task.createdAt) : null;
+      row.append(el("time", created ? created.toLocaleString(zh ? "zh-CN" : "en-US", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—", { class: "todo-created", ...created ? { datetime: task.createdAt } : {}, title: created ? created.toLocaleString(zh ? "zh-CN" : "en-US") : t("Creation time was not recorded for this older task", "此旧待办未记录创建时间") }));
       list.append(row);
     }
   }
   input.addEventListener("input", () => {
-    model.draft = input.value;
-    changed();
+    composerText = input.value;
   });
   let composing = false;
   input.addEventListener("compositionstart", () => {
@@ -164,7 +161,8 @@ function setupTodo(host) {
       status(t("Limit: 1,000 tasks. Export or clear completed tasks.", "最多保存 1000 项待办，请导出备份或清理已完成事项。"), true);
       return;
     }
-    model.tasks.unshift({ id: crypto.randomUUID(), text, done: false });
+    model.tasks.unshift({ id: crypto.randomUUID(), text, done: false, createdAt: (/* @__PURE__ */ new Date()).toISOString() });
+    composerText = "";
     model.draft = "";
     filter = "all";
     commit();
@@ -172,7 +170,7 @@ function setupTodo(host) {
     input.focus();
   });
   button(actions, t("Export backup", "导出备份"), () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(model, null, 2)], { type: "application/json;charset=utf-8" }));
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, tasks: model.tasks, draft: "", edit: null }, null, 2)], { type: "application/json;charset=utf-8" }));
     el("a", void 0, { href: url, download: "dev-toolbox-todos.json" }).click();
     setTimeout(() => URL.revokeObjectURL(url), 1e3);
   }, { id: "todo-export" });
@@ -194,6 +192,9 @@ function setupTodo(host) {
       if (current !== importJob) return;
       if (!confirm(t("Replace this list and its drafts with the imported backup?", "用备份替换当前清单及输入草稿？"))) return;
       model = value;
+      model.draft = "";
+      model.edit = null;
+      composerText = "";
       commit();
     } catch {
       status(t("Invalid backup. Import a Dev Toolbox JSON backup up to 1 MiB; the current list was kept.", "备份无效，请导入不超过 1 MiB 的 Dev Toolbox JSON 备份，当前清单已保留。"), true);
@@ -201,8 +202,10 @@ function setupTodo(host) {
       file.value = "";
     }
   });
-  storage = localDraft({ key: "dev-toolbox.todos.v1", host, validate, initialValue: model, getValue: () => model, applyValue(value) {
+  storage = localDraft({ key: "dev-toolbox.todos.v1", host, validate, initialValue: model, getValue: () => ({ version: 1, tasks: model.tasks, draft: "", edit: null }), applyValue(value) {
     model = value;
+    model.draft = "";
+    model.edit = null;
     render();
   }, status });
   host.dataset.ready = "true";

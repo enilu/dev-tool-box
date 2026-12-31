@@ -3,6 +3,57 @@ import path from "node:path";
 import { readFile } from "node:fs/promises";
 import { PDFDocument } from "pdf-lib";
 import { unzipSync } from "fflate";
+test("encoding runs live, JSON controls share a row, and Compare sits between diff sources", async ({ page }) => {
+  await page.goto("/zh-CN/tools/encoding/");
+  await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
+  await expect(page.locator("#run")).toHaveCount(0);
+  await fillInput(page, "input", "abc");
+  await expect(page.locator("#output")).toHaveValue("YWJj");
+  await page.locator("#action").selectOption("hex-encode");
+  await expect(page.locator("#output")).toHaveValue("616263");
+  await page.locator("#param").fill("secret-one");
+  await page.locator("#action").selectOption("hmac");
+  await expect(page.locator("#output")).toHaveValue(/^[a-f0-9]{64}$/);
+  const first = await page.locator("#output").inputValue();
+  await page.locator("#param").fill("secret-two");
+  await expect(page.locator("#output")).not.toHaveValue(first);
+  await expect(page.locator("#output")).toHaveValue(/^[a-f0-9]{64}$/);
+  await page.locator("#clear").click();
+  await page.waitForTimeout(350);
+  await expect(page.locator("#output")).toHaveValue("");
+  await expect(page.locator("#status")).toHaveText("已清空");
+  await page.goto("/zh-CN/tools/json/");
+  await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
+  await expect(page.locator(".tool-toolbar .tool-field>span")).toHaveCount(0);
+  const select = await page.locator("#action").boundingBox(), quick = await page.locator("[data-action=format]").boundingBox();
+  expect(Math.abs(select.y + select.height / 2 - quick.y - quick.height / 2)).toBeLessThan(2);
+  await page.goto("/zh-CN/tools/diff/");
+  await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
+  await expect(page.locator("#run")).toHaveText("对比");
+  const left = await page.locator("#panel-input").boundingBox(), right = await page.locator("#panel-second").boundingBox(), compare = await page.locator("#run").boundingBox();
+  expect(compare.x).toBeGreaterThanOrEqual(left.x + left.width);
+  expect(compare.x + compare.width).toBeLessThanOrEqual(right.x);
+  await page.locator("#run").click();
+  await expect(page.locator("#status")).toContainText("完成");
+  await expect(page.locator("#output")).toHaveValue(/Version 2/);
+});
+test("to-do input is not saved before Enter and committed tasks show creation time", async ({ page }) => {
+  await page.goto("/zh-CN/tools/todos/");
+  await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
+  await expect(page.locator(".todo-intro,.todo-heading")).toHaveCount(0);
+  const original = await page.evaluate(() => localStorage.getItem("dev-toolbox.todos.v1"));
+  await page.locator("#todo-input").fill("尚未提交");
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => localStorage.getItem("dev-toolbox.todos.v1"))).toBe(original);
+  await page.reload();
+  await expect(page.locator("#todo-input")).toHaveValue("");
+  await page.locator("#todo-input").fill("回车后保存");
+  await page.locator("#todo-input").press("Enter");
+  await expect(page.locator(".todo-created")).toHaveAttribute("datetime", /^\d{4}-/);
+  await page.reload();
+  await expect(page.locator(".todo-text")).toHaveText("回车后保存");
+  await expect(page.locator(".todo-created")).not.toHaveText("—");
+});
 test("notepad, Markdown and to-do drafts survive a real browser restart", async ({ playwright }, info) => {
   const profile = info.outputPath("local-browser-profile");
   const options = { headless: true, channel: process.env.CI ? void 0 : "chrome", baseURL: "http://127.0.0.1:4173" };
@@ -38,11 +89,10 @@ test("notepad, Markdown and to-do drafts survive a real browser restart", async 
     await expect(page.locator('.code-editor[data-for="md-input"] .cm-content')).toContainText("Markdown 草稿");
     await expect(page.locator("#md-preview h1")).toHaveText("重启后恢复");
     await page.goto("/tools/todos/");
-    await expect(page.locator("#todo-input")).toHaveValue("尚未添加的新待办");
-    await expect(page.locator(".todo-edit-input")).toHaveValue("尚未提交的编辑");
+    await expect(page.locator("#todo-input")).toHaveValue("");
+    await expect(page.locator(".todo-edit-input")).toHaveCount(0);
     await expect(page.locator("#todo-list input[type=checkbox]")).toBeChecked();
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.locator(".todo-text")).toHaveText("尚未提交的编辑");
+    await expect(page.locator(".todo-text")).toHaveText("完成日报");
   } finally {
     await context.close();
   }
@@ -590,7 +640,7 @@ test("all nine tools execute in workers under site CSP, both languages", async (
   });
   for (const lang of ["", "zh-CN/"]) for (const tool of ["json", "encoding", "jwt", "uuid", "timestamp", "regex", "diff", "convert", "qrcode"]) {
     await page.goto("/" + lang + "tools/" + tool + "/");
-    if (tool !== "uuid" && tool !== "json") await page.locator("#run").click();
+    if (tool !== "uuid" && tool !== "json" && tool !== "encoding") await page.locator("#run").click();
     await expect(page.locator("#status")).toContainText(/Done|完成/);
     if (tool === "qrcode") await expect(page.locator("canvas")).toHaveCount(1);
     else expect(await page.locator("#output").inputValue()).not.toBe("");

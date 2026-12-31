@@ -42,6 +42,9 @@ async function setupWorkspace(ctx) {
     secondPanel.firstChild.append(label);
     grid.insertBefore(secondPanel, outputPanel);
     grid.classList.add("diff-grid");
+    const compare = el("div", void 0, { class: "diff-compare" });
+    compare.append($("run"));
+    grid.insertBefore(compare, secondPanel);
     inputBar.querySelector(".panel-label").textContent = t("Original", "原始文本");
   }
   const mobile = el("div", void 0, { class: "workspace-tabs", role: "tablist", "aria-label": t("Workspace panels", "工作区域") });
@@ -74,7 +77,8 @@ async function setupWorkspace(ctx) {
       if (!value.startsWith("code-")) code.value = "";
     };
     const select = $("action");
-    select.closest("label").querySelector("span").textContent = t("Convert", "格式转换");
+    select.closest("label").querySelector("span").remove();
+    select.setAttribute("aria-label", t("Convert format", "格式转换"));
     for (const option of [...select.options]) if (option.value.startsWith("code-") || option.value === "tree") option.remove();
     for (const option of [...select.options]) if (["compact", "sort", "escape", "unescape"].includes(option.value)) option.hidden = true;
     select.options[0].textContent = t("JSON → JSON", "JSON → JSON");
@@ -82,7 +86,7 @@ async function setupWorkspace(ctx) {
     code.append(el("option", t("Entity code…", "实体类代码…"), { value: "" }));
     for (const name of ["typescript", "java", "go", "rust", "python", "kotlin"]) code.append(el("option", name, { value: name }));
     const wrap = el("label", void 0, { class: "tool-field" });
-    wrap.append(el("span", t("Generate model", "实体类生成")), code);
+    wrap.append(code);
     toolbar.append(wrap);
     code.addEventListener("change", () => {
       if (code.value) {
@@ -99,6 +103,7 @@ async function setupWorkspace(ctx) {
       setAction(value);
       execute();
     }, { "data-action": value });
+    buttons.prepend(toolbar);
   }
   const editors = /* @__PURE__ */ new Map();
   if (["json", "encoding", "regex", "diff"].includes(tool)) {
@@ -356,12 +361,13 @@ async function setupWorkspace(ctx) {
         editors.get("second").highlight(added, "diff-added");
       }
       display();
-      if (tool !== "json" && matchMedia("(max-width: 800px)").matches) setTab("output");
+      if (!["json", "encoding"].includes(tool) && matchMedia("(max-width: 800px)").matches) setTab("output");
     }
   };
   if (special) {
     output.hidden = true;
     if (tool === "qrcode") preview.append(el("p", t("Your QR preview will appear here.", "二维码将在此处预览。"), { class: "preview-placeholder" }));
+    else if (tool === "diff") preview.append(el("p", t("Click Compare to see the differences.", "点击“对比”查看两份文本的差异。"), { class: "preview-placeholder" }));
     else preview.append(el("p", t("Run to see structured results.", "执行后将在此处显示结构化结果。"), { class: "preview-placeholder" }));
   }
   return api;

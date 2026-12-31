@@ -2,6 +2,7 @@ import { setupWorkspace } from "./workspace.js";
 const zh = document.documentElement.lang === "zh-CN";
 const t = (en, cn) => zh ? cn : en;
 const host = document.querySelector("#tool-app"), tool = host.dataset.tool;
+const liveTool = tool === "json" || tool === "encoding";
 host.inert = true;
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, attrs = {}) => {
@@ -102,7 +103,7 @@ function button(id, title, fn, primary = false) {
   buttons.append(b);
   return b;
 }
-const runButton = tool === "json" ? null : button("run", t("Run", "执行"), () => execute(), true);
+const runButton = liveTool ? null : button("run", tool === "diff" ? t("Compare", "对比") : t("Run", "执行"), () => execute(), true);
 button("sample", t("Example", "填入示例"), () => {
   input.value = samples[tool];
   if (tool === "convert") {
@@ -123,6 +124,7 @@ button("clear", t("Clear", "清空"), () => {
   preview.replaceChildren();
   canvas = null;
   workbench?.reset();
+  stop();
   status(t("Cleared", "已清空"));
 });
 button("copy", t("Copy result", "复制结果"), async () => {
@@ -176,22 +178,23 @@ function stop() {
   if (runButton) runButton.disabled = false;
   host.setAttribute("aria-busy", "false");
 }
-function scheduleJson() {
-  if (tool !== "json") return;
+function scheduleLive() {
+  if (!liveTool) return;
   stop();
   generation++;
   full = "";
   output.value = "";
   preview.replaceChildren();
   workbench?.reset();
-  if (!input.value.trim()) {
+  if (tool === "json" && !input.value.trim()) {
     status(t("Cleared", "已清空"));
     return;
   }
   status(t("Updating result…", "正在更新结果…"));
   liveTimer = setTimeout(() => execute(), 200);
 }
-if (tool === "json") input.addEventListener("input", scheduleJson);
+if (liveTool) input.addEventListener("input", scheduleLive);
+if (tool === "encoding") $("param").addEventListener("input", scheduleLive);
 async function show(result, job) {
   full = result.text ?? "";
   output.value = full.length > 2e5 ? full.slice(0, 2e5) + "\n" + t("Preview truncated; copy/download keeps the full result.", "预览已截断，复制或下载可获取完整结果。") : full;
@@ -237,7 +240,7 @@ async function show(result, job) {
 async function execute(file) {
   stop();
   if (tool === "json" && !input.value.trim()) {
-    scheduleJson();
+    scheduleLive();
     return;
   }
   const job = ++generation;
@@ -292,7 +295,7 @@ async function execute(file) {
 }
 $("action")?.addEventListener("change", () => {
   if (tool === "convert") input.value = $("action").value === "color" ? "#28745a" : "255";
-  if (tool === "json") execute();
+  if (liveTool) execute();
 });
 host.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
@@ -305,11 +308,11 @@ window.addEventListener("pagehide", () => {
   stop();
 });
 window.addEventListener("pageshow", (event) => {
-  if (event.persisted && tool === "json") execute();
+  if (event.persisted && liveTool) execute();
 });
 if (runButton) runButton.disabled = true;
-workbench = await setupWorkspace({ host, toolbar, grid, inputPanel, outputPanel, input, output, preview, buttons, status, execute, onInputChange: scheduleJson });
+workbench = await setupWorkspace({ host, toolbar, grid, inputPanel, outputPanel, input, output, preview, buttons, status, execute, onInputChange: scheduleLive });
 if (runButton) runButton.disabled = false;
 host.dataset.ready = "true";
 host.inert = false;
-if (tool === "uuid" || tool === "json") execute();
+if (tool === "uuid" || liveTool) execute();
