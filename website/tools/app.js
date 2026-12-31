@@ -1,9 +1,21 @@
 const host = document.querySelector("#tool-app");
 const picker = document.querySelector(".tool-picker");
 if (picker) {
-  document.addEventListener("click", event => { if (!picker.contains(event.target)) picker.open = false; });
+  let pinned = false, closeTimer;
+  const close = () => { clearTimeout(closeTimer);pinned = false;picker.open = false; };
+  picker.addEventListener("pointerenter", event => {
+    if (event.pointerType !== "mouse" || !matchMedia("(hover: hover)").matches) return;
+    clearTimeout(closeTimer);picker.open = true;
+  });
+  picker.addEventListener("pointerleave", event => {
+    if (event.pointerType === "mouse" && !pinned) closeTimer = setTimeout(close, 180);
+  });
+  picker.querySelector("summary").addEventListener("click", event => {
+    event.preventDefault();clearTimeout(closeTimer);pinned = !pinned;picker.open = pinned;
+  });
+  document.addEventListener("click", event => { if (!picker.contains(event.target)) close(); });
   picker.addEventListener("keydown", event => {
-    if (event.key === "Escape") { picker.open = false;picker.querySelector("summary").focus(); }
+    if (event.key === "Escape") { close();picker.querySelector("summary").focus(); }
   });
 }
 if (["pdf-merge", "pdf-pages", "images-to-pdf"].includes(host.dataset.tool)) {

@@ -18,14 +18,20 @@ test("localized home actions and compact grouped tool navigation work on desktop
   await expect(page.locator('.hero-actions .button-primary')).toHaveText('打开在线工具');
   await expect(page.locator('.hero-download-details')).toContainText('下载与校验');
   await expect(page.locator('.hero-download-details')).not.toContainText('校验和');
-  for (const [prefix, summary] of [['zh-CN/', '切换工具'], ['', 'Switch tool']]) {
+  for (const [prefix, summary] of [['zh-CN/', '全部工具'], ['', 'All tools']]) {
     await page.goto('/' + prefix + 'tools/notepad/');
     await expect(page.locator('#tool-app')).toHaveAttribute('data-ready', 'true');
     await expect(page.locator('.tool-tabs')).toHaveCount(0);
     const picker = page.locator('.tool-picker');
+    await picker.locator('summary').hover();
+    await expect(picker).toHaveAttribute('open', '');
+    await page.mouse.move(1000,700);
+    await expect(picker).not.toHaveAttribute('open', '');
     await picker.locator('summary').click();
     await expect(picker.locator('summary')).toHaveText(summary);
-    await expect(picker.locator('nav a')).toHaveCount(14);
+    await expect(picker.locator('.tool-picker-groups a')).toHaveCount(14);
+    await expect(picker.locator('.tool-directory-link')).toHaveAttribute('href', '/' + prefix + 'tools/');
+    expect(await picker.locator('summary').evaluate(n=>getComputedStyle(n).fontSize)).toBe(await page.locator('.tool-heading h1').evaluate(n=>getComputedStyle(n).fontSize));
     await expect(picker.locator('a[aria-current]')).toHaveAttribute('href', '/' + prefix + 'tools/notepad/');
     await picker.locator('summary').press('Escape');await expect(picker).not.toHaveAttribute('open', '');
     await page.setViewportSize({width:390,height:844});await picker.locator('summary').click();
@@ -35,11 +41,27 @@ test("localized home actions and compact grouped tool navigation work on desktop
     await page.setViewportSize({width:1440,height:900});
     await expect(page.locator('#md-divider')).toBeVisible();
     const left = await page.locator('#md-source-panel').boundingBox(), right = await page.locator('#md-preview-panel').boundingBox();expect(right.y).toBe(left.y);expect(right.x).toBeGreaterThan(left.x+left.width);
-    await page.locator('.tool-picker summary').click();await page.locator('#md-filename').click();await expect(page.locator('.tool-picker')).not.toHaveAttribute('open', '');
+    await page.locator('.tool-picker summary').click();await page.locator('.tool-heading h1').click();await expect(page.locator('.tool-picker')).not.toHaveAttribute('open', '');
     await page.locator('#tools-theme-toggle').click();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }
   expect(staleStyles).toEqual([]);
+});
+test("All tools menu opens on touch and supports keyboard navigation without a back arrow", async ({ browser }) => {
+  const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  try {
+    const page = await context.newPage();
+    await page.goto("http://127.0.0.1:4173/zh-CN/tools/pdf-pages/");
+    await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
+    const picker = page.locator(".tool-picker"), summary = picker.locator("summary");
+    await expect(summary).toHaveText("全部工具");
+    await expect(page.locator(".tool-heading")).not.toContainText("←");
+    await expect(page.locator(".tool-heading h1")).toHaveCSS("border-left-width", "0px");
+    await summary.tap();await expect(picker).toHaveAttribute("open", "");
+    await summary.tap();await expect(picker).not.toHaveAttribute("open", "");
+    await summary.focus();await summary.press("Enter");await expect(picker).toHaveAttribute("open", "");
+    await summary.press("Escape");await expect(picker).not.toHaveAttribute("open", "");
+  } finally { await context.close(); }
 });
 test("QR margins update automatically and downloaded PNG matches preview at the selected size", async ({ page }) => {
   async function border() {
