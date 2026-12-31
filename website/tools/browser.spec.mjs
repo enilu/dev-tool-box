@@ -3,6 +3,65 @@ import path from "node:path";
 import { readFile } from "node:fs/promises";
 import { PDFDocument } from "pdf-lib";
 import { unzipSync } from "fflate";
+test("QR margins update automatically and downloaded PNG matches preview at the selected size", async ({ page }) => {
+  async function border() {
+    return page.locator("#preview canvas").evaluate((canvas) => {
+      const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+      let left = canvas.width, top = canvas.height;
+      for (let y = 0; y < canvas.height; y++) for (let x = 0; x < canvas.width; x++) {
+        const i = (y * canvas.width + x) * 4;
+        if (data[i] < 128 && data[i + 1] < 128 && data[i + 2] < 128) {
+          left = Math.min(left, x);
+          top = Math.min(top, y);
+        }
+      }
+      return { left, top };
+    });
+  }
+  for (const prefix of ["", "zh-CN/"]) {
+    await page.goto("/" + prefix + "tools/qrcode/");
+    await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
+    await expect(page.locator("#margin")).toHaveValue("4");
+    await page.locator("#size").selectOption("512");
+    await page.locator("#run").click();
+    await expect(page.locator("#preview canvas")).toHaveAttribute("width", "512");
+    const standard = await border();
+    expect(standard.left).toBeGreaterThan(0);
+    expect(standard.left).toBe(standard.top);
+    await page.locator("#margin").selectOption("0");
+    await expect(page.locator("#preview canvas")).toHaveAttribute("width", "512");
+    expect(await border()).toEqual({ left: 0, top: 0 });
+    await page.locator("#margin").selectOption("12");
+    await expect(page.locator("#preview canvas")).toHaveAttribute("width", "512");
+    const wide = await border();
+    expect(wide.left).toBeGreaterThan(standard.left);
+    expect(wide.top).toBe(wide.left);
+    await page.locator("#logo").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: await readFile("static/logo.png") });
+    await page.locator("#margin").selectOption("8");
+    await expect(page.locator("#preview canvas")).toHaveAttribute("width", "512");
+    expect((await border()).left).toBeGreaterThan(standard.left);
+    const downloading = page.waitForEvent("download");
+    await page.locator("#download").click();
+    const png = await readFile(await (await downloading).path());
+    expect(png.readUInt32BE(16)).toBe(512);
+    expect(png.readUInt32BE(20)).toBe(512);
+    const matches = await page.evaluate(async (bytes) => {
+      const preview = document.querySelector("#preview canvas");
+      const image = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: "image/png" }));
+      const copy = document.createElement("canvas");
+      copy.width = image.width;
+      copy.height = image.height;
+      copy.getContext("2d").drawImage(image, 0, 0);
+      image.close();
+      const digest = async (canvas) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data))).join(",");
+      return await digest(preview) === await digest(copy);
+    }, Array.from(png));
+    expect(matches).toBe(true);
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.setViewportSize({ width: 1280, height: 900 });
+  }
+});
 test("JSON updates automatically after edits and operation changes, and cancels pending results on clear", async ({ page }) => {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));

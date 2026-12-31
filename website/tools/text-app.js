@@ -54,6 +54,9 @@ if (tool === "qrcode") {
   select("level", t("Error correction", "容错等级"), ["L", "M", "Q", "H"].map((v) => [v, v]));
   $("level").value = "M";
   select("size", t("PNG size", "PNG 尺寸"), ["320", "512", "1024"].map((s) => [s, s + " px"]));
+  const margin = select("margin", t("Margin (modules)", "边距（模块）"), Array.from({ length: 13 }, (_, n) => [String(n), n === 4 ? t("4 (recommended)", "4（推荐）") : String(n)]));
+  margin.value = "4";
+  margin.addEventListener("change", () => execute());
   const logo = field("logo", t("Logo (optional, ≤ 2 MiB)", "中心图片（可选，≤ 2 MiB）"), "file");
   logo.accept = "image/png,image/jpeg,image/webp";
   logo.addEventListener("change", () => {
@@ -198,22 +201,23 @@ async function show(result, job) {
   inputPanel.hidden = tool === "uuid";
   if (result.matrix) {
     const c = el("canvas", void 0, { "aria-label": t("Generated QR code", "生成的二维码"), role: "img" });
-    const size = Number($("size").value), modules = result.size + 8;
-    const scale = Math.floor(size / modules);
-    const start = Math.floor((size - scale * result.size) / 2);
+    const size = Number($("size").value), margin = Number($("margin").value), modules = result.size + 2 * margin;
     c.width = c.height = size;
     const ctx = c.getContext("2d");
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, size, size);
     ctx.fillStyle = "#000";
     result.matrix.forEach((v, i) => {
-      if (v) ctx.fillRect(start + i % result.size * scale, start + Math.floor(i / result.size) * scale, scale, scale);
+      if (!v) return;
+      const x = i % result.size + margin, y = Math.floor(i / result.size) + margin;
+      const left = Math.round(x * size / modules), top = Math.round(y * size / modules);
+      ctx.fillRect(left, top, Math.round((x + 1) * size / modules) - left, Math.round((y + 1) * size / modules) - top);
     });
     if (logoFile) {
       const image = await createImageBitmap(logoFile);
       try {
         if (job !== generation) return;
-        const s = Math.round(size * 0.16), o = (size - s) / 2;
+        const s = Math.round(size * result.size / modules * 0.2), o = (size - s) / 2;
         ctx.fillStyle = "#fff";
         ctx.fillRect(o - 4, o - 4, s + 8, s + 8);
         const ratio = Math.min(s / image.width, s / image.height);
@@ -223,7 +227,7 @@ async function show(result, job) {
       }
     }
     canvas = c;
-    preview.append(c, el("p", t("Scan-test before sharing. Logos can reduce readability; use H correction.", "分享前请扫码验证。中心图片会降低可识别性，建议使用 H 容错。")));
+    preview.append(c, el("p", t("Scan-test before sharing. Logos can reduce readability; use H correction.", "分享前请扫码验证。中心图片会降低可识别性，建议使用 H 容错。") + (margin < 4 ? t(" Margins below 4 modules can reduce scan reliability.", " 边距小于 4 个模块可能影响扫码识别。") : "")));
   }
   if (result.hex) {
     const swatch = el("input", void 0, { type: "color", value: result.hex, "aria-label": t("Color preview", "颜色预览"), disabled: "" });
