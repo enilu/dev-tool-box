@@ -57,6 +57,8 @@ test("to-do tasks support filters, edits, backup round trips and safe text rende
   for (const text of ["第一项", "<img src=x onerror=alert(1)>"]) {
     await page.locator("#todo-input").fill(text);
     await page.locator("#todo-input").press("Enter");
+    await expect(page.locator("#todo-input")).toHaveValue("");
+    await expect(page.locator("#todo-input")).toBeFocused();
   }
   await expect(page.locator("#todo-list li")).toHaveCount(2);
   await expect(page.locator("#todo-list img")).toHaveCount(0);
@@ -70,10 +72,12 @@ test("to-do tasks support filters, edits, backup round trips and safe text rende
   await page.locator(".todo-edit-input").press("Enter");
   await expect(page.locator(".todo-text")).toHaveText("已编辑");
   const downloading = page.waitForEvent("download");
+  await page.locator(".todo-menu summary").click();
   await page.locator("#todo-export").click();
   const backup = await readFile(await (await downloading).path());
   expect(JSON.parse(backup).tasks).toHaveLength(2);
   page.once("dialog", (d) => d.accept());
+  await page.locator(".todo-menu summary").click();
   await page.locator("#todo-clear-completed").click();
   await expect(page.locator("#todo-list li")).toHaveCount(0);
   await page.locator("[data-filter=all]").click();
@@ -117,6 +121,7 @@ test("Markdown pauses conflicting saves and storage failures retain editable to-
   await expect(page.locator(".todo-text")).toHaveText("Keep this task");
   await expect(page.locator("#todo-state")).toContainText("Local save failed");
   const downloading = page.waitForEvent("download");
+  await page.locator(".todo-menu summary").click();
   await page.locator("#todo-export").click();
   expect(JSON.parse(await readFile(await (await downloading).path(), "utf8")).tasks[0].text).toBe("Keep this task");
 });

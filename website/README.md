@@ -61,6 +61,6 @@ Import and auto-save are limited to 1 MiB. Storage failures leave the note edita
 
 ## Local to-do list
 
-`/tools/todos/` supports adding, editing, completing and deleting tasks, All/Active/Completed filters, confirmed clearing of completed tasks, and JSON backup import/export. It stores up to 1,000 tasks of 500 characters each. Task state, new-task input and unfinished edits persist locally; no account or network service is involved.
+`/tools/todos/` uses a task-list workspace with a bottom composer: Enter adds a task and keeps focus for continuous entry. Secondary backup/cleanup actions live in the More options menu. It supports adding, editing, completing and deleting tasks, All/Active/Completed filters, confirmed clearing of completed tasks, and JSON backup import/export. It stores up to 1,000 tasks of 500 characters each. Task state, new-task input and unfinished edits persist locally; no account or network service is involved.
 
 Markdown and to-do use `local-draft.js`: versioned independent keys, debounced localStorage writes, flush on focus loss/page hide, storage-failure warnings and explicit cross-tab conflict resolution. Existing notepad data remains under its original key. Private browsing and browser cleanup can remove data; keep downloaded/exported backups.

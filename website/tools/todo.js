@@ -8,21 +8,40 @@ function setupTodo(host) {
     return n;
   };
   host.classList.add("todo-workspace");
+  const heading = el("div", void 0, { class: "todo-heading" });
   const intro = el("div", void 0, { class: "todo-intro" });
-  intro.append(el("h2", t("A little less to remember.", "把事情记下来，专注眼前。")), el("p", t("Your list stays in this browser. No account needed.", "清单保存在当前浏览器，无需账号。")));
+  intro.append(el("h2", t("My tasks", "我的待办")), el("p", (/* @__PURE__ */ new Date()).toLocaleDateString(zh ? "zh-CN" : "en-US", { month: "long", day: "numeric", weekday: "long" })));
+  const menu = el("details", void 0, { class: "todo-menu" });
+  menu.append(el("summary", "···", { "aria-label": t("More options", "更多操作"), title: t("More options", "更多操作") }));
+  heading.append(intro, menu);
   const add = el("form", void 0, { class: "todo-add" });
-  const input = el("input", void 0, { id: "todo-input", type: "text", maxlength: "500", placeholder: t("What needs to get done?", "添加一件要做的事，按 Enter 保存"), "aria-label": t("New task", "新增待办"), autocomplete: "off" });
-  const addButton = el("button", t("Add task", "添加待办"), { type: "submit", class: "panel-action todo-primary" });
-  add.append(input, addButton);
+  const input = el("input", void 0, { id: "todo-input", type: "text", maxlength: "500", placeholder: t("Add a task · press Enter", "添加任务，按 Enter 确认"), "aria-label": t("New task", "新增待办"), autocomplete: "off" });
+  const addButton = el("button", "↵", { type: "submit", class: "todo-primary", "aria-label": t("Add task", "添加待办"), title: t("Add task (Enter)", "添加待办（Enter）") });
+  add.append(el("span", "+", { class: "todo-add-icon", "aria-hidden": "true" }), input, addButton);
   const bar = el("div", void 0, { class: "todo-toolbar" }), filters = el("div", void 0, { class: "todo-filters", role: "group", "aria-label": t("Filter tasks", "筛选待办") });
   const counts = el("span", "", { id: "todo-counts" });
   bar.append(filters, counts);
   const list = el("ul", void 0, { id: "todo-list", "aria-label": t("Tasks", "待办清单") });
   const empty = el("p", "", { class: "todo-empty", id: "todo-empty" });
   const actions = el("div", void 0, { class: "todo-actions" });
+  menu.append(actions);
   const state = el("p", "", { id: "todo-state", class: "local-save-state", role: "status", "aria-live": "polite" });
   const file = el("input", void 0, { id: "todo-file", type: "file", accept: ".json,application/json", hidden: "" });
-  host.append(intro, add, bar, list, empty, actions, state, file);
+  const content = el("div", void 0, { class: "todo-content" });
+  content.append(list, empty);
+  host.append(heading, bar, content, add, state, file);
+  document.addEventListener("click", (event) => {
+    if (!menu.contains(event.target)) menu.open = false;
+  });
+  menu.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      menu.open = false;
+      menu.querySelector("summary").focus();
+    }
+  });
+  actions.addEventListener("click", (event) => {
+    if (event.target.closest("button")) menu.open = false;
+  });
   let model = { version: 1, tasks: [], draft: "", edit: null }, filter = "all", storage, importJob = 0;
   function status(message, error = false) {
     state.textContent = message;
@@ -129,8 +148,16 @@ function setupTodo(host) {
     model.draft = input.value;
     changed();
   });
+  let composing = false;
+  input.addEventListener("compositionstart", () => {
+    composing = true;
+  });
+  input.addEventListener("compositionend", () => {
+    composing = false;
+  });
   add.addEventListener("submit", (event) => {
     event.preventDefault();
+    if (composing) return;
     const text = input.value.trim();
     if (!text) return;
     if (model.tasks.length >= 1e3) {
@@ -141,6 +168,7 @@ function setupTodo(host) {
     model.draft = "";
     filter = "all";
     commit();
+    content.scrollTop = 0;
     input.focus();
   });
   button(actions, t("Export backup", "导出备份"), () => {
@@ -178,6 +206,7 @@ function setupTodo(host) {
     render();
   }, status });
   host.dataset.ready = "true";
+  if (matchMedia("(pointer: fine)").matches) input.focus({ preventScroll: true });
 }
 export {
   setupTodo
