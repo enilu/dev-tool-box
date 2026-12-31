@@ -2,6 +2,7 @@
 #tools-theme-toggle{border:1px solid var(--line);border-radius:7px;padding:6px 9px;background:var(--white);color:var(--ink);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
 #tools-theme-toggle:hover{border-color:var(--green);color:var(--green)}
 #tools-theme-toggle:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+@media(max-width:1000px){html[data-tools-theme] body .site-header{height:auto;min-height:90px}.header-inner{flex-wrap:wrap;gap:4px 14px;padding-top:10px;padding-bottom:8px}.language-picker{margin-left:auto;order:1}.github-link{display:none}.header-inner .main-navigation{order:2;width:100%;justify-content:center;margin:0;gap:20px}}
 @media(max-width:700px){.header-inner .main-navigation{gap:12px;flex-wrap:wrap}.header-inner .main-navigation a{font-size:12px}#tools-theme-toggle{font-size:11px;padding:5px 7px}}
 
 html[data-tools-theme=dark]{color-scheme:dark;--ink:#e0e8e3;--muted:#a4b4aa;--green:#89d2ae;--soft:#202c25;--line:#344139;--white:#151b19;--surface:#1c2520;--raised:#253129;--accent:#285b44;background:var(--white);color:var(--ink)}

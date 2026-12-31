@@ -40,9 +40,11 @@ test("tools theme defaults to light, persists across tools and languages, and le
   }
   await page.goto("/zh-CN/tools/pdf-merge/");
   await expect(page.locator("html")).toHaveAttribute("data-tools-theme", "dark");
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator("#tools-theme-toggle")).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  for (const width of [390, 800, 1024]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(page.locator("#tools-theme-toggle")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
 });
 test("theme switching works when local storage is unavailable and updates other tabs", async ({ page, context }) => {
   await page.goto("/tools/");
