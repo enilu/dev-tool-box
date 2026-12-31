@@ -60,9 +60,12 @@ function mountEditor(textarea, { language = "", extensions = [], readOnly = fals
   ] }) });
   document.addEventListener("tools-theme-change", () => view.dispatch({ effects: theme.reconfigure(themeExtension()) }));
   function updateStats() {
-    nativeValue.set.call(textarea, view.state.doc.toString());
+    const text = view.state.doc.toString();
+    nativeValue.set.call(textarea, text);
     const zh = document.documentElement.lang === "zh-CN";
-    stats.textContent = `${view.state.doc.lines} ${zh ? "行" : "lines"} · ${new TextEncoder().encode(view.state.doc.toString()).length.toLocaleString()} bytes`;
+    const bytes = new TextEncoder().encode(text).length;
+    const size = bytes < 1024 ? bytes + " B" : (bytes / 1024).toFixed(1) + " KiB";
+    stats.textContent = `${view.state.doc.lines} ${zh ? "行" : "lines"} · ${Array.from(text).length.toLocaleString()} ${zh ? "字符" : "chars"} · ${size}`;
   }
   Object.defineProperty(textarea, "value", { configurable: true, get: () => view.state.doc.toString(), set: (value) => {
     value = String(value);

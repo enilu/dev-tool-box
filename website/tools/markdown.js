@@ -27,11 +27,13 @@ function setupMarkdown(host) {
   const preview = el("article", void 0, { id: "md-preview", class: "md-content", "aria-label": t("Markdown preview", "Markdown 预览"), tabindex: "0" });
   const state = el("p", "", { id: "md-status", role: "status", "aria-live": "polite" });
   const saveState = el("p", "", { id: "md-save-state", class: "local-save-state", role: "status", "aria-live": "polite" });
+  const footer = el("div", void 0, { class: "md-footer" });
+  footer.append(state, saveState);
   const file = el("input", void 0, { id: "md-file", type: "file", accept: ".md,.markdown,.txt,text/markdown,text/plain", hidden: "" });
   left.append(leftBar, input);
   right.append(rightBar, preview);
   grid.append(left, divider, right);
-  host.append(toolbar, tabs, grid, state, saveState, file);
+  host.append(toolbar, tabs, grid, footer, file);
   let worker, busy = false, job = 0, debounce, deadline, importJob = 0, editor, draft;
   const sample = t("# Markdown editor\n\nWrite on the left, preview on the right.\n\n## Quick start\n\n- **Bold** and *italic*\n- [Markdown guide](https://www.markdownguide.org/)\n- Import a local `.md` file, or download your work.\n\n> Everything is processed in your browser.\n\n| Feature | Available |\n| --- | --- |\n| Live preview | Yes |\n| Import and download | Yes |\n\n```javascript\nconsole.log('Hello, Markdown!');\n```\n", "# Markdown 编辑器\n\n在左侧编写，在右侧实时预览。\n\n## 快速开始\n\n- **加粗**与*斜体*\n- [Markdown 指南](https://www.markdownguide.org/)\n- 导入本地 `.md` 文件，或下载编辑结果。\n\n> 所有内容均在浏览器本地处理。\n\n| 功能 | 支持 |\n| --- | --- |\n| 实时预览 | 是 |\n| 导入与下载 | 是 |\n\n```javascript\nconsole.log('你好，Markdown！');\n```\n");
   function status(message, error = false) {
@@ -130,8 +132,27 @@ function setupMarkdown(host) {
     if (input.value && !confirm(t("Clear the current Markdown document?", "清空当前 Markdown 内容？"))) return;
     importJob++;
     replace("");
-  });
-  action(leftBar, "md-search", t("Search", "搜索"), () => editor.search());
+  }).classList.add("panel-action-danger");
+  const toggleFullscreen = async (panel) => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await panel.requestFullscreen();
+    } catch {
+      status(t("Fullscreen unavailable", "全屏不可用"), true);
+    }
+  };
+  const leftTools = el("div", void 0, { class: "md-panel-tools" });
+  action(leftTools, "md-search", t("Search", "搜索"), () => editor.search());
+  const leftFs = action(leftTools, "md-fullscreen-source", "⛶", () => toggleFullscreen(left));
+  leftFs.setAttribute("aria-label", t("Fullscreen editor", "全屏编辑器"));
+  leftFs.title = t("Fullscreen editor", "全屏编辑器");
+  leftBar.append(leftTools);
+  const rightTools = el("div", void 0, { class: "md-panel-tools" });
+  rightTools.append(rightBar.lastChild);
+  const rightFs = action(rightTools, "md-fullscreen-preview", "⛶", () => toggleFullscreen(right));
+  rightFs.setAttribute("aria-label", t("Fullscreen preview", "全屏预览"));
+  rightFs.title = t("Fullscreen preview", "全屏预览");
+  rightBar.append(rightTools);
   const previewToggle = action(toolbar, "md-preview-toggle", t("Preview only", "仅预览"), () => setLayout(host.dataset.layout === "preview" ? "split" : "preview"));
   previewToggle.setAttribute("aria-pressed", "false");
   previewToggle.setAttribute("aria-controls", "md-source-panel md-preview-panel");
@@ -205,12 +226,14 @@ function setupMarkdown(host) {
       file.value = "";
     }
   });
-  host.addEventListener("keydown", (event) => {
+  function downloadShortcut(event) {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
       event.preventDefault();
       download();
     }
-  });
+  }
+  host.addEventListener("keydown", downloadShortcut);
+  document.querySelector(".tool-heading")?.addEventListener("keydown", downloadShortcut);
   window.addEventListener("pagehide", () => {
     importJob++;
     clearTimeout(debounce);

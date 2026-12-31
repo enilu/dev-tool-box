@@ -30,20 +30,31 @@ async function setupWorkspace(ctx) {
     inputBar.append($("now"));
     $("now").className = "panel-action";
   }
-  if ($("file")) {
-    inputBar.append($("file").closest("label"));
-    inputBar.classList.add("with-file");
+  if ($("file") && $("file-trigger")) {
+    inputBar.append($("file"), $("file-trigger"));
   }
   let secondPanel;
   if (tool === "diff") {
     const second = $("second"), label = inputPanel.querySelector('label[for="second"]');
     secondPanel = el("section", void 0, { class: "tool-panel input-panel second-panel", id: "panel-second" });
-    secondPanel.append(el("div", void 0, { class: "panel-bar" }), second);
-    secondPanel.firstChild.append(label);
+    const secondBar = el("div", void 0, { class: "panel-bar" });
+    secondBar.append(label);
+    action(secondBar, t("Clear", "清空"), () => {
+      second.value = "";
+      editors.get("second")?.clearMarks();
+    });
+    secondPanel.append(secondBar, second);
     grid.insertBefore(secondPanel, outputPanel);
     grid.classList.add("diff-grid");
     const compare = el("div", void 0, { class: "diff-compare" });
-    compare.append($("run"));
+    const swap = el("button", t("⇄ Swap", "⇄ 交换"), { id: "swap", type: "button", class: "panel-action", title: t("Swap original and modified text", "交换左右文本") });
+    swap.addEventListener("click", () => {
+      const a = input.value;
+      input.value = second.value;
+      second.value = a;
+      execute();
+    });
+    compare.append($("run"), swap);
     grid.insertBefore(compare, secondPanel);
     inputBar.querySelector(".panel-label").textContent = t("Original", "原始文本");
   }
@@ -70,39 +81,60 @@ async function setupWorkspace(ctx) {
       }
     }
   });
+  let jsonAction = "format";
   if (tool === "json") {
-    let setAction = function(value) {
-      if (![...select.options].some((o) => o.value === value)) select.append(el("option", value, { value, hidden: "" }));
-      select.value = value;
-      if (!value.startsWith("code-")) code.value = "";
-    };
     const select = $("action");
     select.closest("label").querySelector("span").remove();
     select.setAttribute("aria-label", t("Convert format", "格式转换"));
-    for (const option of [...select.options]) if (option.value.startsWith("code-") || option.value === "tree") option.remove();
-    for (const option of [...select.options]) if (["compact", "sort", "escape", "unescape"].includes(option.value)) option.hidden = true;
+    for (const option of [...select.options]) {
+      if (option.value.startsWith("code-") || ["tree", "compact", "sort", "escape", "unescape"].includes(option.value)) option.remove();
+    }
     select.options[0].textContent = t("JSON → JSON", "JSON → JSON");
+    const placeholder = el("option", t("Format conversion…", "格式转换…"), { value: "", hidden: "" });
+    select.prepend(placeholder);
+    select.value = "format";
     const code = el("select", void 0, { id: "code-language", "aria-label": t("Generate entity code", "生成实体类") });
     code.append(el("option", t("Entity code…", "实体类代码…"), { value: "" }));
-    for (const name of ["typescript", "java", "go", "rust", "python", "kotlin"]) code.append(el("option", name, { value: name }));
+    for (const [value, label] of [["typescript", "TypeScript"], ["java", "Java"], ["go", "Go"], ["rust", "Rust"], ["python", "Python"], ["kotlin", "Kotlin"]]) code.append(el("option", label, { value }));
     const wrap = el("label", void 0, { class: "tool-field" });
     wrap.append(code);
     toolbar.append(wrap);
+    const quick = el("div", void 0, { class: "quick-actions" });
+    const syncJsonControls = () => {
+      for (const btn of quick.querySelectorAll("button[data-action]")) {
+        btn.setAttribute("aria-pressed", String(btn.dataset.action === jsonAction));
+      }
+    };
+    const setAction = (value) => {
+      jsonAction = value;
+      if (value.startsWith("code-")) {
+        select.value = "";
+      } else {
+        code.value = "";
+        select.value = ["compact", "sort", "escape", "unescape"].includes(value) ? "format" : value;
+      }
+      syncJsonControls();
+    };
     code.addEventListener("change", () => {
       if (code.value) {
         setAction("code-" + code.value);
         execute();
+      } else if (jsonAction.startsWith("code-")) {
+        setAction("format");
+        execute();
       }
     });
     select.addEventListener("change", () => {
-      code.value = "";
+      if (select.value) {
+        setAction(select.value);
+        execute();
+      }
     });
-    const quick = el("div", void 0, { class: "quick-actions" });
     buttons.prepend(quick);
     for (const [value, en, cn] of [["format", "Format", "格式化"], ["compact", "Compact", "压缩"], ["sort", "Sort keys", "键排序"], ["escape", "Escape", "转义"], ["unescape", "Unescape", "去转义"]]) action(quick, t(en, cn), () => {
       setAction(value);
       execute();
-    }, { "data-action": value });
+    }, { "data-action": value, "aria-pressed": String(value === "format") });
     buttons.prepend(toolbar);
   }
   const editors = /* @__PURE__ */ new Map();
@@ -319,12 +351,16 @@ async function setupWorkspace(ctx) {
     for (const [name, b] of Object.entries(views)) b.setAttribute("aria-pressed", String(name === viewMode));
   }
   const api = {
+    getAction() {
+      return tool === "json" ? jsonAction : ($("action")?.value || "");
+    },
     reset() {
       lastResult = null;
       preview.replaceChildren();
       editors.forEach((e) => e.clearMarks());
       $("goto-error")?.setAttribute("hidden", "");
       output.hidden = special;
+      if (special) showPlaceholder();
     },
     error(message) {
       const m = message.match(/(?:position|offset)\s*(\d+)/i);
@@ -361,14 +397,19 @@ async function setupWorkspace(ctx) {
         editors.get("second").highlight(added, "diff-added");
       }
       display();
-      if (!["json", "encoding"].includes(tool) && matchMedia("(max-width: 800px)").matches) setTab("output");
+      if (!["json", "encoding", "jwt", "timestamp", "convert", "qrcode"].includes(tool) && matchMedia("(max-width: 800px)").matches) setTab("output");
     }
   };
+  function showPlaceholder() {
+    preview.replaceChildren();
+    if (tool === "qrcode") preview.append(el("p", t("Enter text to generate a QR code.", "输入内容后将在此处实时生成二维码。"), { class: "preview-placeholder" }));
+    else if (tool === "diff") preview.append(el("p", t("Click Compare to see the differences.", "点击“对比”查看两份文本的差异。"), { class: "preview-placeholder" }));
+    else if (tool === "regex") preview.append(el("p", t("Run to see structured results.", "执行后将在此处显示结构化结果。"), { class: "preview-placeholder" }));
+    else preview.append(el("p", t("Enter input to preview structured results.", "输入内容后将在此处实时显示结构化结果。"), { class: "preview-placeholder" }));
+  }
   if (special) {
     output.hidden = true;
-    if (tool === "qrcode") preview.append(el("p", t("Your QR preview will appear here.", "二维码将在此处预览。"), { class: "preview-placeholder" }));
-    else if (tool === "diff") preview.append(el("p", t("Click Compare to see the differences.", "点击“对比”查看两份文本的差异。"), { class: "preview-placeholder" }));
-    else preview.append(el("p", t("Run to see structured results.", "执行后将在此处显示结构化结果。"), { class: "preview-placeholder" }));
+    showPlaceholder();
   }
   return api;
 }

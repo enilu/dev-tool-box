@@ -125,12 +125,15 @@ function setupTodo(host) {
           render();
         });
       } else {
-        row.append(el("span", task.text, { class: "todo-text" }));
-        button(row, t("Edit", "编辑"), () => {
+        const textEl = el("span", task.text, { class: "todo-text", title: t("Double-click to edit", "双击编辑") });
+        const startEdit = () => {
           model.edit = { id: task.id, text: task.text };
           render();
           list.querySelector(".todo-edit-input")?.focus();
-        }, { "data-action": "edit" });
+        };
+        textEl.addEventListener("dblclick", startEdit);
+        row.append(textEl);
+        button(row, t("Edit", "编辑"), startEdit, { "data-action": "edit" });
       }
       button(row, t("Delete", "删除"), () => {
         model.tasks = model.tasks.filter((item) => item.id !== task.id);

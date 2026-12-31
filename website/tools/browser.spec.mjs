@@ -11,10 +11,14 @@ test("encoding runs live, JSON controls share a row, and Compare sits between di
   await expect(page.locator("#output")).toHaveValue("YWJj");
   await page.locator("#action").selectOption("hex-encode");
   await expect(page.locator("#output")).toHaveValue("616263");
-  await page.locator("#param").fill("secret-one");
+  await expect(page.locator("#param")).toBeHidden();
   await page.locator("#action").selectOption("hmac");
+  await expect(page.locator("#param")).toBeVisible();
+  await page.locator("#param").fill("secret-one");
   await expect(page.locator("#output")).toHaveValue(/^[a-f0-9]{64}$/);
   const first = await page.locator("#output").inputValue();
+  await page.locator(".secret-toggle").click();
+  await expect(page.locator("#param")).toHaveAttribute("type", "text");
   await page.locator("#param").fill("secret-two");
   await expect(page.locator("#output")).not.toHaveValue(first);
   await expect(page.locator("#output")).toHaveValue(/^[a-f0-9]{64}$/);
@@ -27,13 +31,19 @@ test("encoding runs live, JSON controls share a row, and Compare sits between di
   await expect(page.locator(".tool-toolbar .tool-field>span")).toHaveCount(0);
   const select = await page.locator("#action").boundingBox(), quick = await page.locator("[data-action=format]").boundingBox();
   expect(Math.abs(select.y + select.height / 2 - quick.y - quick.height / 2)).toBeLessThan(2);
+  await page.locator("[data-action=compact]").click();
+  await expect(page.locator("[data-action=compact]")).toHaveAttribute("aria-pressed", "true");
+  expect(await page.locator("#action").evaluate((s) => s.options[s.selectedIndex]?.textContent)).toBe("JSON → JSON");
+  await page.locator("#code-language").selectOption("typescript");
+  expect(await page.locator("#action").evaluate((s) => s.options[s.selectedIndex]?.textContent)).not.toContain("code-");
   await page.goto("/zh-CN/tools/diff/");
   await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
   await expect(page.locator("#run")).toHaveText("对比");
   const left = await page.locator("#panel-input").boundingBox(), right = await page.locator("#panel-second").boundingBox(), compare = await page.locator("#run").boundingBox();
   expect(compare.x).toBeGreaterThanOrEqual(left.x + left.width);
   expect(compare.x + compare.width).toBeLessThanOrEqual(right.x);
-  await page.locator("#run").click();
+  await page.locator("#clear").click();
+  await page.locator("#sample").click();
   await expect(page.locator("#status")).toContainText("完成");
   await expect(page.locator("#output")).toHaveValue(/Version 2/);
 });
@@ -50,9 +60,14 @@ test("to-do input is not saved before Enter and committed tasks show creation ti
   await page.locator("#todo-input").fill("回车后保存");
   await page.locator("#todo-input").press("Enter");
   await expect(page.locator(".todo-created")).toHaveAttribute("datetime", /^\d{4}-/);
+  const activeBg = await page.locator("[data-filter=all]").evaluate((n) => getComputedStyle(n).backgroundColor);
+  const inactiveBg = await page.locator("[data-filter=active]").evaluate((n) => getComputedStyle(n).backgroundColor);
+  expect(activeBg).not.toBe(inactiveBg);
   await page.reload();
   await expect(page.locator(".todo-text")).toHaveText("回车后保存");
   await expect(page.locator(".todo-created")).not.toHaveText("—");
+  await page.locator(".todo-text").dblclick();
+  await expect(page.locator(".todo-edit-input")).toBeVisible();
 });
 test("notepad, Markdown and to-do drafts survive a real browser restart", async ({ playwright }, info) => {
   const profile = info.outputPath("local-browser-profile");
@@ -188,7 +203,7 @@ test("localized home actions and compact grouped tool navigation work on desktop
   await expect(page.locator(".hero-actions .button-primary")).toHaveText("打开在线工具");
   await expect(page.locator(".hero-download-details")).toContainText("下载与校验");
   await expect(page.locator(".hero-download-details")).not.toContainText("校验和");
-  for (const [prefix, summary] of [["zh-CN/", "全部工具"], ["", "All tools"]]) {
+  for (const [prefix, summary] of [["zh-CN/", "在线记事本"], ["", "Online notepad"]]) {
     await page.goto("/" + prefix + "tools/notepad/");
     await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
     await expect(page.locator(".tool-tabs")).toHaveCount(0);
@@ -232,7 +247,7 @@ test("All tools menu opens on touch and supports keyboard navigation without a b
     await page.goto("http://127.0.0.1:4173/zh-CN/tools/pdf-pages/");
     await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
     const picker = page.locator(".tool-picker"), summary = picker.locator("summary");
-    await expect(summary).toHaveText("全部工具");
+    await expect(summary).toHaveText("PDF 页面管理");
     await expect(page.locator(".tool-heading")).not.toContainText("←");
     await expect(page.locator(".tool-heading h1")).toHaveCSS("border-left-width", "0px");
     await summary.tap();
@@ -266,9 +281,11 @@ test("QR margins update automatically and downloaded PNG matches preview at the 
   for (const prefix of ["", "zh-CN/"]) {
     await page.goto("/" + prefix + "tools/qrcode/");
     await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
+    await expect(page.locator("#run")).toHaveCount(0);
+    await expect(page.locator("#copy")).toBeHidden();
     await expect(page.locator("#margin")).toHaveValue("4");
+    await expect(page.locator("#preview canvas")).toHaveAttribute("width", "320");
     await page.locator("#size").selectOption("512");
-    await page.locator("#run").click();
     await expect(page.locator("#preview canvas")).toHaveAttribute("width", "512");
     const standard = await border();
     expect(standard.left).toBeGreaterThan(0);
@@ -281,7 +298,9 @@ test("QR margins update automatically and downloaded PNG matches preview at the 
     const wide = await border();
     expect(wide.left).toBeGreaterThan(standard.left);
     expect(wide.top).toBe(wide.left);
+    await expect(page.locator("#logo-chip")).toBeHidden();
     await page.locator("#logo").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: await readFile("static/logo.png") });
+    await expect(page.locator("#logo-chip")).toBeVisible();
     await page.locator("#margin").selectOption("8");
     await expect(page.locator("#preview canvas")).toHaveAttribute("width", "512");
     expect((await border()).left).toBeGreaterThan(standard.left);
@@ -338,8 +357,8 @@ test("JSON updates automatically after edits and operation changes, and cancels 
     await fillInput(page, "input", "{bad");
     await expect(page.locator("#status")).toHaveClass(/tool-error/);
     await expect(page.locator("#output")).toHaveValue("");
-    await page.locator("#copy").click();
-    expect(await page.evaluate(() => window.jsonCopied)).toBe("");
+    await expect(page.locator("#copy")).toBeDisabled();
+    await expect(page.locator("#download")).toBeDisabled();
     await fillInput(page, "input", '{"pending":true}');
     await page.locator("#clear").click();
     await page.waitForTimeout(350);
@@ -640,7 +659,7 @@ test("all nine tools execute in workers under site CSP, both languages", async (
   });
   for (const lang of ["", "zh-CN/"]) for (const tool of ["json", "encoding", "jwt", "uuid", "timestamp", "regex", "diff", "convert", "qrcode"]) {
     await page.goto("/" + lang + "tools/" + tool + "/");
-    if (tool !== "uuid" && tool !== "json" && tool !== "encoding") await page.locator("#run").click();
+    if (tool === "regex" || tool === "diff") await page.locator("#run").click();
     await expect(page.locator("#status")).toContainText(/Done|完成/);
     if (tool === "qrcode") await expect(page.locator("canvas")).toHaveCount(1);
     else expect(await page.locator("#output").inputValue()).not.toBe("");
@@ -661,6 +680,7 @@ test("JSON tree, conversions, error feedback, file hashing and clearing secrets"
   await page.goto("/zh-CN/tools/encoding/");
   await page.locator("#file").setInputFiles({ name: "sample.txt", mimeType: "text/plain", buffer: Buffer.from("abc") });
   await expect(page.locator("#output")).toHaveValue("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  await page.locator("#action").selectOption("hmac");
   await page.locator("#param").fill("secret");
   await page.locator("#clear").click();
   await expect(page.locator("#param")).toHaveValue("");
@@ -697,6 +717,10 @@ test("desktop and mobile layouts fit; QR PNG is downloadable", async ({ page }) 
     await page.setViewportSize({ width, height: 900 });
     for (const route of ["tools/", "tools/json/", "tools/encoding/", "tools/qrcode/"]) {
       await page.goto("/zh-CN/" + route);
+      if (route !== "tools/") {
+        await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
+        await expect(page.locator(".tool-heading .heading-actions")).toBeVisible();
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       if (route !== "tools/") {
         const shell = await page.locator(".tool-shell").boundingBox();
@@ -712,8 +736,8 @@ test("desktop and mobile layouts fit; QR PNG is downloadable", async ({ page }) 
       }
     }
   }
-  await page.locator("#run").click();
   await expect(page.locator("canvas")).toHaveCount(1);
+  await page.locator('.workspace-tabs [aria-controls="panel-output"]').click();
   const download = page.waitForEvent("download");
   await page.locator("#download").click();
   expect((await download).suggestedFilename()).toBe("dev-toolbox-qr.png");
@@ -762,10 +786,12 @@ test("specialized views, per-value copies and source diff highlights", async ({ 
   expect(await page.evaluate(() => window.lastCopied)).toMatch(/^[a-f0-9-]{36}$/);
   for (const tool of ["jwt", "timestamp", "convert"]) {
     await page.goto("/tools/" + tool + "/");
-    await page.locator("#run").click();
     await expect(page.locator("#status")).toContainText("Done");
     await expect(page.locator("#preview .result-card").first()).toBeVisible();
   }
+  await page.locator("#action").selectOption("color");
+  await expect(page.locator("#base")).toBeHidden();
+  await expect(page.locator("#preview input[type=color]")).toBeVisible();
   await page.goto("/tools/regex/");
   await page.locator("#run").click();
   await expect(page.locator(".matches-table tbody tr")).toHaveCount(2);
@@ -801,7 +827,9 @@ test("PDF merge works in both languages with local thumbnails and preserves sele
   for (const locale of ["", "zh-CN/"]) {
     await page.goto("/" + locale + "tools/pdf-merge/");
     await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
+    await expect(page.locator(".document-steps span").nth(0)).toHaveClass(/active/);
     await page.locator("#doc-files").setInputFiles([{ name: "first.pdf", mimeType: "application/pdf", buffer: await documentFixture([201, 202]) }, { name: "second.pdf", mimeType: "application/pdf", buffer: await documentFixture([301]) }]);
+    await expect(page.locator(".document-steps span").nth(1)).toHaveClass(/active/);
     await expect(page.locator("#doc-file-list .document-file")).toHaveCount(2);
     await expect(page.locator("#doc-export")).toBeEnabled();
     await expect(page.locator("#doc-cards canvas, #doc-cards .preview-failed").first()).toBeVisible();
@@ -811,6 +839,7 @@ test("PDF merge works in both languages with local thumbnails and preserves sele
     await page.locator("[data-merge-file]").first().getByRole("button", { name: /Move PDF later|PDF 后移/ }).click();
     await page.locator("#doc-export").click();
     await expect(page.locator("#doc-download")).toBeEnabled();
+    await expect(page.locator(".document-steps span").nth(2)).toHaveClass(/active/);
     const result = await downloadDocument(page);
     expect(result.name).toBe("merged.pdf");
     const pdf = await PDFDocument.load(result.bytes);

@@ -21,16 +21,25 @@ function setupDocuments(host) {
   let observer, queue = [], pumping = false;
   host.classList.add("document-workspace");
   const steps = el("div", void 0, { class: "document-steps" });
-  for (const s of [t("01  Choose files", "01  选择文件"), t("02  Arrange & preview", "02  整理与预览"), t("03  Export locally", "03  本地导出")]) steps.append(el("span", s));
+  const stepNodes = [t("01  Choose files", "01  选择文件"), t("02  Arrange & preview", "02  整理与预览"), t("03  Export locally", "03  本地导出")].map((s) => {
+    const node = el("span", s);
+    steps.append(node);
+    return node;
+  });
   host.append(steps);
   const layout = el("div", void 0, { class: "document-layout" }), settings = el("aside", void 0, { class: "document-settings", "aria-label": t("Files and settings", "文件与设置") }), work = el("section", void 0, { class: "document-preview" });
   layout.append(settings, work);
   host.append(layout);
-  const drop = el("label", void 0, { class: "document-drop", tabindex: "0" }), picker = el("input", void 0, { id: "doc-files", type: "file", "aria-label": t("Choose local files", "选择本地文件"), accept: tool === "images-to-pdf" ? "image/png,image/jpeg,image/webp" : ".pdf,application/pdf" });
+  const drop = el("label", void 0, { class: "document-drop", tabindex: "0" }), picker = el("input", void 0, { id: "doc-files", type: "file", class: "visually-hidden", "aria-label": t("Choose local files", "选择本地文件"), accept: tool === "images-to-pdf" ? "image/png,image/jpeg,image/webp" : ".pdf,application/pdf" });
   if (tool !== "pdf-pages") picker.multiple = true;
-  drop.append(el("strong", tool === "images-to-pdf" ? t("Drop images here", "拖入图片") : t("Drop PDFs here", "拖入 PDF 文件")), el("span", t("or choose local files", "或选择本地文件")), picker);
+  drop.append(el("strong", tool === "images-to-pdf" ? t("Drop images here", "拖入图片") : tool === "pdf-pages" ? t("Drop a PDF here", "拖入 PDF 文件") : t("Drop PDFs here", "拖入 PDF 文件")), el("span", t("or click to choose local files", "或点击选择本地文件")), el("span", tool === "images-to-pdf" ? t("Choose images", "选择图片") : t("Choose PDF", "选择 PDF"), { class: "doc-button doc-drop-btn", "aria-hidden": "true" }), picker);
   settings.append(drop);
-  const limit = el("p", t("Up to 50 files · 32 MiB each · 64 MiB total · 300 PDF pages", "最多 50 个文件 · 单个 32 MiB · 总计 64 MiB · PDF 最多 300 页"), { class: "document-limit" });
+  const limitText = tool === "pdf-pages"
+    ? t("1 PDF · up to 32 MiB · up to 300 pages", "单个 PDF · 最大 32 MiB · 最多 300 页")
+    : tool === "images-to-pdf"
+      ? t("Up to 50 JPEG/PNG/WebP images · 32 MiB each · 64 MiB total", "最多 50 张 JPEG/PNG/WebP 图片 · 单张 32 MiB · 总计 64 MiB")
+      : t("2–50 PDFs · 32 MiB each · 64 MiB total · up to 300 pages", "2–50 个 PDF · 单个 32 MiB · 总计 64 MiB · 共最多 300 页");
+  const limit = el("p", limitText, { class: "document-limit" });
   settings.append(limit);
   const list = el("div", void 0, { id: "doc-file-list", class: "document-file-list" });
   settings.append(list);
@@ -247,6 +256,13 @@ function setupDocuments(host) {
     progressBox.hidden = true;
     if (hadOutput) status(t("Files or settings changed. Generate the file again.", "文件或设置已修改，请重新生成文件。"));
   }
+  function updateSteps() {
+    const active = !files.length ? 0 : downloadUrl ? 2 : 1;
+    stepNodes.forEach((node, i) => {
+      node.classList.toggle("active", i === active);
+      node.classList.toggle("done", i < active);
+    });
+  }
   function updateControls() {
     if (busy) for (const node of host.querySelectorAll(".document-cards button,.document-cards input,.document-file-list button")) node.disabled = true;
     exportButton.disabled = busy || (tool === "pdf-merge" ? files.length < 2 : tool === "pdf-pages" ? !pages.some((p) => p.selected) : !files.length);
@@ -255,6 +271,7 @@ function setupDocuments(host) {
     for (const n of controls.querySelectorAll("input,select,button")) n.disabled = busy;
     if (orientation) orientation.disabled = busy || paper.value === "fit";
     for (const n of pageActions.querySelectorAll("button")) n.disabled = busy || !files.length;
+    updateSteps();
   }
   function setBusy(value) {
     busy = value;
@@ -410,6 +427,44 @@ function setupDocuments(host) {
     invalidate();
     render();
   }
+  function wireCardDrag(card, itemList, getId, id) {
+    card.draggable = !busy;
+    card.dataset.sortKey = String(id);
+    card.addEventListener("dragstart", (event) => {
+      if (busy) {
+        event.preventDefault();
+        return;
+      }
+      draggingId = String(id);
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", String(id));
+      card.classList.add("dragging");
+    });
+    card.addEventListener("dragover", (event) => {
+      if (!busy && draggingId) {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        for (const other of cards.querySelectorAll(".drop-target")) other.classList.remove("drop-target");
+        if (card.dataset.sortKey !== draggingId) card.classList.add("drop-target");
+      }
+    });
+    card.addEventListener("drop", (event) => {
+      if (draggingId) {
+        event.preventDefault();
+        event.stopPropagation();
+        const from = itemList.findIndex((item) => String(getId(item)) === draggingId);
+        const to = itemList.findIndex((item) => String(getId(item)) === String(id));
+        clearDrag();
+        if (from >= 0 && to >= 0 && from !== to) {
+          const [moved] = itemList.splice(from, 1);
+          itemList.splice(to, 0, moved);
+          invalidate();
+          render();
+        }
+      }
+    });
+    card.addEventListener("dragend", clearDrag);
+  }
   function render() {
     const version2 = ++view;
     observer?.disconnect();
@@ -478,12 +533,18 @@ function setupDocuments(host) {
       summary.textContent = t(`${files.length} images → ${files.length} PDF pages`, `${files.length} 张图片 → ${files.length} 页 PDF`);
       files.forEach((item, index) => {
         const card = pageCard(index, item.name);
+        card.classList.add("sortable-card");
+        wireCardDrag(card, files, (x) => x.id, item.id);
         const frame = card.querySelector(".document-thumb"), img = el("img", void 0, { src: item.url, alt: item.name, loading: "lazy", decoding: "async" });
         img.style.transform = `rotate(${item.rotation}deg)`;
         frame.append(img);
         const ops = card.lastChild;
-        button(ops, "", "↑", () => move(files, index, -1)).disabled = busy || index === 0;
-        button(ops, "", "↓", () => move(files, index, 1)).disabled = busy || index === files.length - 1;
+        const leftBtn = button(ops, "", "←", () => move(files, index, -1));
+        leftBtn.setAttribute("aria-label", t("Move image earlier", "图片前移"));
+        leftBtn.disabled = busy || index === 0;
+        const rightBtn = button(ops, "", "→", () => move(files, index, 1));
+        rightBtn.setAttribute("aria-label", t("Move image later", "图片后移"));
+        rightBtn.disabled = busy || index === files.length - 1;
         button(ops, "", t("Rotate", "旋转"), () => {
           if (busy) return;
           item.rotation = (item.rotation + 90) % 360;
@@ -508,6 +569,8 @@ function setupDocuments(host) {
         card.dataset.page = String(p.index + 1);
         card.classList.toggle("selected", p.selected);
         if (tool === "pdf-pages") {
+          card.classList.add("sortable-card");
+          wireCardDrag(card, pages, (x) => x.index, p.index);
           const cb = el("input", void 0, { type: "checkbox", "aria-label": t(`Select page ${p.index + 1}`, `选择第 ${p.index + 1} 页`) });
           cb.checked = p.selected;
           cb.disabled = busy;
@@ -518,7 +581,7 @@ function setupDocuments(host) {
           });
           card.firstChild.prepend(cb);
           const ops = card.lastChild;
-          for (const [label, title, fn, disabled] of [["↑", t("Move page up", "页面上移"), () => move(pages, index, -1), index === 0], ["↓", t("Move page down", "页面下移"), () => move(pages, index, 1), index === model.length - 1], ["↻", t("Rotate page 90°", "页面旋转 90°"), () => {
+          for (const [label, title, fn, disabled] of [["←", t("Move page earlier", "页面前移"), () => move(pages, index, -1), index === 0], ["→", t("Move page later", "页面后移"), () => move(pages, index, 1), index === model.length - 1], ["↻", t("Rotate page 90°", "页面旋转 90°"), () => {
             p.rotation = (p.rotation + 90) % 360;
             invalidate();
             render();

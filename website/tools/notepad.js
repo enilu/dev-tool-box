@@ -9,8 +9,8 @@ function setupNotepad(host) {
     return n;
   };
   host.classList.add("notepad");
-  const bar = el("div", void 0, { class: "notepad-toolbar" });
-  host.append(bar);
+  const bar = el("nav", void 0, { class: "notepad-toolbar", "aria-label": t("Note actions", "记事本操作") });
+  (document.querySelector(".tool-heading") || host).append(bar);
   const editor = el("textarea", void 0, { id: "note-text", "aria-label": t("Note text", "记事内容"), placeholder: t("Write here. Your draft is saved only in this browser.", "在这里开始记录，草稿仅保存在当前浏览器。"), spellcheck: "false", autocomplete: "off" });
   const footer = el("div", void 0, { class: "notepad-footer" }), stats = el("span", "", { id: "note-stats" }), state = el("span", "", { id: "note-state", role: "status", "aria-live": "polite" });
   footer.append(stats, state);
@@ -118,7 +118,8 @@ function setupNotepad(host) {
     } catch {
       status(t("Could not delete the local draft.", "无法删除本地草稿。"), true);
     }
-  });
+  }).classList.add("panel-action-danger");
+  bar.append(el("span", void 0, { class: "toolbar-sep", "aria-hidden": "true" }));
   const wrap = el("label", void 0, { class: "notepad-wrap" }), check = el("input", void 0, { id: "note-wrap", type: "checkbox", checked: "" });
   wrap.append(check, el("span", t("Wrap", "自动换行")));
   bar.append(wrap);

@@ -198,7 +198,7 @@ def build_language(output, release, releases, windows, checksums, language):
     context.update(
         style_version=hashlib.sha256((SOURCE / 'static/style.css').read_bytes()).hexdigest()[:16],
         version=escape(version),
-        connection_policy="connect-src 'none'; img-src 'self';", script_policy="'none'", style_policy="style-src 'self';", extra_head='', page_scripts='',
+        connection_policy="connect-src 'none'; img-src 'self';", script_policy="'none'", style_policy="style-src 'self';", extra_head='', page_scripts='', header_tools='',
         release_status=tr('Preview release' if release['prerelease'] else 'Stable release', language),
         release_date=date_label(release['published_at'], language),
         release_url=escape(release['html_url'], quote=True),
