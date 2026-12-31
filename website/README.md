@@ -4,7 +4,7 @@ Public site: https://toolbox.microapp.store/
 
 Home, Online tools, Changelog and Download are available in English and Simplified Chinese. English is the default at `/`; Simplified Chinese uses `/zh-CN/`. The header language menu keeps visitors on the corresponding page using native HTML disclosure and links.
 
-The site uses HTML/CSS and a Python standard-library builder. Twelve browser tools live under `/tools/` and `/zh-CN/tools/`: JSON, encoding/hashes, JWT, UUID/secrets, timestamps, regex, diff, numbers/colors, QR codes, PDF merge, PDF page management and images-to-PDF. Only individual tool pages load JavaScript. Processing runs in a terminable Worker, using local assets with no external runtime dependencies, uploads, analytics, form submissions or saved session text. Document tools are grouped separately on the centered tool directory.
+The site uses HTML/CSS and a Python standard-library builder. Thirteen browser tools live under `/tools/` and `/zh-CN/tools/`: JSON, encoding/hashes, JWT, UUID/secrets, timestamps, regex, diff, numbers/colors, QR codes, PDF merge, PDF page management, images-to-PDF and a plain-text notepad. Only individual tool pages load JavaScript. Developer and PDF processing runs in terminable Workers, using local assets with no external runtime dependencies, uploads, analytics or form submissions. The notepad uses a native textarea and stores its draft only in browser localStorage; other tools do not save session text. Document tools are grouped separately on the centered tool directory.
 
 ```powershell
 # From website/, install the pinned browser dependencies and build local bundles:
@@ -44,3 +44,9 @@ The generated site lives in ignored `dist/site/`. Never publish the repository r
 Limits: 32 MiB per file, 64 MiB total, 50 files, 300 PDF pages and 128 MiB output. Normalized image bytes are also capped at 64 MiB. Processing runs in `document-worker.js` with a 90-second cancellation limit; Clear/cancel discards document state and releases worker/preview resources. PDFs are copied as pages without rasterizing text; interactive forms, bookmarks and digital signatures are not guaranteed to survive modification. Encrypted PDFs are rejected.
 
 `document-core.js` holds testable PDF/ZIP logic; `documents.js` implements the document workspace and lazily rendered compatibility-build PDF.js thumbnails. `pdf-preview-worker.js`, CMaps and standard fonts are bundled locally. Document bytes never leave the browser. Unit tests validate page counts, page order/rotation and split archives; integration tests reopen downloaded files, verify paper settings, thumbnails, localization, mobile layout and absence of uploads.
+
+## Online notepad
+
+`/tools/notepad/` uses the independently loaded `notepad.js`, without PDF or editor dependencies. It supports a title, automatic local saving, character/line/byte counts, copy, UTF-8 text import, TXT download, wrapping and confirmed clearing. Ctrl/Cmd+S downloads a TXT backup. Drafts are shared across languages and tabs on the same origin; simultaneous edits pause auto-save until the user explicitly chooses to save the current tab.
+
+Import and auto-save are limited to 1 MiB. Storage failures leave the note editable and downloadable. Drafts are local to the browser, do not sync between devices, and can disappear when site data is cleared; download important notes. Browser tests cover restoration, imports/downloads, clear confirmation, cross-tab updates, storage failure and mobile layout.
