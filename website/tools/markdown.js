@@ -11,11 +11,13 @@ function setupMarkdown(host) {
   };
   host.classList.add("markdown-workspace");
   host.dataset.view = "edit";
+  host.dataset.layout = "split";
   const toolbar = el("div", void 0, { class: "md-toolbar" });
   const filename = el("input", void 0, { id: "md-filename", type: "text", value: "document.md", maxlength: "100", "aria-label": t("File name", "文件名"), autocomplete: "off" });
   toolbar.append(filename);
   const tabs = el("div", void 0, { class: "md-tabs", role: "tablist", "aria-label": t("Workspace view", "工作区视图") });
   const grid = el("div", void 0, { class: "md-grid" });
+  const divider = el("div", void 0, { id: "md-divider", role: "separator", tabindex: "0", "aria-label": t("Resize editor and preview", "调整编辑与预览宽度"), "aria-orientation": "vertical", "aria-controls": "md-source-panel md-preview-panel", "aria-valuemin": "25", "aria-valuemax": "75", "aria-valuenow": "50", title: t("Drag to resize; double-click to reset", "拖动调整宽度，双击恢复均分") });
   const left = el("section", void 0, { class: "md-panel md-source", id: "md-source-panel", "aria-labelledby": "md-source-label" });
   const right = el("section", void 0, { class: "md-panel md-result", id: "md-preview-panel", "aria-labelledby": "md-preview-label" });
   const leftBar = el("div", void 0, { class: "md-panel-bar" });
@@ -28,7 +30,7 @@ function setupMarkdown(host) {
   const file = el("input", void 0, { id: "md-file", type: "file", accept: ".md,.markdown,.txt,text/markdown,text/plain", hidden: "" });
   left.append(leftBar, input);
   right.append(rightBar, preview);
-  grid.append(left, right);
+  grid.append(left, divider, right);
   host.append(toolbar, tabs, grid, state, file);
   let worker, busy = false, job = 0, debounce, deadline, importJob = 0, dirty = false, editor;
   const sample = t("# Markdown editor\n\nWrite on the left, preview on the right.\n\n## Quick start\n\n- **Bold** and *italic*\n- [Markdown guide](https://www.markdownguide.org/)\n- Import a local `.md` file, or download your work.\n\n> Everything is processed in your browser.\n\n| Feature | Available |\n| --- | --- |\n| Live preview | Yes |\n| Import and download | Yes |\n\n```javascript\nconsole.log('Hello, Markdown!');\n```\n", "# Markdown 编辑器\n\n在左侧编写，在右侧实时预览。\n\n## 快速开始\n\n- **加粗**与*斜体*\n- [Markdown 指南](https://www.markdownguide.org/)\n- 导入本地 `.md` 文件，或下载编辑结果。\n\n> 所有内容均在浏览器本地处理。\n\n| 功能 | 支持 |\n| --- | --- |\n| 实时预览 | 是 |\n| 导入与下载 | 是 |\n\n```javascript\nconsole.log('你好，Markdown！');\n```\n");
@@ -131,10 +133,57 @@ function setupMarkdown(host) {
     replace("");
   });
   action(leftBar, "md-search", t("Search", "搜索"), () => editor.search());
+  const previewToggle = action(toolbar, "md-preview-toggle", t("Preview only", "仅预览"), () => setLayout(host.dataset.layout === "preview" ? "split" : "preview"));
+  previewToggle.setAttribute("aria-pressed", "false");
+  previewToggle.setAttribute("aria-controls", "md-source-panel md-preview-panel");
+  function setLayout(layout) {
+    host.dataset.layout = layout;
+    previewToggle.textContent = layout === "preview" ? t("Back to split view", "返回双栏") : t("Preview only", "仅预览");
+    previewToggle.setAttribute("aria-pressed", String(layout === "preview"));
+    setView(layout === "preview" ? "preview" : "edit");
+    if (layout === "split") editor?.view.requestMeasure();
+  }
+  function setView(view) {
+    host.dataset.view = view;
+    for (const tab of tabs.children) tab.setAttribute("aria-selected", String(tab.id === "md-tab-" + view));
+  }
+  let panelRatio = 50;
+  function resizePanels(value) {
+    panelRatio = Math.min(75, Math.max(25, value));
+    grid.style.setProperty("--md-left", panelRatio + "fr");
+    grid.style.setProperty("--md-right", 100 - panelRatio + "fr");
+    divider.setAttribute("aria-valuenow", String(Math.round(panelRatio)));
+  }
+  divider.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    divider.focus();
+    divider.setPointerCapture(event.pointerId);
+    divider.classList.add("dragging");
+  });
+  divider.addEventListener("pointermove", (event) => {
+    if (!divider.hasPointerCapture(event.pointerId)) return;
+    const box = grid.getBoundingClientRect();
+    resizePanels((event.clientX - box.left - 5) / (box.width - 10) * 100);
+  });
+  const release = (event) => {
+    if (divider.hasPointerCapture(event.pointerId)) divider.releasePointerCapture(event.pointerId);
+    divider.classList.remove("dragging");
+  };
+  divider.addEventListener("pointerup", release);
+  divider.addEventListener("pointercancel", release);
+  divider.addEventListener("lostpointercapture", () => divider.classList.remove("dragging"));
+  divider.addEventListener("dblclick", () => resizePanels(50));
+  divider.addEventListener("keydown", (event) => {
+    const value = { ArrowLeft: panelRatio - 2, ArrowRight: panelRatio + 2, Home: 25, End: 75 }[event.key];
+    if (value === void 0) return;
+    event.preventDefault();
+    resizePanels(value);
+  });
   for (const [view, label, panel] of [["edit", t("Edit", "编辑"), "md-source-panel"], ["preview", t("Preview", "预览"), "md-preview-panel"]]) {
     const button = action(tabs, "md-tab-" + view, label, () => {
-      host.dataset.view = view;
-      for (const tab of tabs.children) tab.setAttribute("aria-selected", String(tab === button));
+      if (view === "edit") setLayout("split");
+      else setView(view);
     });
     button.setAttribute("role", "tab");
     button.setAttribute("aria-controls", panel);
