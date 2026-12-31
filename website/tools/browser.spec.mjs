@@ -3,6 +3,44 @@ import path from "node:path";
 import { readFile } from "node:fs/promises";
 import { PDFDocument } from "pdf-lib";
 import { unzipSync } from "fflate";
+test("localized home actions and compact grouped tool navigation work on desktop and mobile", async ({ page }) => {
+  // Simulate an old unversioned stylesheet remaining cached after an upgrade.
+  const staleStyles = [];
+  await page.route(/\/assets\/(?:style|tools|tools-theme|markdown)\.css(?:\?.*)?$/, route => {
+    if (!new URL(route.request().url()).searchParams.get("v")) {
+      staleStyles.push(route.request().url());
+      return route.fulfill({ contentType: "text/css", body: ".md-grid{display:grid;grid-template-columns:1fr 1fr}" });
+    }
+    return route.continue();
+  });
+  await page.goto('/zh-CN/');
+  await expect(page.locator('.hero-actions a')).toHaveCount(2);
+  await expect(page.locator('.hero-actions .button-primary')).toHaveText('打开在线工具');
+  await expect(page.locator('.hero-download-details')).toContainText('下载与校验');
+  await expect(page.locator('.hero-download-details')).not.toContainText('校验和');
+  for (const [prefix, summary] of [['zh-CN/', '切换工具'], ['', 'Switch tool']]) {
+    await page.goto('/' + prefix + 'tools/notepad/');
+    await expect(page.locator('#tool-app')).toHaveAttribute('data-ready', 'true');
+    await expect(page.locator('.tool-tabs')).toHaveCount(0);
+    const picker = page.locator('.tool-picker');
+    await picker.locator('summary').click();
+    await expect(picker.locator('summary')).toHaveText(summary);
+    await expect(picker.locator('nav a')).toHaveCount(14);
+    await expect(picker.locator('a[aria-current]')).toHaveAttribute('href', '/' + prefix + 'tools/notepad/');
+    await picker.locator('summary').press('Escape');await expect(picker).not.toHaveAttribute('open', '');
+    await page.setViewportSize({width:390,height:844});await picker.locator('summary').click();
+    const panel = await picker.locator('nav').boundingBox();expect(panel.x).toBeGreaterThanOrEqual(0);expect(panel.x+panel.width).toBeLessThanOrEqual(390);
+    await picker.locator('a[href="/' + prefix + 'tools/markdown/"]').click();
+    await expect(page.locator('#tool-app')).toHaveAttribute('data-tool', 'markdown');
+    await page.setViewportSize({width:1440,height:900});
+    await expect(page.locator('#md-divider')).toBeVisible();
+    const left = await page.locator('#md-source-panel').boundingBox(), right = await page.locator('#md-preview-panel').boundingBox();expect(right.y).toBe(left.y);expect(right.x).toBeGreaterThan(left.x+left.width);
+    await page.locator('.tool-picker summary').click();await page.locator('#md-filename').click();await expect(page.locator('.tool-picker')).not.toHaveAttribute('open', '');
+    await page.locator('#tools-theme-toggle').click();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  }
+  expect(staleStyles).toEqual([]);
+});
 test("QR margins update automatically and downloaded PNG matches preview at the selected size", async ({ page }) => {
   async function border() {
     return page.locator("#preview canvas").evaluate((canvas) => {

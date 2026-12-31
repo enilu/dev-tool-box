@@ -130,5 +130,6 @@
   "Improve large-input limits, decompression errors, conversion feedback, Cron Sunday ranges and background image processing; extend regression coverage.": "完善大文本限制、解压超限报错、转换错误提示、Cron 周日范围及图片后台处理，并补充回归测试。",
   "Online tools": "在线工具",
   "Open online tools": "打开在线工具",
-  "Desktop built with Rust and GPUI Kit. Web tools run locally in your browser.": "桌面版使用 Rust 与 GPUI Kit，在线工具在浏览器本地运行。"
+  "Desktop built with Rust and GPUI Kit. Web tools run locally in your browser.": "桌面版使用 Rust 与 GPUI Kit，在线工具在浏览器本地运行。",
+  "Download & Checksums": "下载与校验"
 }

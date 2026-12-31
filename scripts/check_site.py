@@ -4,6 +4,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 import argparse
 import re
+import hashlib
 from build_site import LANGUAGES, SITE_URL, SOURCE
 from web_tools import TOOLS, DOCUMENT_TOOLS
 
@@ -18,6 +19,7 @@ class Page(HTMLParser):
         self.language = None
         self.scripts = 0
         self.script_sources = []
+        self.stylesheets = []
         self.csp = ''
         self.style_nonce = None
         self.passwords = 0
@@ -27,6 +29,8 @@ class Page(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if tag == 'link' and attrs.get('rel') == 'stylesheet':
+            self.stylesheets.append(attrs.get('href'))
         if tag == 'html':
             self.language = attrs.get('lang')
         if tag == 'h1':
@@ -73,6 +77,7 @@ def check(root):
     actual = {p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()}
     assert actual == expected, f'Unexpected/missing published files: {actual ^ expected}'
     parsed = {}
+    style_version = hashlib.sha256((root / 'assets/style.css').read_bytes()).hexdigest()[:16]
     for path in root.rglob('*.html'):
         parser = Page()
         source = path.read_text(encoding='utf-8')
@@ -89,6 +94,14 @@ def check(root):
         expected_scripts = ['theme', 'app'] if active else ['theme'] if tool_page else []
         assert len(parser.script_sources) == len(expected_scripts) and all(re.fullmatch(fr'/assets/tools/{name}\.js\?v=[a-f0-9]{{16}}', src) for name, src in zip(expected_scripts, parser.script_sources)), path
         assert ('tools-theme-toggle' in parser.ids) == tool_page, path
+        expected_styles = [f'/assets/style.css?v={style_version}']
+        if tool_page:
+            tool_version = parser.script_sources[0].split('?v=')[1]
+            expected_styles += [f'/assets/{name}.css?v={tool_version}' for name in ['tools', 'tools-theme'] + (['markdown'] if route == 'tools/markdown/' else [])]
+        assert parser.stylesheets == expected_styles, f'Unversioned or unexpected stylesheets: {path}'
+        if language == 'zh-CN' and route == '':
+            assert '>打开在线工具<' in source and '>Open online tools<' not in source, path
+            assert '>下载与校验<' in source, path
         if active:
             assert parser.style_nonce and f"'nonce-{parser.style_nonce}'" in parser.csp, path
             assert "style-src-attr 'unsafe-inline'" in parser.csp, path

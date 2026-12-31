@@ -31,6 +31,8 @@ def build_tools(output, prefix, language, layout, context, language_context, sit
     bundle_hash = hashlib.sha256()
     for bundle in sorted(bundle_dir.glob('*.js')):
         bundle_hash.update(bundle.read_bytes())
+    for stylesheet in sorted(bundle_dir.parent.glob('*.css')):
+        bundle_hash.update(stylesheet.read_bytes())
     asset_version = bundle_hash.hexdigest()[:16]
     zh = language == 'zh-CN'
     def text(en, cn):
@@ -47,7 +49,7 @@ def build_tools(output, prefix, language, layout, context, language_context, sit
             connection_policy="connect-src 'self'; img-src 'self' blob:;" if document_page else "connect-src 'none'; img-src 'self';",
             script_policy="'self'",
             style_policy=f"style-src 'self' 'nonce-{nonce}'; style-src-attr 'unsafe-inline';" if active else "style-src 'self';",
-            extra_head='<link rel="stylesheet" href="/assets/tools.css"><link rel="stylesheet" href="/assets/tools-theme.css">' + ('<link rel="stylesheet" href="/assets/markdown.css">' if route == 'tools/markdown/' else '') + f'<script src="/assets/tools/theme.js?v={asset_version}"></script>' + (f'<meta name="tool-style-nonce" content="{nonce}">' if active else ''),
+            extra_head=f'<link rel="stylesheet" href="/assets/tools.css?v={asset_version}"><link rel="stylesheet" href="/assets/tools-theme.css?v={asset_version}">' + (f'<link rel="stylesheet" href="/assets/markdown.css?v={asset_version}">' if route == 'tools/markdown/' else '') + f'<script src="/assets/tools/theme.js?v={asset_version}"></script>' + (f'<meta name="tool-style-nonce" content="{nonce}">' if active else ''),
             page_scripts=f'<script type="module" src="/assets/tools/app.js?v={asset_version}"></script>' if active else '',
         )
         destination = output / prefix / route / 'index.html'
@@ -75,6 +77,10 @@ def build_tools(output, prefix, language, layout, context, language_context, sit
     for slug, v in TOOLS.items():
         title, description = (v[1], v[3]) if zh else (v[0], v[2])
         page_privacy = text('Notepad auto-saves on this device only. No uploads or account.', '记事本自动保存在当前设备的浏览器中，无需上传或账号。') if slug == 'notepad' else privacy
-        tabs = ''.join(f'<a href="/{prefix}tools/{s}/"' + (' aria-current="page"' if s == slug else '') + f'>{escape(vv[1 if zh else 0])}</a>' for s, vv in TOOLS.items())
-        content = f'<section class="container tool-heading"><a class="text-link" href="/{prefix}tools/">← ' + text('All tools', '全部工具') + f'</a><h1>{escape(title)}</h1></section><div class="container tool-shell"><nav class="tool-tabs" aria-label="' + text('Online tools', '在线工具') + '">' + tabs + f'</nav><div id="tool-app" data-tool="{slug}" data-asset-version="{asset_version}"></div><noscript>' + text('Enable JavaScript to use this local browser tool.', '请启用 JavaScript 使用此浏览器本地工具。') + '</noscript><details class="tool-help"><summary>' + text('Help & limits', '使用说明与限制') + '</summary><p>' + escape(description) + '</p><p id="tool-hint" class="tool-hint">' + escape(hints.get(slug, text('Input limit: 2 MiB. Ctrl/Cmd+Enter to run. Copy or download results before leaving.', '输入上限 2 MiB，Ctrl/Cmd+Enter 执行。离开页面前请复制或下载结果。'))) + '</p></details><p class="tool-privacy">' + page_privacy + '</p></div>'
+        groups = ''
+        for document, label in [(True, text('Documents & writing', '文档与写作')), (False, text('Developer tools', '开发工具'))]:
+            links = ''.join(f'<a href="/{prefix}tools/{key}/"' + (' aria-current="page"' if key == slug else '') + f'>{escape(value[1 if zh else 0])}</a>' for key, value in TOOLS.items() if (key in DOCUMENT_CARDS) == document)
+            groups += f'<section><h2>{label}</h2>{links}</section>'
+        picker = '<details class="tool-picker"><summary>' + text('Switch tool', '切换工具') + '</summary><nav class="tool-picker-panel" aria-label="' + text('Online tools', '在线工具') + '">' + groups + '</nav></details>'
+        content = f'<section class="container tool-heading"><a class="tool-back text-link" href="/{prefix}tools/" aria-label="' + text('All tools', '全部工具') + '">← <span>' + text('All tools', '全部工具') + f'</span></a><h1>{escape(title)}</h1>' + picker + f'</section><div class="container tool-shell"><div id="tool-app" data-tool="{slug}" data-asset-version="{asset_version}"></div><noscript>' + text('Enable JavaScript to use this local browser tool.', '请启用 JavaScript 使用此浏览器本地工具。') + '</noscript><details class="tool-help"><summary>' + text('Help & limits', '使用说明与限制') + '</summary><p>' + escape(description) + '</p><p id="tool-hint" class="tool-hint">' + escape(hints.get(slug, text('Input limit: 2 MiB. Ctrl/Cmd+Enter to run. Copy or download results before leaving.', '输入上限 2 MiB，Ctrl/Cmd+Enter 执行。离开页面前请复制或下载结果。'))) + '</p></details><p class="tool-privacy">' + page_privacy + '</p></div>'
         render(f'tools/{slug}/', title, description, content, True)

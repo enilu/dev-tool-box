@@ -130,5 +130,6 @@
   "Improve large-input limits, decompression errors, conversion feedback, Cron Sunday ranges and background image processing; extend regression coverage.": "Improve large-input limits, decompression errors, conversion feedback, Cron Sunday ranges and background image processing; extend regression coverage.",
   "Online tools": "Online tools",
   "Open online tools": "Open online tools",
-  "Desktop built with Rust and GPUI Kit. Web tools run locally in your browser.": "Desktop built with Rust and GPUI Kit. Web tools run locally in your browser."
+  "Desktop built with Rust and GPUI Kit. Web tools run locally in your browser.": "Desktop built with Rust and GPUI Kit. Web tools run locally in your browser.",
+  "Download & Checksums": "Download & Checksums"
 }

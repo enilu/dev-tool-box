@@ -7,6 +7,7 @@ import argparse
 import json
 import re
 import shutil
+import hashlib
 from web_tools import build_tools
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -195,6 +196,7 @@ def build_language(output, release, releases, windows, checksums, language):
     prefix = LANGUAGES[language][0]
     context = {f'{name}_icon': icon(name) for name in PATHS}
     context.update(
+        style_version=hashlib.sha256((SOURCE / 'static/style.css').read_bytes()).hexdigest()[:16],
         version=escape(version),
         connection_policy="connect-src 'none'; img-src 'self';", script_policy="'none'", style_policy="style-src 'self';", extra_head='', page_scripts='',
         release_status=tr('Preview release' if release['prerelease'] else 'Stable release', language),
