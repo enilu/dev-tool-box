@@ -29,13 +29,16 @@ test("encoding runs live, JSON controls share a row, and Compare sits between di
   await page.goto("/zh-CN/tools/json/");
   await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
   await expect(page.locator(".tool-toolbar .tool-field>span")).toHaveCount(0);
-  const select = await page.locator("#action").boundingBox(), quick = await page.locator("[data-action=format]").boundingBox();
-  expect(Math.abs(select.y + select.height / 2 - quick.y - quick.height / 2)).toBeLessThan(2);
+  const menuSummary = await page.locator("#action-menu > summary").boundingBox(), quick = await page.locator("[data-action=format]").boundingBox();
+  expect(Math.abs(menuSummary.y + menuSummary.height / 2 - quick.y - quick.height / 2)).toBeLessThan(2);
   await page.locator("[data-action=compact]").click();
   await expect(page.locator("[data-action=compact]")).toHaveAttribute("aria-pressed", "true");
-  expect(await page.locator("#action").evaluate((s) => s.options[s.selectedIndex]?.textContent)).toBe("JSON → JSON");
-  await page.locator("#code-language").selectOption("typescript");
-  expect(await page.locator("#action").evaluate((s) => s.options[s.selectedIndex]?.textContent)).not.toContain("code-");
+  await expect(page.locator("#action-menu > summary")).toHaveText("格式转换 ▾");
+  await page.locator("#code-language-menu > summary").click();
+  await page.locator('#code-language-menu [data-value="typescript"]').click();
+  await expect(page.locator("#code-language-menu > summary")).toHaveText("TypeScript ▾");
+  await expect(page.locator("#code-language-menu > summary")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#action-menu > summary")).toHaveText("格式转换 ▾");
   await page.goto("/zh-CN/tools/diff/");
   await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
   await expect(page.locator("#run")).toHaveText("对比");
@@ -76,7 +79,7 @@ test("notepad, Markdown and to-do drafts survive a real browser restart", async 
   try {
     let page = await context.newPage();
     await page.goto("/zh-CN/tools/notepad/");
-    await page.locator("#note-text").fill("浏览器重启后保留的记事");
+    await fillInput(page, "note-text", "浏览器重启后保留的记事");
     await expect(page.locator("#note-state")).toContainText("已本地保存");
     await page.goto("/zh-CN/tools/markdown/");
     await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
@@ -203,7 +206,7 @@ test("localized home actions and compact grouped tool navigation work on desktop
   await expect(page.locator(".hero-actions .button-primary")).toHaveText("打开在线工具");
   await expect(page.locator(".hero-download-details")).toContainText("下载与校验");
   await expect(page.locator(".hero-download-details")).not.toContainText("校验和");
-  for (const [prefix, summary] of [["zh-CN/", "在线记事本"], ["", "Online notepad"]]) {
+  for (const [prefix, summary] of [["zh-CN/", "记事本"], ["", "Notepad"]]) {
     await page.goto("/" + prefix + "tools/notepad/");
     await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
     await expect(page.locator(".tool-tabs")).toHaveCount(0);
@@ -531,7 +534,7 @@ test("tools theme defaults to light, persists across tools and languages, and le
   await expect(input).toContainText('"keep me"');
   await page.goto("/tools/notepad/");
   await expect(page.locator("html")).toHaveAttribute("data-tools-theme", "dark");
-  await page.locator("#note-text").fill("Keep this note while switching themes");
+  await fillInput(page, "note-text", "Keep this note while switching themes");
   await page.locator("#tools-theme-toggle").click();
   await expect(page.locator("#note-text")).toHaveValue("Keep this note while switching themes");
   await page.reload();
@@ -580,16 +583,46 @@ test("notepad saves locally, restores across languages, imports and downloads UT
   });
   await page.goto("/zh-CN/tools/notepad/");
   await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
-  await page.locator("#note-text").fill("今天的记录 🌍\n第二行");
+  await expect(page.locator("#note-copy")).toBeDisabled();
+  await expect(page.locator("#note-download")).toBeDisabled();
+  await expect(page.locator("#note-clear")).toBeDisabled();
+  await expect(page.locator(".notepad-editor .cm-lineNumbers")).toBeVisible();
+  await page.locator("#note-line-numbers").uncheck();
+  await expect(page.locator(".notepad-editor .cm-lineNumbers")).toHaveCount(0);
+  await page.locator("#note-line-numbers").check();
+  await expect(page.locator(".notepad-editor .cm-lineNumbers")).toBeVisible();
+  await fillInput(page, "note-text", "今天的记录 🌍\n第二行");
   await expect(page.locator("#note-state")).toContainText("已本地保存");
   await expect(page.locator("#note-stats")).toContainText("2 行");
+  await expect(page.locator("#note-cursor")).toContainText("行 2");
+  await page.locator("#note-find").click();
+  await expect(page.locator('.notepad-editor .cm-search input[name="search"]')).toBeVisible();
+  await page.locator(".notepad-editor .cm-search").press("Escape");
+  await page.locator("#note-mono").check();
+  await expect(page.locator("#tool-app")).toHaveClass(/notepad-mono/);
   await page.reload();
   await expect(page.locator("#note-text")).toHaveValue("今天的记录 🌍\n第二行");
   await expect(page.locator("#note-title")).toHaveCount(0);
+  await expect(page.locator("#tool-app")).toHaveClass(/notepad-mono/);
+  await page.locator("#note-add-tab").click();
+  await expect(page.locator(".notepad-tab")).toHaveCount(2);
+  await fillInput(page, "note-text", "b\na\na\n");
+  await page.locator("#note-organize summary").click();
+  await page.locator("#note-dedupe-lines").click();
+  await page.locator("#note-organize summary").click();
+  await page.locator("#note-remove-blank").click();
+  await page.locator("#note-organize summary").click();
+  await page.locator("#note-sort-lines").click();
+  await expect(page.locator("#note-text")).toHaveValue("a\nb");
+  await expect(page.locator("#note-state")).toContainText("已本地保存");
+  page.once("dialog", (d) => d.accept());
+  await page.locator(".notepad-tab.active .notepad-tab-close").click();
+  await expect(page.locator(".notepad-tab")).toHaveCount(1);
+  await expect(page.locator("#note-text")).toHaveValue("今天的记录 🌍\n第二行");
   await page.goto("/tools/notepad/");
   await expect(page.locator("#note-text")).toHaveValue("今天的记录 🌍\n第二行");
   const download = page.waitForEvent("download");
-  await page.locator("#note-text").press("ControlOrMeta+s");
+  await page.locator('.code-editor[data-for="note-text"] .cm-content').press("ControlOrMeta+s");
   const file = await download;
   expect(file.suggestedFilename()).toBe("note.txt");
   expect(await readFile(await file.path(), "utf8")).toBe("今天的记录 🌍\n第二行");
@@ -613,12 +646,12 @@ test("notepad saves locally, restores across languages, imports and downloads UT
 });
 test("notepad keeps text usable on storage failure and handles simultaneous tabs", async ({ page, context }) => {
   await page.goto("/tools/notepad/");
-  await page.locator("#note-text").fill("First draft");
+  await fillInput(page, "note-text", "First draft");
   await expect(page.locator("#note-state")).toContainText("Saved locally");
   const other = await context.newPage();
   await other.goto("/tools/notepad/");
   await expect(other.locator("#note-text")).toHaveValue("First draft");
-  await other.locator("#note-text").fill("From another tab");
+  await fillInput(other, "note-text", "From another tab");
   await expect(other.locator("#note-state")).toContainText("Saved locally");
   await expect(page.locator("#note-text")).toHaveValue("From another tab");
   await page.evaluate(() => {
@@ -626,7 +659,7 @@ test("notepad keeps text usable on storage failure and handles simultaneous tabs
       throw new DOMException("quota", "QuotaExceededError");
     };
   });
-  await page.locator("#note-text").fill("Still editable");
+  await fillInput(page, "note-text", "Still editable");
   await expect(page.locator("#note-state")).toContainText("Local save failed");
   await expect(page.locator("#note-text")).toHaveValue("Still editable");
   const download = page.waitForEvent("download");
@@ -755,7 +788,7 @@ test("editor search, quick actions, splitter and mobile panel switching", async 
   await page.locator('[data-action="sort"]').click();
   await expect(page.locator("#output")).toHaveValue('{\n  "a": 1,\n  "b": 2\n}');
   await expect(page.locator('[data-for="input"] .cm-lineNumbers')).toBeVisible();
-  await page.locator("#panel-input").getByRole("button", { name: "Search", exact: true }).click();
+  await page.locator("#panel-input").getByRole("button", { name: "Find", exact: true }).click();
   await expect(page.locator('#panel-input .cm-search input[name="search"]')).toBeVisible();
   const divider = page.getByRole("separator");
   await divider.focus();
@@ -827,17 +860,28 @@ test("PDF merge works in both languages with local thumbnails and preserves sele
   for (const locale of ["", "zh-CN/"]) {
     await page.goto("/" + locale + "tools/pdf-merge/");
     await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
+    await expect(page.locator("#tool-app")).toHaveAttribute("data-state", "empty");
+    await expect(page.locator(".document-hero")).toBeVisible();
     await expect(page.locator(".document-steps span").nth(0)).toHaveClass(/active/);
     await page.locator("#doc-files").setInputFiles([{ name: "first.pdf", mimeType: "application/pdf", buffer: await documentFixture([201, 202]) }, { name: "second.pdf", mimeType: "application/pdf", buffer: await documentFixture([301]) }]);
+    await expect(page.locator("#tool-app")).toHaveAttribute("data-state", "loaded");
     await expect(page.locator(".document-steps span").nth(1)).toHaveClass(/active/);
-    await expect(page.locator("#doc-file-list .document-file")).toHaveCount(2);
+    await expect(page.locator("[data-merge-file]")).toHaveCount(2);
+    await expect(page.locator(".merge-file-info").first()).toContainText(/B|KB/);
     await expect(page.locator("#doc-export")).toBeEnabled();
     await expect(page.locator("#doc-cards canvas, #doc-cards .preview-failed").first()).toBeVisible();
     if (await page.locator("#doc-cards .preview-failed").count()) throw Error(await page.locator("#doc-cards .preview-failed").first().getAttribute("title"));
     await expect(page.locator("#doc-cards canvas").first()).toBeVisible();
-    await expect(page.locator("[data-merge-file]")).toHaveCount(2);
+    await page.locator("[data-merge-file]").first().getByRole("button", { name: /Zoom preview|放大预览/ }).click();
+    await expect(page.locator("#doc-lightbox")).toBeVisible();
+    await expect(page.locator("#doc-lightbox canvas")).toBeVisible();
+    await page.locator("#doc-lightbox-close").click();
+    await expect(page.locator("#doc-lightbox")).toBeHidden();
     await page.locator("[data-merge-file]").first().getByRole("button", { name: /Move PDF later|PDF 后移/ }).click();
+    const autoDownload = page.waitForEvent("download");
     await page.locator("#doc-export").click();
+    const firstDownload = await autoDownload;
+    expect(firstDownload.suggestedFilename()).toBe("merged.pdf");
     await expect(page.locator("#doc-download")).toBeEnabled();
     await expect(page.locator(".document-steps span").nth(2)).toHaveClass(/active/);
     const result = await downloadDocument(page);
@@ -857,6 +901,10 @@ test("merge file cards support drag reorder, deletion, touch controls and real p
   ]);
   await expect(page.locator("[data-merge-file]")).toHaveCount(3);
   await expect(page.locator("#doc-export")).toBeEnabled();
+  await page.locator("#doc-sort-desc").click();
+  await expect(page.locator(".merge-file-name")).toHaveText(["c.pdf", "b.pdf", "a.pdf"]);
+  await page.locator("#doc-sort-asc").click();
+  await expect(page.locator(".merge-file-name")).toHaveText(["a.pdf", "b.pdf", "c.pdf"]);
   await page.locator("[data-merge-file]").first().dragTo(page.locator("[data-merge-file]").last());
   await expect(page.locator(".merge-file-name")).toHaveText(["b.pdf", "c.pdf", "a.pdf"]);
   await page.locator("[data-merge-file]").first().getByRole("button", { name: "Remove PDF", exact: true }).click();
@@ -880,7 +928,7 @@ test("merge file cards support drag reorder, deletion, touch controls and real p
   await expect(page.locator(".merge-file-name")).toHaveText(["a.pdf", "c.pdf"]);
   await expect(page.locator("#doc-download")).toBeDisabled();
   await expect(page.locator("#doc-progress-box")).toBeHidden();
-  await expect(page.locator("#doc-status")).toContainText("Generate the file again");
+  await expect(page.locator("#doc-status")).toContainText("Export again");
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
   const grip = page.locator(".merge-drag-grip").first();
@@ -898,18 +946,25 @@ test("merge file cards support drag reorder, deletion, touch controls and real p
 test("clearing document jobs prevents late file results and rejects invalid PDFs", async ({ page }) => {
   await page.goto("/tools/pdf-merge/");
   await page.locator("#doc-files").setInputFiles({ name: "pending.pdf", mimeType: "application/pdf", buffer: await documentFixture([201, 202, 203]) });
+  await expect(page.locator("[data-merge-file]")).toHaveCount(1);
   await page.locator("#doc-clear").click();
-  await expect(page.locator("#doc-file-list .document-file")).toHaveCount(0);
+  await expect(page.locator("#tool-app")).toHaveAttribute("data-state", "empty");
+  await expect(page.locator("[data-merge-file]")).toHaveCount(0);
   await expect(page.locator("#doc-export")).toBeDisabled();
   await expect(page.locator("#doc-status")).toContainText("Cleared");
   await page.locator("#doc-files").setInputFiles({ name: "invalid.pdf", mimeType: "application/pdf", buffer: Buffer.from("invalid PDF") });
   await expect(page.locator("#doc-status")).toHaveClass("error");
-  await expect(page.locator("#doc-file-list .document-file")).toHaveCount(0);
+  await expect(page.locator(".document-hero-status")).toHaveClass(/error/);
+  await expect(page.locator("[data-merge-file]")).toHaveCount(0);
 });
 test("PDF page manager extracts, orders, rotates, deletes and splits actual output PDFs", async ({ page }) => {
   await page.goto("/tools/pdf-pages/");
   await page.locator("#doc-files").setInputFiles({ name: "pages.pdf", mimeType: "application/pdf", buffer: await documentFixture([201, 202, 203]) });
   await expect(page.locator("[data-page]")).toHaveCount(3);
+  await page.locator('[data-page="2"] .document-thumb').click();
+  await expect(page.locator('[data-page="2"]')).toHaveClass(/unselected/);
+  await page.locator("#doc-undo").click();
+  await expect(page.locator('[data-page="2"]')).toHaveClass(/selected/);
   await page.locator("#doc-range").fill("3,1");
   await page.locator("#doc-apply-range").click();
   await page.locator('[data-page="3"]').getByRole("button", { name: "Rotate page 90°" }).click();
@@ -932,6 +987,7 @@ test("PDF page manager extracts, orders, rotates, deletes and splits actual outp
   expect((await PDFDocument.load(parts["part-001.pdf"])).getPage(0).getWidth()).toBe(203);
   await page.locator("#doc-mode").selectOption("groups");
   await page.locator("#doc-groups").fill("1;3");
+  await expect(page.locator("#doc-groups-hint")).toContainText("2 PDFs");
   await page.locator("#doc-export").click();
   await expect(page.locator("#doc-download")).toBeEnabled();
   parts = unzipSync((await downloadDocument(page)).bytes);
@@ -941,7 +997,7 @@ test("PDF page manager extracts, orders, rotates, deletes and splits actual outp
   await expect(page.locator("#doc-status")).toHaveClass("error");
   await page.locator("#doc-clear").click();
   await expect(page.locator("#doc-download")).toBeDisabled();
-  await expect(page.locator("#doc-file-list .document-file")).toHaveCount(0);
+  await expect(page.locator("[data-page]")).toHaveCount(0);
 });
 test("images to PDF supports JPEG PNG WebP, page settings, rotation and phone layout", async ({ page }) => {
   await page.goto("/tools/images-to-pdf/");
@@ -956,8 +1012,12 @@ test("images to PDF supports JPEG PNG WebP, page settings, rotation and phone la
   });
   await page.locator("#doc-files").setInputFiles(data.map((d, i) => ({ name: ["a.png", "b.jpg", "c.webp"][i], mimeType: d.type, buffer: Buffer.from(d.data, "base64") })));
   await expect(page.locator("#doc-cards .document-page")).toHaveCount(3);
+  const portraitSheet = await page.locator(".paper-sheet").first().boundingBox();
+  expect(portraitSheet.height).toBeGreaterThan(portraitSheet.width);
   await page.locator("#doc-cards .document-page").first().getByRole("button", { name: "Rotate", exact: true }).click();
   await page.locator("#doc-orientation").selectOption("landscape");
+  const landscapeSheet = await page.locator(".paper-sheet").first().boundingBox();
+  expect(landscapeSheet.width).toBeGreaterThan(landscapeSheet.height);
   await page.locator("#doc-margin").selectOption("12");
   await page.locator("#doc-export").click();
   await expect(page.locator("#doc-download")).toBeEnabled({ timeout: 2e4 });

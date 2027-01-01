@@ -47,6 +47,7 @@ function mountEditor(textarea, { language = "", extensions = [], readOnly = fals
     lang.of(extension(language)),
     extensions,
     marks,
+    ...(document.documentElement.lang === "zh-CN" ? [EditorState.phrases.of({ Find: "查找", Replace: "替换", next: "下一个", previous: "上一个", all: "全选", "match case": "区分大小写", regexp: "正则", "by word": "全词", replace: "替换", "replace all": "全部替换", close: "关闭" })] : []),
     keymap.of([...defaultKeymap, ...historyKeymap, ...foldKeymap, ...searchKeymap, indentWithTab]),
     EditorView.lineWrapping,
     EditorState.readOnly.of(readOnly),

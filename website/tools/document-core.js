@@ -121,10 +121,10 @@ async function exportPages(bytes, pages, mode = "single", groupsText = "") {
   }
   return { bytes: outputCheck(zipSync(files, { level: 0 })), name: "pdf-split.zip", type: "application/zip", count: groups.length };
 }
-async function imagesToPdf(images, { paper = "a4", orientation = "portrait", margin = 24 } = {}) {
+async function imagesToPdf(images, { paper = "a4", orientation = "auto", margin = 24 } = {}) {
   if (!images.length || images.length > LIMITS.files) throw Error("Select 1–50 images / 请选择 1–50 张图片");
   checkFiles(images.map((image) => ({ size: image.bytes.byteLength })));
-  if (!["a4", "letter", "fit"].includes(paper) || !["portrait", "landscape"].includes(orientation) || ![0, 12, 24, 36].includes(Number(margin))) throw Error("Invalid page settings / 页面设置无效");
+  if (!["a4", "letter", "fit"].includes(paper) || !["auto", "portrait", "landscape"].includes(orientation) || ![0, 12, 24, 36].includes(Number(margin))) throw Error("Invalid page settings / 页面设置无效");
   const out = await PDFDocument.create();
   for (const item of images) {
     const image = item.type === "image/jpeg" ? await out.embedJpg(item.bytes) : await out.embedPng(item.bytes);
@@ -132,7 +132,8 @@ async function imagesToPdf(images, { paper = "a4", orientation = "portrait", mar
     if (![0, 90, 180, 270].includes(rotation)) throw Error("Invalid image rotation");
     const rotated = rotation === 90 || rotation === 270, iw = rotated ? image.height : image.width, ih = rotated ? image.width : image.height;
     const pageSize = paper === "fit" ? [iw * 0.75 + margin * 2, ih * 0.75 + margin * 2] : paper === "a4" ? [595.28, 841.89] : [612, 792];
-    if (paper !== "fit" && orientation === "landscape") pageSize.reverse();
+    const useLandscape = orientation === "landscape" || (orientation === "auto" && iw > ih);
+    if (paper !== "fit" && useLandscape) pageSize.reverse();
     const page = out.addPage(pageSize), scale = Math.min((pageSize[0] - margin * 2) / iw, (pageSize[1] - margin * 2) / ih), width = image.width * scale, height = image.height * scale;
     const x = (pageSize[0] - iw * scale) / 2, y = (pageSize[1] - ih * scale) / 2;
     page.drawImage(image, { x: x + (rotation === 90 ? height : rotation === 180 ? width : 0), y: y + (rotation === 180 ? height : rotation === 270 ? width : 0), width, height, rotate: degrees(rotation) });

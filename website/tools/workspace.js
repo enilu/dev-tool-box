@@ -26,12 +26,12 @@ async function setupWorkspace(ctx) {
   inputBar.append(inputPanel.querySelector(".panel-label"), $("sample"), $("clear"));
   outputBar.append(outputPanel.querySelector(".panel-label"), $("copy"), $("download"));
   for (const b of [inputBar, outputBar]) for (const n of b.querySelectorAll("button")) n.className = "panel-action";
+  $("clear")?.classList.add("panel-action-danger");
   if ($("now")) {
-    inputBar.append($("now"));
     $("now").className = "panel-action";
   }
   if ($("file") && $("file-trigger")) {
-    inputBar.append($("file"), $("file-trigger"));
+    buttons.prepend(el("span", void 0, { class: "toolbar-sep", "aria-hidden": "true" }));
   }
   let secondPanel;
   if (tool === "diff") {
@@ -42,7 +42,7 @@ async function setupWorkspace(ctx) {
     action(secondBar, t("Clear", "清空"), () => {
       second.value = "";
       editors.get("second")?.clearMarks();
-    });
+    }).classList.add("panel-action-danger");
     secondPanel.append(secondBar, second);
     grid.insertBefore(secondPanel, outputPanel);
     grid.classList.add("diff-grid");
@@ -81,6 +81,100 @@ async function setupWorkspace(ctx) {
       }
     }
   });
+  const allMenus = [];
+  function enhanceSelectMenu(selectEl, {
+    prefix = "",
+    placeholder = "",
+    hideValues = [],
+    activeWhen = null,
+    wide = false,
+    groups = null
+  } = {}) {
+    if (!selectEl) return null;
+    const oldWrap = selectEl.closest(".tool-field");
+    let wrap = oldWrap;
+    if (oldWrap && oldWrap.tagName === "LABEL") {
+      wrap = el("div", void 0, { class: "tool-field tool-field-menu" });
+      if (oldWrap.hidden) wrap.hidden = true;
+      oldWrap.replaceWith(wrap);
+      wrap.append(selectEl);
+    } else if (oldWrap) {
+      oldWrap.querySelector(":scope > span")?.remove();
+      oldWrap.classList.add("tool-field-menu");
+    }
+    const details = el("details", void 0, { class: "tool-menu" + (wide ? " tool-menu-wide" : ""), id: selectEl.id + "-menu" });
+    const summary = el("summary", "", { class: "panel-action" });
+    const panel = el("div", void 0, { class: "tool-menu-panel", role: "menu" });
+    details.append(summary, panel);
+
+    const itemButtons = new Map();
+    const visibleOptions = [...selectEl.options].filter((o) => !o.hidden && !hideValues.includes(o.value));
+    const addBtn = (parent, opt) => {
+      const b = el("button", opt.textContent, { type: "button", class: "tool-menu-item", role: "menuitemradio", "data-value": opt.value, "aria-checked": "false" });
+      b.addEventListener("click", () => {
+        selectEl.value = opt.value;
+        details.open = false;
+        selectEl.dispatchEvent(new Event("change", { bubbles: true }));
+        sync();
+      });
+      parent.append(b);
+      itemButtons.set(opt.value, b);
+    };
+    if (groups) {
+      const byVal = new Map(visibleOptions.map((o) => [o.value, o]));
+      for (const [groupLabel, values] of groups) {
+        const sec = el("div", void 0, { class: "tool-menu-group" });
+        sec.append(el("span", groupLabel, { class: "tool-menu-group-label" }));
+        for (const val of values) {
+          const opt = byVal.get(val);
+          if (opt) addBtn(sec, opt);
+        }
+        panel.append(sec);
+      }
+    } else {
+      for (const opt of visibleOptions) addBtn(panel, opt);
+    }
+
+    const sync = () => {
+      const selected = selectEl.options[selectEl.selectedIndex];
+      const isDisabled = Boolean(selectEl.disabled);
+      details.classList.toggle("is-disabled", isDisabled);
+      summary.setAttribute("aria-disabled", String(isDisabled));
+      if (isDisabled) details.open = false;
+      const val = selectEl.value;
+      const isActive = activeWhen ? activeWhen(val) : false;
+      summary.setAttribute("aria-pressed", String(isActive));
+      const labelText = placeholder && (!val || hideValues.includes(val))
+        ? placeholder
+        : prefix
+          ? prefix + (selected?.textContent || "")
+          : (selected?.textContent || placeholder);
+      summary.textContent = labelText + " ▾";
+      for (const [v, b] of itemButtons) b.setAttribute("aria-checked", String(v === val));
+    };
+
+    summary.addEventListener("click", (event) => {
+      if (selectEl.disabled) { event.preventDefault(); return; }
+      for (const other of allMenus) if (other !== details) other.open = false;
+    });
+    details.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        details.open = false;
+        summary.focus();
+      }
+    });
+    selectEl.addEventListener("change", sync);
+    selectEl.classList.add("visually-hidden");
+    selectEl.tabIndex = -1;
+    selectEl.after(details);
+    sync();
+    allMenus.push(details);
+    return { details, summary, sync };
+  }
+  document.addEventListener("click", (event) => {
+    for (const m of allMenus) if (!m.contains(event.target)) m.open = false;
+  });
+
   let jsonAction = "format";
   if (tool === "json") {
     const select = $("action");
@@ -100,10 +194,22 @@ async function setupWorkspace(ctx) {
     wrap.append(code);
     toolbar.append(wrap);
     const quick = el("div", void 0, { class: "quick-actions" });
+    const formatMenu = enhanceSelectMenu(select, {
+      placeholder: t("Convert", "格式转换"),
+      hideValues: ["", "format"],
+      activeWhen: (v) => Boolean(v && v !== "format")
+    });
+    const codeMenu = enhanceSelectMenu(code, {
+      placeholder: t("Entity", "实体类"),
+      hideValues: [""],
+      activeWhen: (v) => Boolean(v)
+    });
     const syncJsonControls = () => {
       for (const btn of quick.querySelectorAll("button[data-action]")) {
         btn.setAttribute("aria-pressed", String(btn.dataset.action === jsonAction));
       }
+      formatMenu?.sync();
+      codeMenu?.sync();
     };
     const setAction = (value) => {
       jsonAction = value;
@@ -130,12 +236,28 @@ async function setupWorkspace(ctx) {
         execute();
       }
     });
-    buttons.prepend(quick);
     for (const [value, en, cn] of [["format", "Format", "格式化"], ["compact", "Compact", "压缩"], ["sort", "Sort keys", "键排序"], ["escape", "Escape", "转义"], ["unescape", "Unescape", "去转义"]]) action(quick, t(en, cn), () => {
       setAction(value);
       execute();
     }, { "data-action": value, "aria-pressed": String(value === "format") });
-    buttons.prepend(toolbar);
+    buttons.prepend(quick, el("span", void 0, { class: "toolbar-sep", "aria-hidden": "true" }), toolbar);
+  } else if (tool === "encoding") {
+    enhanceSelectMenu($("action"), {
+      wide: true,
+      groups: [
+        [t("Encoding", "编解码"), ["base64-encode", "base64-decode", "url-encode", "url-decode", "hex-encode", "hex-decode", "unicode-encode", "unicode-decode", "html-encode", "html-decode", "gzip-encode", "gzip-decode"]],
+        [t("Hash & cipher", "哈希与加密"), ["md5", "SHA-1", "SHA-256", "SHA-512", "crc32", "hmac", "aes-encrypt", "aes-decrypt"]]
+      ]
+    });
+  } else if (tool === "regex") {
+    enhanceSelectMenu($("flags"), { prefix: t("Flags: ", "标志：") });
+  } else if (tool === "convert") {
+    enhanceSelectMenu($("action"));
+    enhanceSelectMenu($("base"), { prefix: t("Base: ", "输入进制：") });
+  } else if (tool === "qrcode") {
+    enhanceSelectMenu($("level"), { prefix: t("Level: ", "容错：") });
+    enhanceSelectMenu($("size"), { prefix: t("Size: ", "尺寸：") });
+    enhanceSelectMenu($("margin"), { prefix: t("Margin: ", "边距：") });
   }
   const editors = /* @__PURE__ */ new Map();
   if (["json", "encoding", "regex", "diff"].includes(tool)) {
@@ -146,7 +268,7 @@ async function setupWorkspace(ctx) {
     }
     for (const [id, editor] of editors) {
       const bar = id === "output" ? outputBar : id === "second" ? secondPanel.firstChild : inputBar;
-      action(bar, t("Search", "搜索"), () => editor.search());
+      action(bar, t("Find", "查找"), () => editor.search());
       action(bar, "⛶", async () => {
         try {
           if (document.fullscreenElement) await document.exitFullscreen();
@@ -194,10 +316,13 @@ async function setupWorkspace(ctx) {
   if (tool === "uuid") {
     buttons.append($("clear"));
     $("run").textContent = t("Generate", "生成");
+    enhanceSelectMenu($("action"));
+    const styleMenu = enhanceSelectMenu($("style"), { prefix: t("Style: ", "格式：") });
     const updateOptions = () => {
       const uuid = ["v4", "v7"].includes($("action").value);
       $("length").disabled = uuid;
       $("style").disabled = !uuid;
+      styleMenu?.sync();
     };
     $("action").addEventListener("change", updateOptions);
     updateOptions();

@@ -108,9 +108,9 @@ function setupMarkdown(host) {
     setTimeout(() => URL.revokeObjectURL(url), 1e3);
     draft.save();
   }
-  action(toolbar, "md-import", t("Import file", "导入文件"), () => file.click());
-  action(toolbar, "md-download", t("Download .md", "下载 .md"), download);
-  action(toolbar, "md-copy", t("Copy source", "复制全文"), async () => {
+  action(toolbar, "md-import", t("Import", "导入"), () => file.click()).title = t("Import .md or .txt file", "导入 .md 或 .txt 文件");
+  action(toolbar, "md-download", t("Export", "导出"), download).title = t("Export as .md (Ctrl/Cmd+S)", "导出为 .md（Ctrl/Cmd+S）");
+  action(toolbar, "md-copy", t("Copy", "复制"), async () => {
     try {
       await navigator.clipboard.writeText(input.value);
       status(t("Markdown source copied", "已复制 Markdown 全文"));
@@ -123,7 +123,7 @@ function setupMarkdown(host) {
     changed();
     editor.view.focus();
   }
-  action(toolbar, "md-sample", t("Example", "填入示例"), () => {
+  action(toolbar, "md-sample", t("Example", "示例"), () => {
     if (input.value && !confirm(t("Replace the current document with the example?", "用示例替换当前内容？"))) return;
     importJob++;
     replace(sample);
@@ -142,7 +142,7 @@ function setupMarkdown(host) {
     }
   };
   const leftTools = el("div", void 0, { class: "md-panel-tools" });
-  action(leftTools, "md-search", t("Search", "搜索"), () => editor.search());
+  action(leftTools, "md-search", t("Find", "查找"), () => editor.search());
   const leftFs = action(leftTools, "md-fullscreen-source", "⛶", () => toggleFullscreen(left));
   leftFs.setAttribute("aria-label", t("Fullscreen editor", "全屏编辑器"));
   leftFs.title = t("Fullscreen editor", "全屏编辑器");

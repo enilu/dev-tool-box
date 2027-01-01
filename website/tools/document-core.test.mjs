@@ -9,6 +9,7 @@ async function fixture(widths) {
   return pdf.save();
 }
 const png = new Uint8Array(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64"));
+const widePng = new Uint8Array(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAQAAABeK7cBAAAADElEQVR42mNkYGBgAAAABAABJzQnCgAAAABJRU5ErkJggg==", "base64"));
 test("merge preserves source order and original PDF page dimensions", async () => {
   const first = await fixture([201, 202]), second = await fixture([301]);
   const info = await inspectPdf(first);
@@ -64,6 +65,9 @@ test("images produce A4, landscape, letter and image-sized PDF pages", async () 
   assert.equal(fit.getPage(0).getWidth(), 24.75);
   const letter = await PDFDocument.load((await imagesToPdf(images.slice(0, 1), { paper: "letter", margin: 0 })).bytes);
   assert.equal(letter.getPage(0).getWidth(), 612);
+  const auto = await PDFDocument.load((await imagesToPdf([{ bytes: widePng, type: "image/png", rotation: 0 }, { bytes: widePng, type: "image/png", rotation: 90 }], { paper: "a4", orientation: "auto", margin: 24 })).bytes);
+  assert.ok(Math.abs(auto.getPage(0).getWidth() - 841.89) < 0.01);
+  assert.ok(Math.abs(auto.getPage(1).getWidth() - 595.28) < 0.01);
   await assert.rejects(() => imagesToPdf([], {}));
   await assert.rejects(() => imagesToPdf(images, { margin: 500 }));
 });

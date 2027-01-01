@@ -21,6 +21,11 @@ html[data-tools-theme=dark] :is(input,textarea)::placeholder{color:#839b8b}
 html[data-tools-theme=dark] :is(.panel-action,.doc-button,.button-secondary){background:var(--raised);color:var(--ink);border-color:#43564a}
 html[data-tools-theme=dark] :is(.panel-action:hover,.doc-button:hover,.button-secondary:hover){background:#304336;border-color:var(--green)}
 html[data-tools-theme=dark] .panel-action:disabled:hover{background:var(--raised);border-color:#43564a}
+html[data-tools-theme=dark] :is(.workbench .panel-bar,.md-panel-bar) .panel-action,html[data-tools-theme=dark] .document-page-actions .doc-button{background:transparent;border-color:transparent;color:var(--muted)}
+html[data-tools-theme=dark] :is(.workbench .panel-bar,.md-panel-bar) .panel-action:hover:not(:disabled),html[data-tools-theme=dark] .document-page-actions .doc-button:hover:not(:disabled){background:var(--raised);border-color:var(--line);color:var(--green)}
+html[data-tools-theme=dark] :is(.workbench .panel-bar,.md-panel-bar) .panel-action[aria-pressed=true]{background:var(--accent);border-color:#619978;color:#edfff3}
+html[data-tools-theme=dark] :is(.workbench .panel-bar,.md-panel-bar) .panel-action:disabled,html[data-tools-theme=dark] .document-page-actions .doc-button:disabled{background:transparent;border-color:transparent}
+html[data-tools-theme=dark] :is(.workbench .panel-bar,.md-panel-bar) .panel-action-danger:hover:not(:disabled){color:#ffaaa0;border-color:#6d423e;background:#3a2423}
 html[data-tools-theme=dark] :is(.button-primary,.doc-button.primary,.tool-tabs a[aria-current]){background:var(--accent);border-color:#4d8967;color:#edfff3}
 html[data-tools-theme=dark] .diff-compare .button-primary:hover{background:#347055;border-color:#619978}
 html[data-tools-theme=dark] :is(.panel-action[aria-pressed=true],.workspace-tabs [aria-selected=true]){background:var(--accent);border-color:#619978;color:#edfff3}
@@ -39,12 +44,20 @@ html[data-tools-theme=dark] :is(.panel-stats,.value-label,.document-steps,.docum
 html[data-tools-theme=dark] :is(.result-card pre,.value-row code,.result-card h3){color:var(--ink)}
 html[data-tools-theme=dark] .value-row{border-color:var(--line)}
 html[data-tools-theme=dark] .matches-table tr:hover{background:var(--raised)}
-html[data-tools-theme=dark] :is(.document-drop,.document-page,.merge-file-card){background:#222e25;border-color:#425447}
-html[data-tools-theme=dark] :is(.document-drop.drag-over,.document-file.active,.document-page.selected){background:#294333;border-color:#7ea98b}
-html[data-tools-theme=dark] .document-thumb{background:#303c32}
-html[data-tools-theme=dark] .merge-file-number{background:#344937;color:#d3e8d8}
-html[data-tools-theme=dark] .document-actions{background:var(--surface)}
-html[data-tools-theme=dark] .merge-file-heading .doc-button{color:#efaaa2}
+html[data-tools-theme=dark] :is(.document-hero,.document-settings,.document-preview){background:var(--surface);border-color:var(--line)}
+html[data-tools-theme=dark] :is(.document-drop-hero,.document-page,.merge-file-card,.doc-add-card,.document-file-banner){background:#222e25;border-color:#425447}
+html[data-tools-theme=dark] .document-hero-icon{background:#244434;color:var(--green)}
+html[data-tools-theme=dark] :is(.document-drop-hero:hover,.document-drop-hero.drag-over,.doc-add-card:hover:not(:disabled),.document-page.selected){background:#294333;border-color:#7ea98b}
+html[data-tools-theme=dark] .document-page.unselected{background:#1d2620}
+html[data-tools-theme=dark] .doc-card-badge{background:#344937;color:#d3e8d8}
+html[data-tools-theme=dark] .doc-icon-btn:hover:not(:disabled){background:#304336;color:var(--green);border-color:#4e755c}
+html[data-tools-theme=dark] .doc-icon-danger:hover:not(:disabled){color:#ffaaa0;background:#3e2423;border-color:#6d423e}
+html[data-tools-theme=dark] .doc-btn-danger:hover:not(:disabled){color:#ffaaa0;background:#3e2423;border-color:#6d423e}
+html[data-tools-theme=dark] .document-thumb{background:#2b362e}
+html[data-tools-theme=dark] .document-thumb.stacked:after{background:#3d4c41}
+html[data-tools-theme=dark] :is(.document-actions-wrap,.doc-settings-toggle,.doc-lightbox-head,.doc-lightbox-foot){background:#202b24;border-color:var(--line)}
+html[data-tools-theme=dark] .doc-lightbox-body{background:#19221d}
+html[data-tools-theme=dark] .document-field-hint.error,html[data-tools-theme=dark] .document-hero-status.error{color:#ffaaa0}
 html[data-tools-theme=dark] .document-progress{background:#203c2b;border-color:#486b51}
 html[data-tools-theme=dark] .document-progress p{color:#c2dfcc}
 html[data-tools-theme=dark] .document-progress progress::-webkit-progress-bar{background:#344c3b}
@@ -53,6 +66,16 @@ html[data-tools-theme=dark] .signature-state.valid{background:#244a35;color:#aff
 html[data-tools-theme=dark] .signature-state.invalid{background:#512d2b;color:#ffc0ba}
 html[data-tools-theme=dark] :is(#status.tool-error,#doc-status.error,#note-state.error){color:#ffaaa0}
 html[data-tools-theme=dark] .notepad-conflict{background:#483b22;color:#f4d799}
+html[data-tools-theme=dark] .notepad-tabs{background:#19221d;border-color:var(--line)}
+html[data-tools-theme=dark] .notepad-tab:hover{background:#233028}
+html[data-tools-theme=dark] .notepad-tab.active{background:var(--surface);border-color:var(--line);color:var(--ink)}
+html[data-tools-theme=dark] .notepad-tab-add:hover:not(:disabled){background:#27372d;color:var(--green)}
+html[data-tools-theme=dark] .notepad-tab-close:hover{color:#ffaaa0}
+html[data-tools-theme=dark] .note-menu-panel,html[data-tools-theme=dark] .tool-menu-panel{background:var(--surface);border-color:var(--line);box-shadow:0 12px 32px #0006}
+html[data-tools-theme=dark] .tool-menu[open]>summary{background:var(--surface);border-color:var(--line);color:var(--green)}
+html[data-tools-theme=dark] .tool-menu-item:hover,html[data-tools-theme=dark] .tool-menu-item[aria-checked=true]{background:var(--raised);color:var(--green)}
+html[data-tools-theme=dark] .notepad-editor .cm-placeholder{color:#779080}
+html[data-tools-theme=dark] .notepad-editor .cm-activeLineGutter{background:#27372b;color:#c2dbcb}
 html[data-tools-theme=dark] .regex-hit{background:#405534;border-color:#b2cc80}
 html[data-tools-theme=dark] .diff-added{background:#244631!important;color:#b4e9c1}
 html[data-tools-theme=dark] .diff-removed{background:#4b2b2b!important;color:#f5b7b0}

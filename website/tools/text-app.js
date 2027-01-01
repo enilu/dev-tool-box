@@ -156,7 +156,7 @@ function button(id, title, fn, primary = false) {
 }
 const runButton = liveTool ? null : button("run", tool === "diff" ? t("Compare", "对比") : t("Run", "执行"), () => execute(), true);
 if (runButton && tool !== "diff") runButton.classList.add("heading-primary");
-button("sample", t("Example", "填入示例"), () => {
+button("sample", t("Example", "示例"), () => {
   input.value = samples[tool];
   if (tool === "diff" && $("second")) $("second").value = "Hello world\nVersion 2\n";
   if (tool === "convert") {
@@ -183,7 +183,7 @@ button("clear", t("Clear", "清空"), () => {
   updateOutputButtons();
   status(t("Cleared", "已清空"));
 });
-const copyButton = button("copy", t("Copy result", "复制结果"), async () => {
+const copyButton = button("copy", t("Copy", "复制"), async () => {
   if (!full) return;
   try {
     await navigator.clipboard.writeText(full);
@@ -197,12 +197,13 @@ function download(blob, name) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(u), 1e3);
 }
-const downloadButton = button("download", t("Download", "下载结果"), () => {
+const downloadButton = button("download", t("Export", "导出"), () => {
   if (canvas) canvas.toBlob((b) => {
     if (b) download(b, "dev-toolbox-qr.png");
   });
   else if (full) download(new Blob([full], { type: "text/plain;charset=utf-8" }), "dev-toolbox-" + tool + ".txt");
 });
+downloadButton.title = tool === "qrcode" ? t("Export PNG", "导出 PNG") : t("Export result", "导出结果");
 if (tool === "qrcode") copyButton.hidden = true;
 function updateOutputButtons() {
   if (tool === "qrcode") {
