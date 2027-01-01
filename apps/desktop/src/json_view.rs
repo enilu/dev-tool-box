@@ -1,6 +1,4 @@
-use crate::{
-    JsonViewMode, Toolbox, GREEN, INK, JSON_KEY, JSON_NUM, JSON_SAMPLE, LINE, MAX_TREE_LINES, MUTED,
-};
+use crate::{JsonViewMode, Toolbox, JSON_SAMPLE, MAX_TREE_LINES};
 use gpui_kit::{
     component::{button::*, checkbox::Checkbox, input::Textarea, scroll::ScrollableElement, *},
     prelude::*,
@@ -205,7 +203,7 @@ impl Toolbox {
         let btn = Button::new(id)
             .small()
             .compact()
-            .icon(Icon::new(icon).size(px(14.)))
+            .icon(Icon::new(icon).size(px(13.)))
             .label(label)
             .tooltip(tip);
         if active {
@@ -218,6 +216,7 @@ impl Toolbox {
     }
 
     fn render_json_toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = self.palette();
         let any_folded = !self.json.collapsed.is_empty();
         let is_compact = self.json.mode == JsonViewMode::Compact;
         let copy_icon = if self.json.copied {
@@ -238,17 +237,16 @@ impl Toolbox {
         let fold_label = if any_folded { "展开" } else { "折叠" };
 
         let mut bar = v_flex()
-            .bg(rgb(0xf4f7f2))
+            .bg(rgb(p.panel_bar))
             .border_b_1()
-            .border_color(rgb(LINE))
+            .border_color(rgb(p.line))
             .child(
                 h_flex()
-                    .px_3()
-                    .py_2()
+                    .px_2p5()
+                    .py_1p5()
                     .gap_1()
                     .flex_wrap()
                     .items_center()
-                    // Red-box #1: Compress / Format toggle
                     .child(
                         self.json_btn(
                             "json-compact",
@@ -268,7 +266,6 @@ impl Toolbox {
                             this.sync_json(w, cx);
                         })),
                     )
-                    // Red-box #2: One-click Copy
                     .child(
                         self.json_btn(
                             "json-copy",
@@ -280,7 +277,7 @@ impl Toolbox {
                         )
                         .on_click(cx.listener(|this, _, _, cx| this.copy_json_output(cx))),
                     )
-                    .child(div().w(px(1.)).h(px(16.)).mx_0p5().bg(rgb(LINE)))
+                    .child(div().w(px(1.)).h(px(15.)).mx_0p5().bg(rgb(p.line)))
                     .child(
                         self.json_btn(
                             "json-fold",
@@ -440,12 +437,12 @@ impl Toolbox {
 
         if self.json.mode == JsonViewMode::Code {
             let mut langs = h_flex()
-                .px_3()
-                .pb_2()
+                .px_2p5()
+                .pb_1p5()
                 .gap_1()
                 .flex_wrap()
                 .items_center()
-                .child(div().text_xs().text_color(rgb(MUTED)).child("目标语言："));
+                .child(div().text_xs().text_color(rgb(p.muted)).child("目标语言："));
             for (id, lang) in [
                 ("code-java", CodeLang::Java),
                 ("code-go", CodeLang::Go),
@@ -471,6 +468,7 @@ impl Toolbox {
     }
 
     fn render_json_tree(&self, value: &JsonValue, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = self.palette();
         let (lines, truncated) = toolbox_core::json_render_lines(
             value,
             &self.json.collapsed,
@@ -495,7 +493,7 @@ impl Toolbox {
                 .min_h(px(22.))
                 .px_2()
                 .items_start()
-                .hover(|s| s.bg(rgb(0xf6faf7)));
+                .hover(move |s| s.bg(rgb(p.hover)));
             if show_nums {
                 row = row.child(
                     div()
@@ -505,9 +503,9 @@ impl Toolbox {
                         .mr_2()
                         .text_right()
                         .text_xs()
-                        .text_color(rgb(0x9aa8a0))
+                        .text_color(rgb(p.muted))
                         .border_r_1()
-                        .border_color(rgb(0xf0f4f0))
+                        .border_color(rgb(p.line_subtle))
                         .child(line.line_no.to_string()),
                 );
             }
@@ -536,8 +534,8 @@ impl Toolbox {
                         .items_center()
                         .justify_center()
                         .cursor_pointer()
-                        .text_color(rgb(if line.collapsed { GREEN } else { MUTED }))
-                        .hover(|s| s.text_color(rgb(GREEN)))
+                        .text_color(rgb(if line.collapsed { p.green } else { p.muted }))
+                        .hover(move |s| s.text_color(rgb(p.green)))
                         .on_click(cx.listener(move |this, _, _, cx| {
                             if !this.json.collapsed.remove(&path) {
                                 this.json.collapsed.insert(path.clone());
@@ -554,24 +552,25 @@ impl Toolbox {
                 content = content
                     .child(
                         div()
-                            .text_color(rgb(JSON_KEY))
+                            .text_color(rgb(p.json_key))
                             .font_weight(FontWeight::MEDIUM)
                             .child(serde_json_quote(&key)),
                     )
-                    .child(div().text_color(rgb(INK)).child(":"));
+                    .child(div().text_color(rgb(p.ink)).child(":"));
             }
 
             let comma = if line.trailing_comma { "," } else { "" };
             match line.token {
                 JsonToken::OpenBrace => {
-                    content = content.child(div().text_color(rgb(INK)).child("{"));
+                    content = content.child(div().text_color(rgb(p.ink)).child("{"));
                 }
                 JsonToken::CloseBrace => {
-                    content = content.child(div().text_color(rgb(INK)).child(format!("}}{comma}")));
+                    content =
+                        content.child(div().text_color(rgb(p.ink)).child(format!("}}{comma}")));
                 }
                 JsonToken::EmptyObject => {
                     content =
-                        content.child(div().text_color(rgb(INK)).child(format!("{{}}{comma}")));
+                        content.child(div().text_color(rgb(p.ink)).child(format!("{{}}{comma}")));
                 }
                 JsonToken::CollapsedObject(n) => {
                     let path = line.path.clone();
@@ -581,9 +580,9 @@ impl Toolbox {
                                 .id(("json-expand-pill", idx))
                                 .px_1p5()
                                 .rounded_sm()
-                                .bg(rgb(0xe8f2eb))
+                                .bg(rgb(p.green_soft))
                                 .text_xs()
-                                .text_color(rgb(GREEN))
+                                .text_color(rgb(p.green))
                                 .cursor_pointer()
                                 .on_click(cx.listener(move |this, _, _, cx| {
                                     this.json.collapsed.remove(&path);
@@ -591,16 +590,18 @@ impl Toolbox {
                                 }))
                                 .child(format!("{{…}}  {n} keys")),
                         )
-                        .child(div().text_color(rgb(INK)).child(comma));
+                        .child(div().text_color(rgb(p.ink)).child(comma));
                 }
                 JsonToken::OpenBracket => {
-                    content = content.child(div().text_color(rgb(INK)).child("["));
+                    content = content.child(div().text_color(rgb(p.ink)).child("["));
                 }
                 JsonToken::CloseBracket => {
-                    content = content.child(div().text_color(rgb(INK)).child(format!("]{comma}")));
+                    content =
+                        content.child(div().text_color(rgb(p.ink)).child(format!("]{comma}")));
                 }
                 JsonToken::EmptyArray => {
-                    content = content.child(div().text_color(rgb(INK)).child(format!("[]{comma}")));
+                    content =
+                        content.child(div().text_color(rgb(p.ink)).child(format!("[]{comma}")));
                 }
                 JsonToken::CollapsedArray(n) => {
                     let path = line.path.clone();
@@ -610,9 +611,9 @@ impl Toolbox {
                                 .id(("json-expand-pill", idx))
                                 .px_1p5()
                                 .rounded_sm()
-                                .bg(rgb(0xe8f2eb))
+                                .bg(rgb(p.green_soft))
                                 .text_xs()
-                                .text_color(rgb(GREEN))
+                                .text_color(rgb(p.green))
                                 .cursor_pointer()
                                 .on_click(cx.listener(move |this, _, _, cx| {
                                     this.json.collapsed.remove(&path);
@@ -620,32 +621,32 @@ impl Toolbox {
                                 }))
                                 .child(format!("[…]  {n} items")),
                         )
-                        .child(div().text_color(rgb(INK)).child(comma));
+                        .child(div().text_color(rgb(p.ink)).child(comma));
                 }
                 JsonToken::String(s) => {
                     content = content
-                        .child(div().text_color(rgb(GREEN)).child(s))
-                        .child(div().text_color(rgb(INK)).child(comma));
+                        .child(div().text_color(rgb(p.green)).child(s))
+                        .child(div().text_color(rgb(p.ink)).child(comma));
                 }
                 JsonToken::Number(n) => {
                     content = content
-                        .child(div().text_color(rgb(JSON_NUM)).child(n))
-                        .child(div().text_color(rgb(INK)).child(comma));
+                        .child(div().text_color(rgb(p.json_num)).child(n))
+                        .child(div().text_color(rgb(p.ink)).child(comma));
                 }
                 JsonToken::Bool(b) => {
                     content = content
                         .child(
                             div()
-                                .text_color(rgb(JSON_NUM))
+                                .text_color(rgb(p.json_num))
                                 .font_weight(FontWeight::MEDIUM)
                                 .child(if b { "true" } else { "false" }),
                         )
-                        .child(div().text_color(rgb(INK)).child(comma));
+                        .child(div().text_color(rgb(p.ink)).child(comma));
                 }
                 JsonToken::Null => {
                     content = content
-                        .child(div().text_color(rgb(MUTED)).child("null"))
-                        .child(div().text_color(rgb(INK)).child(comma));
+                        .child(div().text_color(rgb(p.muted)).child("null"))
+                        .child(div().text_color(rgb(p.ink)).child(comma));
                 }
             }
 
@@ -661,7 +662,7 @@ impl Toolbox {
                     .px_4()
                     .py_2()
                     .text_xs()
-                    .text_color(rgb(MUTED))
+                    .text_color(rgb(p.muted))
                     .child(note),
             );
         }
@@ -670,6 +671,7 @@ impl Toolbox {
     }
 
     pub(crate) fn render_json_page(&self, cx: &mut Context<Self>) -> AnyElement {
+        let p = self.palette();
         let mode_label = match self.json.mode {
             JsonViewMode::Tree => "彩色折叠树",
             JsonViewMode::Compact => "压缩 JSON",
@@ -683,31 +685,31 @@ impl Toolbox {
         let right_body: AnyElement = if let Some(err) = &self.json.parse_error {
             v_flex()
                 .flex_1()
-                .p_5()
-                .gap_3()
+                .p_4()
+                .gap_2()
                 .child(
                     v_flex()
-                        .p_4()
+                        .p_3()
                         .gap_2()
                         .rounded_lg()
-                        .bg(rgb(0xfdf2f0))
+                        .bg(rgb(p.danger_bg))
                         .border_1()
-                        .border_color(rgb(0xf1c7c1))
+                        .border_color(rgb(p.danger_border))
                         .child(
                             div()
                                 .text_sm()
                                 .font_weight(FontWeight::BOLD)
-                                .text_color(rgb(0xb74e42))
+                                .text_color(rgb(p.danger))
                                 .child("JSON 语法有误"),
                         )
                         .child(
                             div()
                                 .font_family("Consolas")
                                 .text_xs()
-                                .text_color(rgb(0x8d372e))
+                                .text_color(rgb(p.danger_text))
                                 .child(err.clone()),
                         )
-                        .child(div().text_xs().text_color(rgb(MUTED)).child(
+                        .child(div().text_xs().text_color(rgb(p.muted)).child(
                             "提示：若内容含转义引号 \\\"，可取消勾选「保留转义」；若是 YAML/TOML，可点下方「YAML→JSON / TOML→JSON」。",
                         )),
                 )
@@ -715,28 +717,28 @@ impl Toolbox {
         } else if let Some(err) = &self.json.convert_error {
             v_flex()
                 .flex_1()
-                .p_5()
-                .gap_3()
+                .p_4()
+                .gap_2()
                 .child(
                     v_flex()
-                        .p_4()
+                        .p_3()
                         .gap_2()
                         .rounded_lg()
-                        .bg(rgb(0xfdf7e7))
+                        .bg(rgb(p.warn_bg))
                         .border_1()
-                        .border_color(rgb(0xead7a7))
+                        .border_color(rgb(p.warn_border))
                         .child(
                             div()
                                 .text_sm()
                                 .font_weight(FontWeight::BOLD)
-                                .text_color(rgb(0x9c6b17))
+                                .text_color(rgb(p.warn))
                                 .child(format!("无法转换为 {mode_label}")),
                         )
                         .child(
                             div()
                                 .font_family("Consolas")
                                 .text_xs()
-                                .text_color(rgb(0x7c5512))
+                                .text_color(rgb(p.warn_text))
                                 .child(err.clone()),
                         ),
                 )
@@ -745,7 +747,7 @@ impl Toolbox {
             div()
                 .flex_1()
                 .min_h_0()
-                .child(Textarea::new(&self.json_out).h_full())
+                .child(Textarea::new(&self.json_out).h_full().bordered(false))
                 .into_any_element()
         } else if let Some(value) = &self.json.parsed {
             self.render_json_tree(value, cx).into_any_element()
@@ -754,7 +756,7 @@ impl Toolbox {
                 .flex_1()
                 .p_5()
                 .text_sm()
-                .text_color(rgb(MUTED))
+                .text_color(rgb(p.muted))
                 .child("在左侧输入或粘贴 JSON，右侧将实时解析并彩色高亮展示")
                 .into_any_element()
         };
@@ -763,12 +765,18 @@ impl Toolbox {
             .flex_1()
             .min_w_0()
             .h_full()
-            .gap_2()
+            .gap_1p5()
             .child(
                 h_flex()
                     .justify_between()
-                    .child(div().text_sm().text_color(rgb(INK)).child("解析与视图"))
-                    .child(div().text_xs().text_color(rgb(MUTED)).child(mode_label)),
+                    .child(
+                        div()
+                            .text_xs()
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(rgb(p.ink))
+                            .child("解析与视图"),
+                    )
+                    .child(div().text_xs().text_color(rgb(p.muted)).child(mode_label)),
             )
             .child(
                 v_flex()
@@ -776,8 +784,8 @@ impl Toolbox {
                     .min_h_0()
                     .rounded_xl()
                     .border_1()
-                    .border_color(rgb(LINE))
-                    .bg(rgb(0xffffff))
+                    .border_color(rgb(p.line))
+                    .bg(rgb(p.surface))
                     .overflow_hidden()
                     .child(self.render_json_toolbar(cx))
                     .child(right_body),
@@ -786,13 +794,13 @@ impl Toolbox {
         v_flex()
             .flex_1()
             .min_h_0()
-            .gap_4()
+            .gap_3()
             .child(
                 h_flex()
                     .flex_1()
                     .min_h_0()
-                    .gap_4()
-                    .child(self.editor("输入内容（JSON / YAML / TOML）", &self.json_in))
+                    .gap_3()
+                    .child(self.editor("输入内容（JSON / YAML / TOML）", &self.json_in, cx))
                     .child(right_pane),
             )
             .child(
@@ -801,23 +809,29 @@ impl Toolbox {
                     .gap_2()
                     .child(
                         h_flex()
-                            .gap_2()
-                            .child(Button::new("clear").label("清空").on_click(cx.listener(
-                                |this, _, w, cx| {
-                                    this.json_in.update(cx, |s, cx| s.set_value("", w, cx));
-                                    this.json_out.update(cx, |s, cx| s.set_value("", w, cx));
-                                    this.json.collapsed.clear();
-                                    this.json.parsed = None;
-                                    this.json.parse_error = None;
-                                    this.json.convert_error = None;
-                                    this.json.copied = false;
-                                    this.status = "已清空".into();
-                                    this.error = false;
-                                    cx.notify();
-                                },
-                            )))
+                            .gap_1p5()
+                            .child(
+                                Button::new("clear")
+                                    .small()
+                                    .compact()
+                                    .label("清空")
+                                    .on_click(cx.listener(|this, _, w, cx| {
+                                        this.json_in.update(cx, |s, cx| s.set_value("", w, cx));
+                                        this.json_out.update(cx, |s, cx| s.set_value("", w, cx));
+                                        this.json.collapsed.clear();
+                                        this.json.parsed = None;
+                                        this.json.parse_error = None;
+                                        this.json.convert_error = None;
+                                        this.json.copied = false;
+                                        this.status = "已清空".into();
+                                        this.error = false;
+                                        cx.notify();
+                                    })),
+                            )
                             .child(
                                 Button::new("back")
+                                    .small()
+                                    .compact()
                                     .label("结果用作输入")
                                     .on_click(cx.listener(|this, _, w, cx| {
                                         let v = this.json_out.read(cx).value();
@@ -827,6 +841,8 @@ impl Toolbox {
                             )
                             .child(
                                 Button::new("yaml-to-json")
+                                    .small()
+                                    .compact()
                                     .outline()
                                     .label("YAML→JSON")
                                     .on_click(cx.listener(|this, _, w, cx| {
@@ -835,6 +851,8 @@ impl Toolbox {
                             )
                             .child(
                                 Button::new("toml-to-json")
+                                    .small()
+                                    .compact()
                                     .outline()
                                     .label("TOML→JSON")
                                     .on_click(cx.listener(|this, _, w, cx| {
@@ -844,7 +862,10 @@ impl Toolbox {
                     )
                     .child(
                         Button::new("copy")
-                            .label("复制结果")
+                            .small()
+                            .compact()
+                            .icon(Icon::new(assets::IconName::Copy).size(px(13.)))
+                            .label("复制")
                             .primary()
                             .on_click(cx.listener(|this, _, _, cx| this.copy_json_output(cx))),
                     ),

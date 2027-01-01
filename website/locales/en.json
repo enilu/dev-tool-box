@@ -131,5 +131,9 @@
   "Online tools": "Online tools",
   "Open online tools": "Open online tools",
   "Desktop built with Rust and GPUI Kit. Web tools run locally in your browser.": "Desktop built with Rust and GPUI Kit. Web tools run locally in your browser.",
-  "Download & Checksums": "Download & Checksums"
+  "Download & Checksums": "Download & Checksums",
+  "Expand to fifteen local desktop tools by adding a native multi-tab Notepad with line numbers and text cleanup, a split-view Markdown editor with live preview, and a local To-Do list with JSON backup import/export.": "Expand to fifteen local desktop tools by adding a native multi-tab Notepad with line numbers and text cleanup, a split-view Markdown editor with live preview, and a local To-Do list with JSON backup import/export.",
+  "Add persisted light and dark theme switching, compact single-line page headers, live editor line/character/byte counts and multi-display safe initial window sizing.": "Add persisted light and dark theme switching, compact single-line page headers, live editor line/character/byte counts and multi-display safe initial window sizing.",
+  "Upgrade Encoding & Hashes with grouped live updates and conditional masked secret inputs, Text Diff with side-by-side inputs plus color-coded Unified Diff output, UUID with per-row copy list mode, and QR codes with L-level correction and 0–12 module margins.": "Upgrade Encoding & Hashes with grouped live updates and conditional masked secret inputs, Text Diff with side-by-side inputs plus color-coded Unified Diff output, UUID with per-row copy list mode, and QR codes with L-level correction and 0–12 module margins.",
+  "Persist theme preferences and writing tool drafts locally under %LOCALAPPDATA%\\DevToolbox\\ while keeping developer tool sessions in memory only.": "Persist theme preferences and writing tool drafts locally under %LOCALAPPDATA%\\DevToolbox\\ while keeping developer tool sessions in memory only."
 }

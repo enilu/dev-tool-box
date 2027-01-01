@@ -6,6 +6,7 @@ pub mod jwt;
 pub mod media;
 pub mod pipeline;
 pub mod time_cron;
+pub mod writing;
 
 use anyhow::{bail, Result};
 
@@ -24,6 +25,12 @@ pub use media::{
 };
 pub use pipeline::{run_pipeline, PipelineRun, RecipeStep, StepOutput};
 pub use time_cron::{convert_timestamps, explain_cron, now_summary, CronResult, NowSummary};
+pub use writing::{
+    app_data_dir, load_local_text, notepad_dedupe_lines, notepad_now_stamp,
+    notepad_remove_blank_lines, notepad_sort_lines, notepad_trim_lines, parse_markdown,
+    save_local_text, AppPrefs, MdBlock, MdInline, NoteTab, NotepadDoc, TodoDoc, TodoFilter,
+    TodoItem, MAX_NOTE_TABS,
+};
 
 pub fn extract(input: &str, pattern: &str) -> Result<String> {
     if pattern.is_empty() {
@@ -37,11 +44,47 @@ pub fn extract(input: &str, pattern: &str) -> Result<String> {
         .join("\n"))
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DiffLineKind {
+    Header,
+    Added,
+    Removed,
+    Context,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DiffLine {
+    pub kind: DiffLineKind,
+    pub text: String,
+}
+
 pub fn diff(left: &str, right: &str) -> String {
     similar::TextDiff::from_lines(left, right)
         .unified_diff()
         .header("原始文本", "修改后文本")
         .to_string()
+}
+
+pub fn diff_lines(left: &str, right: &str) -> Vec<DiffLine> {
+    let raw = diff(left, right);
+    raw.lines()
+        .map(|line| {
+            let kind =
+                if line.starts_with("+++") || line.starts_with("---") || line.starts_with("@@") {
+                    DiffLineKind::Header
+                } else if line.starts_with('+') {
+                    DiffLineKind::Added
+                } else if line.starts_with('-') {
+                    DiffLineKind::Removed
+                } else {
+                    DiffLineKind::Context
+                };
+            DiffLine {
+                kind,
+                text: line.to_string(),
+            }
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -216,11 +259,23 @@ mod tests {
             "https://toolbox.microapp.store/",
             &QrOptions {
                 size: 320,
-                ecc: QrErrorLevel::M,
+                ecc: QrErrorLevel::L,
+                margin: 0,
                 logo_bytes: None,
             },
         )
         .unwrap();
+        let wide_margin = generate_qr_png(
+            "https://toolbox.microapp.store/",
+            &QrOptions {
+                size: 320,
+                ecc: QrErrorLevel::M,
+                margin: 8,
+                logo_bytes: None,
+            },
+        )
+        .unwrap();
+        assert_ne!(plain, wide_margin);
         let processed = process_image(
             &plain,
             ImageProcessOptions {
@@ -237,11 +292,52 @@ mod tests {
     }
 
     #[test]
+    fn writing_tools_and_markdown_parser() {
+        assert_eq!(notepad_remove_blank_lines("a\n\n  \nb"), "a\nb");
+        assert_eq!(notepad_trim_lines("  a \n b  "), "a\nb");
+        assert_eq!(notepad_dedupe_lines("a\nb\na\nc"), "a\nb\nc");
+        assert_eq!(notepad_sort_lines("c\na\nb"), "a\nb\nc");
+
+        let mut note = NotepadDoc::default();
+        note.tabs[0].text = "hello".into();
+        note.tabs.push(NoteTab {
+            id: "n2".into(),
+            title: "SQL".into(),
+            text: "SELECT 1".into(),
+        });
+        let raw_note = note.to_json();
+        assert_eq!(NotepadDoc::from_json(&raw_note).unwrap(), note);
+        let legacy = NotepadDoc::from_json(r#"{"title":"","text":"old draft"}"#).unwrap();
+        assert_eq!(legacy.tabs[0].text, "old draft");
+
+        let mut todos = TodoDoc::default();
+        todos.add("Write tests").unwrap();
+        todos.tasks[0].done = true;
+        let raw_todos = todos.to_json();
+        let loaded = TodoDoc::from_json(&raw_todos).unwrap();
+        assert_eq!(loaded.tasks.len(), 1);
+        assert!(loaded.tasks[0].done);
+
+        let blocks = parse_markdown(
+            "# Title\n\n**Bold** and *italic* and `code` [link](https://example.com)\n\n- item 1\n- item 2\n\n> quote\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n```rust\nfn main() {}\n```\n",
+        );
+        assert!(matches!(blocks[0], MdBlock::Heading { level: 1, .. }));
+        assert!(blocks.iter().any(|b| matches!(b, MdBlock::Table { .. })));
+        assert!(blocks
+            .iter()
+            .any(|b| matches!(b, MdBlock::CodeBlock { .. })));
+        assert!(blocks.iter().any(|b| matches!(b, MdBlock::Quote(_))));
+    }
+
+    #[test]
     fn aes_regex_and_diff() {
         let params = "0123456789abcdef|fedcba9876543210";
         let encrypted = encode("你好 Rust", "AES 加密", params).unwrap();
         assert_eq!(encode(&encrypted, "AES 解密", params).unwrap(), "你好 Rust");
         assert_eq!(extract("a12 b34", r"\d+").unwrap(), "12\n34");
         assert!(diff("a\n", "b\n").contains("-a"));
+        let lines = diff_lines("a\n", "b\n");
+        assert!(lines.iter().any(|l| l.kind == DiffLineKind::Removed));
+        assert!(lines.iter().any(|l| l.kind == DiffLineKind::Added));
     }
 }

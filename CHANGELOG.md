@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 — 2027-01-02
+
+- Expand to fifteen local desktop tools by adding a native multi-tab Notepad with line numbers and text cleanup, a split-view Markdown editor with live preview, and a local To-Do list with JSON backup import/export.
+- Add persisted light and dark theme switching, compact single-line page headers, live editor line/character/byte counts and multi-display safe initial window sizing.
+- Upgrade Encoding & Hashes with grouped live updates and conditional masked secret inputs, Text Diff with side-by-side inputs plus color-coded Unified Diff output, UUID with per-row copy list mode, and QR codes with L-level correction and 0–12 module margins.
+- Persist theme preferences and writing tool drafts locally under %LOCALAPPDATA%\DevToolbox\ while keeping developer tool sessions in memory only.
+
 ## 0.3.0 — 2026-12-25
 
 - Expand to twelve local tools with timestamps, JWT inspection and HMAC verification, UUID and random key generation, Cron previews, number bases and colors, QR codes and image conversion.

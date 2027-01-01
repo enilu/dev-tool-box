@@ -4,6 +4,7 @@ use std::io::Cursor;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum QrErrorLevel {
+    L,
     M,
     Q,
     H,
@@ -13,6 +14,7 @@ pub enum QrErrorLevel {
 pub struct QrOptions<'a> {
     pub size: u32,
     pub ecc: QrErrorLevel,
+    pub margin: u32,
     pub logo_bytes: Option<&'a [u8]>,
 }
 
@@ -64,6 +66,7 @@ pub fn generate_qr_png(content: &str, opts: &QrOptions<'_>) -> Result<Vec<u8>> {
         qrcode::EcLevel::H
     } else {
         match opts.ecc {
+            QrErrorLevel::L => qrcode::EcLevel::L,
             QrErrorLevel::M => qrcode::EcLevel::M,
             QrErrorLevel::Q => qrcode::EcLevel::Q,
             QrErrorLevel::H => qrcode::EcLevel::H,
@@ -72,7 +75,7 @@ pub fn generate_qr_png(content: &str, opts: &QrOptions<'_>) -> Result<Vec<u8>> {
     let code = qrcode::QrCode::with_error_correction_level(content.as_bytes(), ecc)
         .context("二维码生成失败：内容可能超出当前容错率容量限制")?;
     let modules = code.width() as u32;
-    let quiet: u32 = 4;
+    let quiet: u32 = opts.margin.min(12);
     let total_modules = modules + quiet * 2;
     let scale = (size / total_modules).max(1);
     let qr_px = total_modules * scale;

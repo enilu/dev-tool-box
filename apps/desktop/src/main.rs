@@ -2,12 +2,15 @@
 extern crate gpui_kit as gpui;
 
 mod json_view;
+mod theme;
 mod tools_view;
+mod window_layout;
+mod writing_view;
 
 use gpui_kit::{
     component::{
         button::*,
-        input::{Input, InputEvent, InputState, Textarea, TextareaState},
+        input::{EditorState, Input, InputEvent, InputState, Textarea, TextareaState},
         scroll::ScrollableElement,
         *,
     },
@@ -15,23 +18,46 @@ use gpui_kit::{
     *,
 };
 use std::collections::HashSet;
+use std::path::PathBuf;
+use theme::{apply_gpui_theme, Palette};
 use toolbox_core::{
-    CodeLang, ColorResult, CronResult, GenKind, GenOptions, ImageOutputFormat, ImageProcessResult,
-    JsonValue, JwtInspectResult, NowSummary, PipelineRun, QrErrorLevel, QrOptions, RadixResult,
-    RecipeStep,
+    AppPrefs, CodeLang, ColorResult, CronResult, DiffLine, DiffLineKind, GenKind, GenOptions,
+    ImageOutputFormat, ImageProcessResult, JsonValue, JwtInspectResult, MdBlock, NotepadDoc,
+    NowSummary, PipelineRun, QrErrorLevel, QrOptions, RadixResult, RecipeStep, TodoDoc, TodoFilter,
 };
+use writing_view::{initial_markdown_text, initial_notepad_doc, initial_todo_doc, text_stats};
 
-pub(crate) const INK: u32 = 0x23342e;
-pub(crate) const GREEN: u32 = 0x28745a;
-pub(crate) const MUTED: u32 = 0x7b8983;
-pub(crate) const LINE: u32 = 0xe2e9e3;
-pub(crate) const JSON_KEY: u32 = 0x8c2d8f;
-pub(crate) const JSON_NUM: u32 = 0xc94a38;
 pub(crate) const MAX_TREE_LINES: usize = 1500;
 pub(crate) const MAX_MEDIA_BYTES: usize = 20 * 1024 * 1024;
-pub(crate) const JSON_SAMPLE: &str = r#"{"name":"Dev Toolbox","version":"0.3.0","native":true,"count":12,"author":null,"tools":["JSON","流水线","JWT","二维码","图片"],"meta":{"engine":"GPUI Kit","localOnly":true,"shortcuts":{"run":"Ctrl+Enter","quit":"Ctrl+Q"}}}"#;
+pub(crate) const JSON_SAMPLE: &str = r#"{"name":"Dev Toolbox","version":"0.4.0","native":true,"count":15,"author":null,"tools":["JSON","流水线","JWT","二维码","图片","记事本"],"meta":{"engine":"GPUI Kit","localOnly":true,"shortcuts":{"run":"Ctrl+Enter","quit":"Ctrl+Q"}}}"#;
 pub(crate) const QR_SAMPLE: &str = "https://toolbox.microapp.store/";
 pub(crate) const JWT_SAMPLE: &str = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkRldiBUb29sYm94IiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE5MDAwMDAwMDB9.yJ9xA-5vN-example-signature";
+
+pub(crate) const ENCODE_GROUPS: [(&str, &[&str]); 3] = [
+    (
+        "编码解码",
+        &[
+            "Base64 编码",
+            "Base64 解码",
+            "URL 编码",
+            "URL 解码",
+            "Hex 编码",
+            "Hex 解码",
+            "Unicode 编码",
+            "Unicode 解码",
+            "HTML 编码",
+            "HTML 解码",
+            "Gzip+Base64 压缩",
+            "Gzip+Base64 解压",
+        ],
+    ),
+    ("哈希摘要", &["MD5", "SHA-1", "SHA-256", "SHA-512", "CRC32"]),
+    ("加密与签名", &["HMAC-SHA256", "AES 加密", "AES 解密"]),
+];
+
+fn encode_needs_secret(op: &str) -> bool {
+    matches!(op, "HMAC-SHA256" | "AES 加密" | "AES 解密")
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Page {
@@ -47,11 +73,14 @@ pub(crate) enum Page {
     Convert,
     QrCode,
     ImageTool,
+    Notepad,
+    Markdown,
+    Todo,
 }
 
 impl Page {
     #[cfg(all(test, feature = "headless-tests"))]
-    pub(crate) const ALL: [Page; 12] = [
+    pub(crate) const ALL: [Page; 15] = [
         Page::Json,
         Page::Pipeline,
         Page::Diff,
@@ -64,6 +93,9 @@ impl Page {
         Page::Convert,
         Page::QrCode,
         Page::ImageTool,
+        Page::Notepad,
+        Page::Markdown,
+        Page::Todo,
     ];
 
     pub(crate) fn meta(self) -> (assets::IconName, &'static str, &'static str) {
@@ -76,17 +108,17 @@ impl Page {
             Page::Pipeline => (
                 assets::IconName::Workflow,
                 "链式流水线",
-                "迷你 CyberChef：将多步编解码、解压与格式化串成菜谱，逐步预览中间结果",
+                "多步编解码、解压与格式化串成菜谱，逐步预览中间结果",
             ),
             Page::Diff => (
                 assets::IconName::GitCompare,
                 "文本对比",
-                "逐行查看两个版本的变化（Unified diff）",
+                "并排编辑两个版本，下方彩色展示逐行 Unified diff",
             ),
             Page::Encode => (
                 assets::IconName::ArrowLeftRight,
                 "编码与哈希",
-                "Base64 / URL / Hex / Unicode / HTML / Gzip / 哈希摘要 / AES 与本地文件校验",
+                "Base64 / URL / Hex / Unicode / HTML / Gzip / 哈希 / AES 与文件校验",
             ),
             Page::Jwt => (
                 assets::IconName::ShieldCheck,
@@ -96,12 +128,12 @@ impl Page {
             Page::Generator => (
                 assets::IconName::KeyRound,
                 "UUID 与密钥",
-                "批量生成 UUID v4/v7、NanoID、高熵随机 Hex/Base64 密钥与密码",
+                "批量生成 UUID v4/v7、NanoID、随机 Hex/Base64 密钥与密码",
             ),
             Page::Timestamp => (
                 assets::IconName::Clock,
                 "时间戳",
-                "Unix 秒/毫秒时间戳与本地/UTC/ISO 日期双向批量互转",
+                "Unix 秒/毫秒/微秒时间戳与本地/UTC/ISO 日期双向批量互转",
             ),
             Page::Regex => (
                 assets::IconName::Regex,
@@ -121,18 +153,33 @@ impl Page {
             Page::QrCode => (
                 assets::IconName::QrCode,
                 "二维码",
-                "实时生成二维码、嵌入中心图片并保存 PNG 到本机",
+                "实时生成二维码、调节容错与留白边距、嵌入中心图并导出 PNG",
             ),
             Page::ImageTool => (
                 assets::IconName::Image,
                 "图片工具",
                 "本地 PNG/JPG/WebP 格式转换、缩放压缩与 Base64 Data URL 互转",
             ),
+            Page::Notepad => (
+                assets::IconName::NotebookPen,
+                "记事本",
+                "多标签便签、行号与等宽切换、文本整理与本地自动保存",
+            ),
+            Page::Markdown => (
+                assets::IconName::FileText,
+                "Markdown 编辑器",
+                "左右分栏实时原生预览、仅预览模式与 .md 导入导出",
+            ),
+            Page::Todo => (
+                assets::IconName::ListChecks,
+                "待办事项",
+                "回车快速新增、状态筛选、创建时间记录与 JSON 备份导入导出",
+            ),
         }
     }
 }
 
-pub(crate) const NAV_GROUPS: [(&str, &[Page]); 4] = [
+pub(crate) const NAV_GROUPS: [(&str, &[Page]); 5] = [
     ("数据格式", &[Page::Json, Page::Pipeline, Page::Diff]),
     ("编解码与安全", &[Page::Encode, Page::Jwt, Page::Generator]),
     (
@@ -140,6 +187,7 @@ pub(crate) const NAV_GROUPS: [(&str, &[Page]); 4] = [
         &[Page::Timestamp, Page::Regex, Page::Cron, Page::Convert],
     ),
     ("图像工具", &[Page::QrCode, Page::ImageTool]),
+    ("文档与写作", &[Page::Notepad, Page::Markdown, Page::Todo]),
 ];
 
 assets::icon_assets!(
@@ -157,6 +205,17 @@ assets::icon_assets!(
         Palette,
         QrCode,
         Image,
+        NotebookPen,
+        FileText,
+        ListChecks,
+        Sun,
+        Moon,
+        Eye,
+        EyeOff,
+        Upload,
+        Pencil,
+        Check,
+        RefreshCw,
         ArrowDownToLine,
         Copy,
         CopyCheck,
@@ -262,7 +321,9 @@ pub(crate) struct GeneratorState {
     pub(crate) length: usize,
     pub(crate) uppercase: bool,
     pub(crate) no_hyphens: bool,
+    pub(crate) list_mode: bool,
     pub(crate) output: Entity<TextareaState>,
+    pub(crate) scroll: ScrollHandle,
 }
 
 pub(crate) struct TimestampState {
@@ -289,6 +350,7 @@ pub(crate) struct QrState {
     pub(crate) input: Entity<TextareaState>,
     pub(crate) size: u32,
     pub(crate) ecc: QrErrorLevel,
+    pub(crate) margin: u32,
     pub(crate) logo_name: Option<String>,
     pub(crate) logo_bytes: Option<Vec<u8>>,
     pub(crate) png_bytes: Option<Vec<u8>>,
@@ -309,8 +371,34 @@ pub(crate) struct ImageToolState {
     pub(crate) job_id: u64,
 }
 
+pub(crate) struct NotepadState {
+    pub(crate) doc: NotepadDoc,
+    pub(crate) editor: Entity<EditorState>,
+    pub(crate) rename_input: Entity<InputState>,
+    pub(crate) renaming: bool,
+    pub(crate) suppress_sync: bool,
+}
+
+pub(crate) struct MarkdownState {
+    pub(crate) editor: Entity<TextareaState>,
+    pub(crate) blocks: Vec<MdBlock>,
+    pub(crate) preview_only: bool,
+    pub(crate) scroll: ScrollHandle,
+}
+
+pub(crate) struct TodoState {
+    pub(crate) doc: TodoDoc,
+    pub(crate) filter: TodoFilter,
+    pub(crate) composer: Entity<InputState>,
+    pub(crate) edit_input: Entity<InputState>,
+    pub(crate) editing_id: Option<String>,
+    pub(crate) scroll: ScrollHandle,
+}
+
 pub(crate) struct Toolbox {
     pub(crate) app_icon: std::sync::Arc<Image>,
+    pub(crate) storage_dir: Option<PathBuf>,
+    pub(crate) prefs: AppPrefs,
     pub(crate) page: Page,
     pub(crate) nav_scroll: ScrollHandle,
     // Classic text tools (JSON input/output, Encode, Regex, Diff)
@@ -319,12 +407,17 @@ pub(crate) struct Toolbox {
     pub(crate) encode_in: Entity<TextareaState>,
     pub(crate) encode_out: Entity<TextareaState>,
     pub(crate) encode_param: Entity<InputState>,
+    pub(crate) encode_group: usize,
+    pub(crate) encode_op: &'static str,
+    pub(crate) encode_job_id: u64,
     pub(crate) regex_in: Entity<TextareaState>,
     pub(crate) regex_out: Entity<TextareaState>,
     pub(crate) regex_pattern: Entity<InputState>,
     pub(crate) diff_left: Entity<TextareaState>,
     pub(crate) diff_right: Entity<TextareaState>,
     pub(crate) diff_out: Entity<TextareaState>,
+    pub(crate) diff_lines: Vec<DiffLine>,
+    pub(crate) diff_scroll: ScrollHandle,
     // Dedicated rich tool states
     pub(crate) json: JsonState,
     pub(crate) pipeline: PipelineState,
@@ -335,6 +428,10 @@ pub(crate) struct Toolbox {
     pub(crate) convert: ConvertState,
     pub(crate) qr: QrState,
     pub(crate) image_tool: ImageToolState,
+    // Writing tools (locally persisted when storage_dir is Some)
+    pub(crate) notepad: NotepadState,
+    pub(crate) markdown: MarkdownState,
+    pub(crate) todo: TodoState,
     pub(crate) file_picker: Option<Task<()>>,
     pub(crate) _subs: Vec<Subscription>,
     pub(crate) status: String,
@@ -343,7 +440,20 @@ pub(crate) struct Toolbox {
 }
 
 impl Toolbox {
+    #[cfg(all(test, feature = "headless-tests"))]
     pub(crate) fn new(w: &mut Window, cx: &mut Context<Self>) -> Self {
+        Self::new_with_storage(w, cx, None)
+    }
+
+    pub(crate) fn new_with_storage(
+        w: &mut Window,
+        cx: &mut Context<Self>,
+        storage_dir: Option<PathBuf>,
+    ) -> Self {
+        let prefs = Self::load_file(storage_dir.as_deref(), "prefs.json")
+            .map(|s| AppPrefs::from_json(&s))
+            .unwrap_or_else(AppPrefs::default_prefs);
+
         let json_in = cx.new(|cx| TextareaState::new(w, cx).default_value(JSON_SAMPLE));
         let initial_parsed = toolbox_core::parse_json(JSON_SAMPLE, true).ok();
         let initial_json_out = initial_parsed
@@ -352,12 +462,19 @@ impl Toolbox {
             .unwrap_or_default();
         let json_out = cx.new(|cx| TextareaState::new(w, cx).default_value(initial_json_out));
 
-        let encode_in = cx.new(|cx| TextareaState::new(w, cx).default_value("Hello, 开发者！"));
-        let encode_out =
-            cx.new(|cx| TextareaState::new(w, cx).placeholder("点击上方操作按钮查看结果"));
+        let encode_sample = "Hello, 开发者！";
+        let initial_encode_out =
+            toolbox_core::encode(encode_sample, "Base64 编码", "").unwrap_or_default();
+        let encode_in = cx.new(|cx| TextareaState::new(w, cx).default_value(encode_sample));
+        let encode_out = cx.new(|cx| {
+            TextareaState::new(w, cx)
+                .default_value(initial_encode_out)
+                .placeholder("输入变化后实时输出结果")
+        });
         let encode_param = cx.new(|cx| {
             InputState::new(w, cx)
-                .placeholder("参数：HMAC 密钥 或 AES-128 Key|IV（各 16 字节，仅对应操作需要）")
+                .masked(true)
+                .placeholder("HMAC 密钥 或 AES-128 Key|IV（各 16 字节）")
         });
 
         let regex_in = cx.new(|cx| {
@@ -371,14 +488,13 @@ impl Toolbox {
                 .default_value(r"[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}")
         });
 
-        let diff_left =
-            cx.new(|cx| TextareaState::new(w, cx).default_value("Hello, world!\nRust + GPUI\n"));
-        let diff_right = cx.new(|cx| {
-            TextareaState::new(w, cx)
-                .default_value("Hello, developer!\nRust + GPUI\nEnjoy building.\n")
-        });
-        let diff_out =
-            cx.new(|cx| TextareaState::new(w, cx).placeholder("点击「比较文本」查看差异"));
+        let diff_left_sample = "Hello, world!\nRust + GPUI\n";
+        let diff_right_sample = "Hello, developer!\nRust + GPUI\nEnjoy building.\n";
+        let diff_left = cx.new(|cx| TextareaState::new(w, cx).default_value(diff_left_sample));
+        let diff_right = cx.new(|cx| TextareaState::new(w, cx).default_value(diff_right_sample));
+        let initial_diff = toolbox_core::diff(diff_left_sample, diff_right_sample);
+        let initial_diff_lines = toolbox_core::diff_lines(diff_left_sample, diff_right_sample);
+        let diff_out = cx.new(|cx| TextareaState::new(w, cx).default_value(initial_diff));
 
         // Pipeline (Mini CyberChef)
         let sample_pipe_in = toolbox_core::encode(
@@ -399,7 +515,9 @@ impl Toolbox {
         // JWT
         let jwt_token = cx.new(|cx| TextareaState::new(w, cx).default_value(JWT_SAMPLE));
         let jwt_secret = cx.new(|cx| {
-            InputState::new(w, cx).placeholder("可选：输入 Secret 验证 HS256 / HS384 / HS512 签名")
+            InputState::new(w, cx)
+                .masked(true)
+                .placeholder("可选：输入 Secret 验证 HS256 / HS384 / HS512 签名")
         });
         let jwt_res = toolbox_core::inspect_jwt(JWT_SAMPLE, "").map_err(|e| e.to_string());
 
@@ -452,6 +570,7 @@ impl Toolbox {
             &QrOptions {
                 size: 512,
                 ecc: QrErrorLevel::H,
+                margin: 4,
                 logo_bytes: None,
             },
         )
@@ -467,10 +586,50 @@ impl Toolbox {
             )
         });
 
+        // Writing tools
+        let notepad_doc = initial_notepad_doc(storage_dir.as_deref());
+        let notepad_initial = notepad_doc
+            .active_tab()
+            .map(|t| t.text.clone())
+            .unwrap_or_default();
+        let notepad_lines = prefs.notepad_line_numbers;
+        let notepad_editor = cx.new(|cx| {
+            EditorState::new(w, cx)
+                .line_number(notepad_lines)
+                .soft_wrap(true)
+                .placeholder("随时记录想法、代码片段或临时草稿，内容自动保存在本机…")
+                .default_value(notepad_initial)
+        });
+        let notepad_rename =
+            cx.new(|cx| InputState::new(w, cx).placeholder("输入新标签名，按回车确认"));
+
+        let md_initial = initial_markdown_text(storage_dir.as_deref());
+        let md_blocks = toolbox_core::parse_markdown(&md_initial);
+        let md_editor = cx.new(|cx| {
+            TextareaState::new(w, cx)
+                .placeholder("输入 Markdown 内容…")
+                .default_value(md_initial)
+        });
+
+        let todo_doc = initial_todo_doc(storage_dir.as_deref());
+        let todo_composer =
+            cx.new(|cx| InputState::new(w, cx).placeholder("输入待办事项，按回车快速添加…"));
+        let todo_edit = cx.new(|cx| InputState::new(w, cx).placeholder("修改待办内容…"));
+
         let subs = vec![
             cx.subscribe_in(&json_in, w, |this, _, event: &InputEvent, w, cx| {
                 if matches!(event, InputEvent::Change) {
                     this.sync_json(w, cx);
+                }
+            }),
+            cx.subscribe_in(&encode_in, w, |this, _, event: &InputEvent, _, cx| {
+                if matches!(event, InputEvent::Change) {
+                    this.sync_encode(cx);
+                }
+            }),
+            cx.subscribe_in(&encode_param, w, |this, _, event: &InputEvent, _, cx| {
+                if matches!(event, InputEvent::Change) {
+                    this.sync_encode(cx);
                 }
             }),
             cx.subscribe_in(&pipe_in, w, |this, _, event: &InputEvent, _, cx| {
@@ -513,6 +672,31 @@ impl Toolbox {
                     this.sync_qr(cx);
                 }
             }),
+            cx.subscribe_in(&notepad_editor, w, |this, _, event: &InputEvent, _, cx| {
+                if matches!(event, InputEvent::Change) {
+                    this.sync_notepad_from_editor(cx);
+                }
+            }),
+            cx.subscribe_in(&notepad_rename, w, |this, _, event: &InputEvent, _, cx| {
+                if matches!(event, InputEvent::PressEnter { .. }) {
+                    this.notepad_commit_rename(cx);
+                }
+            }),
+            cx.subscribe_in(&md_editor, w, |this, _, event: &InputEvent, _, cx| {
+                if matches!(event, InputEvent::Change) {
+                    this.sync_markdown(cx);
+                }
+            }),
+            cx.subscribe_in(&todo_composer, w, |this, _, event: &InputEvent, w, cx| {
+                if matches!(event, InputEvent::PressEnter { .. }) {
+                    this.todo_add_from_input(w, cx);
+                }
+            }),
+            cx.subscribe_in(&todo_edit, w, |this, _, event: &InputEvent, _, cx| {
+                if matches!(event, InputEvent::PressEnter { .. }) {
+                    this.todo_commit_edit(cx);
+                }
+            }),
         ];
 
         let json = JsonState {
@@ -525,6 +709,8 @@ impl Toolbox {
                 ImageFormat::Png,
                 include_bytes!("../resources/dev-toolbox-icon.png").to_vec(),
             )),
+            storage_dir,
+            prefs,
             page: Page::Json,
             nav_scroll: ScrollHandle::new(),
             json_in,
@@ -532,12 +718,17 @@ impl Toolbox {
             encode_in,
             encode_out,
             encode_param,
+            encode_group: 0,
+            encode_op: "Base64 编码",
+            encode_job_id: 0,
             regex_in,
             regex_out,
             regex_pattern,
             diff_left,
             diff_right,
             diff_out,
+            diff_lines: initial_diff_lines,
+            diff_scroll: ScrollHandle::new(),
             json,
             pipeline: PipelineState {
                 input: pipe_in,
@@ -557,7 +748,9 @@ impl Toolbox {
                 length: gen_opts.length,
                 uppercase: gen_opts.uppercase,
                 no_hyphens: gen_opts.no_hyphens,
+                list_mode: true,
                 output: gen_out,
+                scroll: ScrollHandle::new(),
             },
             timestamp: TimestampState {
                 now,
@@ -580,6 +773,7 @@ impl Toolbox {
                 input: qr_in,
                 size: 512,
                 ecc: QrErrorLevel::H,
+                margin: 4,
                 logo_name: None,
                 logo_bytes: None,
                 png_bytes: initial_qr_png,
@@ -598,12 +792,58 @@ impl Toolbox {
                 error: None,
                 job_id: 0,
             },
+            notepad: NotepadState {
+                doc: notepad_doc,
+                editor: notepad_editor,
+                rename_input: notepad_rename,
+                renaming: false,
+                suppress_sync: false,
+            },
+            markdown: MarkdownState {
+                editor: md_editor,
+                blocks: md_blocks,
+                preview_only: false,
+                scroll: ScrollHandle::new(),
+            },
+            todo: TodoState {
+                doc: todo_doc,
+                filter: TodoFilter::All,
+                composer: todo_composer,
+                edit_input: todo_edit,
+                editing_id: None,
+                scroll: ScrollHandle::new(),
+            },
             file_picker: None,
             _subs: subs,
-            status: "就绪 · 12 项本地开发工具，所有处理均在本机完成".into(),
+            status: "就绪 · 15 项本地工具，所有处理均在本机完成".into(),
             error: false,
             busy: false,
         }
+    }
+
+    pub(crate) fn palette(&self) -> Palette {
+        if self.prefs.dark_mode {
+            Palette::dark()
+        } else {
+            Palette::light()
+        }
+    }
+
+    pub(crate) fn save_prefs(&self) {
+        self.persist_file("prefs.json", &self.prefs.to_json());
+    }
+
+    pub(crate) fn toggle_theme(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        self.prefs.dark_mode = !self.prefs.dark_mode;
+        apply_gpui_theme(self.prefs.dark_mode, Some(w), cx);
+        self.save_prefs();
+        self.error = false;
+        self.status = if self.prefs.dark_mode {
+            "已切换为暗黑模式".into()
+        } else {
+            "已切换为浅色模式".into()
+        };
+        cx.notify();
     }
 
     pub(crate) fn copy_text(&mut self, text: &str, label: &str, cx: &mut Context<Self>) {
@@ -617,10 +857,7 @@ impl Toolbox {
         cx.notify();
     }
 
-    pub(crate) fn run_encode_action(&mut self, action: &'static str, cx: &mut Context<Self>) {
-        if self.busy {
-            return;
-        }
+    pub(crate) fn sync_encode(&mut self, cx: &mut Context<Self>) {
         let input = self.encode_in.read(cx).value().to_string();
         if input.len() > 2_000_000 {
             self.error = true;
@@ -628,21 +865,48 @@ impl Toolbox {
             cx.notify();
             return;
         }
+        let action = self.encode_op;
         let param = self.encode_param.read(cx).value().to_string();
-        self.busy = true;
-        self.error = false;
-        self.status = "正在处理…".into();
+        self.encode_job_id = self.encode_job_id.wrapping_add(1);
+        let job_id = self.encode_job_id;
         cx.spawn(async move |this, cx| {
             let result = cx
                 .background_executor()
                 .spawn(async move { toolbox_core::encode(&input, action, &param) })
                 .await;
-            let _ = this.update_in(cx, |this, w, cx| {
-                this.busy = false;
-                this.apply_text_result(&this.encode_out.clone(), result, w, cx);
+            let _ = this.update_in(cx, move |this, w, cx| {
+                if this.encode_job_id != job_id {
+                    return;
+                }
+                match result {
+                    Ok(text) => {
+                        if this.page == Page::Encode {
+                            this.error = false;
+                            this.status = format!(
+                                "{action} · {} 字符 · {} 行",
+                                text.chars().count(),
+                                text.lines().count()
+                            );
+                        }
+                        this.encode_out.update(cx, |s, cx| s.set_value(text, w, cx));
+                    }
+                    Err(e) => {
+                        if this.page == Page::Encode {
+                            this.error = true;
+                            this.status = format!("{action} 失败：{e}");
+                        }
+                        this.encode_out.update(cx, |s, cx| s.set_value("", w, cx));
+                    }
+                }
+                cx.notify();
             });
         })
         .detach();
+    }
+
+    pub(crate) fn select_encode_op(&mut self, action: &'static str, cx: &mut Context<Self>) {
+        self.encode_op = action;
+        self.sync_encode(cx);
         cx.notify();
     }
 
@@ -728,13 +992,33 @@ impl Toolbox {
         self.error = false;
         self.status = "正在对比…".into();
         cx.spawn(async move |this, cx| {
-            let res = cx
+            let (raw, lines) = cx
                 .background_executor()
-                .spawn(async move { Ok(toolbox_core::diff(&left, &right)) })
+                .spawn(async move {
+                    let raw = toolbox_core::diff(&left, &right);
+                    let lines = toolbox_core::diff_lines(&left, &right);
+                    (raw, lines)
+                })
                 .await;
             let _ = this.update_in(cx, |this, w, cx| {
                 this.busy = false;
-                this.apply_text_result(&this.diff_out.clone(), res, w, cx);
+                let added = lines
+                    .iter()
+                    .filter(|l| l.kind == DiffLineKind::Added)
+                    .count();
+                let removed = lines
+                    .iter()
+                    .filter(|l| l.kind == DiffLineKind::Removed)
+                    .count();
+                this.diff_lines = lines;
+                this.diff_out.update(cx, |s, cx| s.set_value(raw, w, cx));
+                this.error = false;
+                this.status = if added == 0 && removed == 0 {
+                    "两段文本完全一致".into()
+                } else {
+                    format!("对比完成 · +{added} 行 · -{removed} 行")
+                };
+                cx.notify();
             });
         })
         .detach();
@@ -767,22 +1051,31 @@ impl Toolbox {
         cx.notify();
     }
 
-    pub(crate) fn editor(&self, title: &str, state: &Entity<TextareaState>) -> impl IntoElement {
+    pub(crate) fn editor(
+        &self,
+        title: &str,
+        state: &Entity<TextareaState>,
+        cx: &App,
+    ) -> impl IntoElement {
+        let p = self.palette();
+        let stats = text_stats(&state.read(cx).value());
         v_flex()
             .flex_1()
             .min_w_0()
             .h_full()
-            .gap_2()
+            .gap_1p5()
             .child(
                 h_flex()
                     .justify_between()
+                    .items_center()
                     .child(
                         div()
-                            .text_sm()
-                            .text_color(rgb(INK))
+                            .text_xs()
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(rgb(p.ink))
                             .child(title.to_string()),
                     )
-                    .child(div().text_xs().text_color(rgb(MUTED)).child("UTF-8")),
+                    .child(div().text_xs().text_color(rgb(p.muted)).child(stats)),
             )
             .child(
                 div()
@@ -790,130 +1083,189 @@ impl Toolbox {
                     .min_h_0()
                     .rounded_xl()
                     .border_1()
-                    .border_color(rgb(LINE))
-                    .bg(rgb(0xffffff))
+                    .border_color(rgb(p.line))
+                    .bg(rgb(p.surface))
                     .overflow_hidden()
-                    .child(Textarea::new(state).h_full()),
+                    .child(Textarea::new(state).h_full().bordered(false)),
             )
     }
 
     fn render_encode_page(&self, cx: &mut Context<Self>) -> AnyElement {
-        let actions: &[&'static str] = &[
-            "Base64 编码",
-            "Base64 解码",
-            "URL 编码",
-            "URL 解码",
-            "Hex 编码",
-            "Hex 解码",
-            "Unicode 编码",
-            "Unicode 解码",
-            "HTML 编码",
-            "HTML 解码",
-            "Gzip+Base64 压缩",
-            "Gzip+Base64 解压",
-            "MD5",
-            "SHA-1",
-            "SHA-256",
-            "SHA-512",
-            "CRC32",
-            "HMAC-SHA256",
-            "AES 加密",
-            "AES 解密",
-        ];
-        let mut toolbar = h_flex().flex_wrap().gap_1p5();
-        for (i, &label) in actions.iter().enumerate() {
-            toolbar = toolbar.child(
-                Button::new(("operation", i))
-                    .small()
-                    .compact()
-                    .label(label)
-                    .disabled(self.busy)
-                    .on_click(cx.listener(move |this, _, _, cx| this.run_encode_action(label, cx))),
-            );
-        }
-        toolbar = toolbar.child(
-            Button::new("encode-file-hash")
+        let p = self.palette();
+        let active_group = self.encode_group.min(ENCODE_GROUPS.len() - 1);
+        let (_, ops) = ENCODE_GROUPS[active_group];
+
+        let mut group_row = h_flex().gap_1p5().items_center().flex_wrap();
+        for (g_idx, (g_name, g_ops)) in ENCODE_GROUPS.iter().enumerate() {
+            let first_op = g_ops[0];
+            let btn = Button::new(("encode-group", g_idx))
                 .small()
                 .compact()
-                .outline()
-                .icon(Icon::new(assets::IconName::Hash).size(px(14.)))
-                .label("本地文件算哈希")
-                .tooltip("选择任意本地文件计算 SHA-256 / SHA-1 / MD5 / CRC32")
-                .disabled(self.busy)
-                .on_click(cx.listener(|this, _, w, cx| this.pick_file_to_hash(w, cx))),
+                .label(*g_name);
+            let btn = if g_idx == active_group {
+                btn.primary()
+            } else {
+                btn.outline()
+            };
+            group_row = group_row.child(btn.on_click(cx.listener(move |this, _, _, cx| {
+                this.encode_group = g_idx;
+                if !ENCODE_GROUPS[g_idx].1.contains(&this.encode_op) {
+                    this.select_encode_op(first_op, cx);
+                } else {
+                    cx.notify();
+                }
+            })));
+        }
+
+        let top_bar = h_flex()
+            .justify_between()
+            .items_center()
+            .flex_wrap()
+            .gap_2()
+            .child(group_row)
+            .child(
+                Button::new("encode-file-hash")
+                    .small()
+                    .compact()
+                    .outline()
+                    .icon(Icon::new(assets::IconName::Hash).size(px(13.)))
+                    .label("文件哈希")
+                    .tooltip("选择任意本地文件计算 SHA-256 / SHA-1 / MD5 / CRC32")
+                    .disabled(self.busy)
+                    .on_click(cx.listener(|this, _, w, cx| this.pick_file_to_hash(w, cx))),
+            );
+
+        let mut op_bar = h_flex().flex_wrap().gap_1();
+        for (i, &label) in ops.iter().enumerate() {
+            let btn = Button::new(("operation", i))
+                .small()
+                .compact()
+                .label(label)
+                .disabled(self.busy);
+            let btn = if self.encode_op == label {
+                btn.primary()
+            } else {
+                btn.ghost()
+            };
+            op_bar = op_bar.child(
+                btn.on_click(cx.listener(move |this, _, _, cx| this.select_encode_op(label, cx))),
+            );
+        }
+
+        let mut root = v_flex().flex_1().min_h_0().gap_2p5().child(top_bar).child(
+            div()
+                .px_2p5()
+                .py_1p5()
+                .rounded_lg()
+                .bg(rgb(p.panel_bar))
+                .border_1()
+                .border_color(rgb(p.line))
+                .child(op_bar),
         );
 
-        v_flex()
-            .flex_1()
-            .min_h_0()
-            .gap_4()
-            .child(Input::new(&self.encode_param))
-            .child(toolbar)
-            .child(
+        if encode_needs_secret(self.encode_op) {
+            root = root.child(
                 h_flex()
-                    .flex_1()
-                    .min_h_0()
-                    .gap_4()
-                    .child(self.editor("输入内容（支持逐行批量）", &self.encode_in))
-                    .child(self.editor("处理结果", &self.encode_out)),
-            )
-            .child(
-                h_flex()
-                    .justify_between()
                     .gap_2()
+                    .items_center()
+                    .child(div().text_xs().text_color(rgb(p.muted)).child("密钥参数："))
                     .child(
-                        h_flex()
-                            .gap_2()
-                            .child(Button::new("clear").label("清空").on_click(cx.listener(
-                                |this, _, w, cx| {
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .child(Input::new(&self.encode_param).mask_toggle()),
+                    ),
+            );
+        }
+
+        let out_title = format!("处理结果 · {}（实时更新）", self.encode_op);
+        root.child(
+            h_flex()
+                .flex_1()
+                .min_h_0()
+                .gap_3()
+                .child(self.editor("输入内容（支持逐行批量）", &self.encode_in, cx))
+                .child(self.editor(&out_title, &self.encode_out, cx)),
+        )
+        .child(
+            h_flex()
+                .justify_between()
+                .gap_2()
+                .child(
+                    h_flex()
+                        .gap_2()
+                        .child(
+                            Button::new("clear")
+                                .small()
+                                .compact()
+                                .label("清空")
+                                .on_click(cx.listener(|this, _, w, cx| {
                                     this.encode_in.update(cx, |s, cx| s.set_value("", w, cx));
                                     this.encode_out.update(cx, |s, cx| s.set_value("", w, cx));
                                     this.status = "已清空".into();
                                     this.error = false;
                                     cx.notify();
-                                },
-                            )))
-                            .child(Button::new("back").label("结果用作输入").on_click(
-                                cx.listener(|this, _, w, cx| {
+                                })),
+                        )
+                        .child(
+                            Button::new("back")
+                                .small()
+                                .compact()
+                                .label("结果用作输入")
+                                .on_click(cx.listener(|this, _, w, cx| {
                                     let v = this.encode_out.read(cx).value();
                                     this.encode_in.update(cx, |s, cx| s.set_value(v, w, cx));
-                                }),
-                            )),
-                    )
-                    .child(
-                        Button::new("copy")
-                            .label("复制结果")
-                            .primary()
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                let text = this.encode_out.read(cx).value().to_string();
-                                this.copy_text(&text, "结果", cx);
-                            })),
-                    ),
-            )
-            .into_any_element()
+                                    this.sync_encode(cx);
+                                })),
+                        ),
+                )
+                .child(
+                    Button::new("copy")
+                        .small()
+                        .compact()
+                        .label("复制")
+                        .icon(Icon::new(assets::IconName::Copy).size(px(13.)))
+                        .primary()
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            let text = this.encode_out.read(cx).value().to_string();
+                            this.copy_text(&text, "结果", cx);
+                        })),
+                ),
+        )
+        .into_any_element()
     }
 
     fn render_regex_page(&self, cx: &mut Context<Self>) -> AnyElement {
         v_flex()
             .flex_1()
             .min_h_0()
-            .gap_4()
-            .child(Input::new(&self.regex_pattern))
+            .gap_3()
             .child(
-                h_flex().gap_2().child(
-                    Button::new(("operation", 0usize))
-                        .label("提取匹配")
-                        .disabled(self.busy)
-                        .on_click(cx.listener(|this, _, _, cx| this.run_regex(cx))),
-                ),
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .child(Input::new(&self.regex_pattern)),
+                    )
+                    .child(
+                        Button::new(("operation", 0usize))
+                            .primary()
+                            .icon(Icon::new(assets::IconName::Play).size(px(13.)))
+                            .label("提取匹配")
+                            .disabled(self.busy)
+                            .on_click(cx.listener(|this, _, _, cx| this.run_regex(cx))),
+                    ),
             )
             .child(
                 h_flex()
                     .flex_1()
                     .min_h_0()
-                    .gap_4()
-                    .child(self.editor("输入内容", &self.regex_in))
-                    .child(self.editor("匹配结果", &self.regex_out)),
+                    .gap_3()
+                    .child(self.editor("输入内容", &self.regex_in, cx))
+                    .child(self.editor("匹配结果", &self.regex_out, cx)),
             )
             .child(
                 h_flex()
@@ -922,25 +1274,36 @@ impl Toolbox {
                     .child(
                         h_flex()
                             .gap_2()
-                            .child(Button::new("clear").label("清空").on_click(cx.listener(
-                                |this, _, w, cx| {
-                                    this.regex_in.update(cx, |s, cx| s.set_value("", w, cx));
-                                    this.regex_out.update(cx, |s, cx| s.set_value("", w, cx));
-                                    this.status = "已清空".into();
-                                    this.error = false;
-                                    cx.notify();
-                                },
-                            )))
-                            .child(Button::new("back").label("结果用作输入").on_click(
-                                cx.listener(|this, _, w, cx| {
-                                    let v = this.regex_out.read(cx).value();
-                                    this.regex_in.update(cx, |s, cx| s.set_value(v, w, cx));
-                                }),
-                            )),
+                            .child(
+                                Button::new("clear")
+                                    .small()
+                                    .compact()
+                                    .label("清空")
+                                    .on_click(cx.listener(|this, _, w, cx| {
+                                        this.regex_in.update(cx, |s, cx| s.set_value("", w, cx));
+                                        this.regex_out.update(cx, |s, cx| s.set_value("", w, cx));
+                                        this.status = "已清空".into();
+                                        this.error = false;
+                                        cx.notify();
+                                    })),
+                            )
+                            .child(
+                                Button::new("back")
+                                    .small()
+                                    .compact()
+                                    .label("结果用作输入")
+                                    .on_click(cx.listener(|this, _, w, cx| {
+                                        let v = this.regex_out.read(cx).value();
+                                        this.regex_in.update(cx, |s, cx| s.set_value(v, w, cx));
+                                    })),
+                            ),
                     )
                     .child(
                         Button::new("copy")
-                            .label("复制结果")
+                            .small()
+                            .compact()
+                            .icon(Icon::new(assets::IconName::Copy).size(px(13.)))
+                            .label("复制")
                             .primary()
                             .on_click(cx.listener(|this, _, _, cx| {
                                 let text = this.regex_out.read(cx).value().to_string();
@@ -952,67 +1315,189 @@ impl Toolbox {
     }
 
     fn render_diff_page(&self, cx: &mut Context<Self>) -> AnyElement {
+        let p = self.palette();
+        let added = self
+            .diff_lines
+            .iter()
+            .filter(|l| l.kind == DiffLineKind::Added)
+            .count();
+        let removed = self
+            .diff_lines
+            .iter()
+            .filter(|l| l.kind == DiffLineKind::Removed)
+            .count();
+
+        let center_actions = v_flex()
+            .justify_center()
+            .items_center()
+            .gap_2()
+            .pt_5()
+            .child(
+                Button::new(("operation", 0usize))
+                    .small()
+                    .compact()
+                    .primary()
+                    .label("对比")
+                    .disabled(self.busy)
+                    .on_click(cx.listener(|this, _, _, cx| this.run_diff(cx))),
+            )
+            .child(
+                Button::new("diff-swap")
+                    .small()
+                    .compact()
+                    .outline()
+                    .icon(Icon::new(assets::IconName::ArrowLeftRight).size(px(12.)))
+                    .label("交换")
+                    .on_click(cx.listener(|this, _, w, cx| {
+                        let left = this.diff_left.read(cx).value();
+                        let right = this.diff_right.read(cx).value();
+                        this.diff_left.update(cx, |s, cx| s.set_value(right, w, cx));
+                        this.diff_right.update(cx, |s, cx| s.set_value(left, w, cx));
+                        this.run_diff(cx);
+                    })),
+            );
+
+        let mut diff_rows = v_flex()
+            .id("diff-lines-scroll")
+            .flex_1()
+            .min_h_0()
+            .py_1p5()
+            .font_family("Consolas")
+            .text_xs()
+            .overflow_y_scroll()
+            .track_scroll(&self.diff_scroll)
+            .vertical_scrollbar(&self.diff_scroll);
+
+        if self.diff_lines.is_empty() {
+            diff_rows = diff_rows.child(
+                div()
+                    .px_3()
+                    .py_2()
+                    .text_color(rgb(p.muted))
+                    .child("两段文本完全一致，或点击「对比」查看差异。"),
+            );
+        } else {
+            for line in &self.diff_lines {
+                let (bg, fg) = match line.kind {
+                    DiffLineKind::Added => (p.diff_add_bg, p.diff_add_fg),
+                    DiffLineKind::Removed => (p.diff_del_bg, p.diff_del_fg),
+                    DiffLineKind::Header => (p.diff_hdr_bg, p.diff_hdr_fg),
+                    DiffLineKind::Context => (p.surface, p.ink),
+                };
+                let mut row = div()
+                    .px_3()
+                    .py_0p5()
+                    .bg(rgb(bg))
+                    .text_color(rgb(fg))
+                    .child(line.text.clone());
+                if line.kind == DiffLineKind::Header {
+                    row = row.font_weight(FontWeight::BOLD);
+                }
+                diff_rows = diff_rows.child(row);
+            }
+        }
+
+        let summary = if added == 0 && removed == 0 {
+            "完全一致".into()
+        } else {
+            format!("+{added} / -{removed}")
+        };
+
+        let bottom_panel = v_flex()
+            .flex_1()
+            .min_h_0()
+            .rounded_xl()
+            .border_1()
+            .border_color(rgb(p.line))
+            .bg(rgb(p.surface))
+            .overflow_hidden()
+            .child(
+                h_flex()
+                    .px_3()
+                    .py_1p5()
+                    .justify_between()
+                    .items_center()
+                    .bg(rgb(p.panel_bar))
+                    .border_b_1()
+                    .border_color(rgb(p.line))
+                    .child(
+                        h_flex()
+                            .gap_2()
+                            .items_center()
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .text_color(rgb(p.ink))
+                                    .child("Unified Diff 差异结果"),
+                            )
+                            .child(
+                                div()
+                                    .px_1p5()
+                                    .py_0p5()
+                                    .rounded_sm()
+                                    .bg(rgb(p.green_soft))
+                                    .text_xs()
+                                    .text_color(rgb(p.green))
+                                    .child(summary),
+                            ),
+                    )
+                    .child(
+                        h_flex()
+                            .gap_1()
+                            .child(
+                                Button::new("clear")
+                                    .small()
+                                    .compact()
+                                    .ghost()
+                                    .label("清空")
+                                    .on_click(cx.listener(|this, _, w, cx| {
+                                        this.diff_left.update(cx, |s, cx| s.set_value("", w, cx));
+                                        this.diff_right.update(cx, |s, cx| s.set_value("", w, cx));
+                                        this.diff_out.update(cx, |s, cx| s.set_value("", w, cx));
+                                        this.diff_lines.clear();
+                                        this.status = "已清空".into();
+                                        this.error = false;
+                                        cx.notify();
+                                    })),
+                            )
+                            .child(
+                                Button::new("copy")
+                                    .small()
+                                    .compact()
+                                    .primary()
+                                    .icon(Icon::new(assets::IconName::Copy).size(px(12.)))
+                                    .label("复制")
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        let text = this.diff_out.read(cx).value().to_string();
+                                        this.copy_text(&text, "差异结果", cx);
+                                    })),
+                            ),
+                    ),
+            )
+            .child(diff_rows);
+
         v_flex()
             .flex_1()
             .min_h_0()
-            .gap_4()
-            .child(
-                h_flex().gap_2().child(
-                    Button::new(("operation", 0usize))
-                        .label("比较文本")
-                        .disabled(self.busy)
-                        .on_click(cx.listener(|this, _, _, cx| this.run_diff(cx))),
-                ),
-            )
+            .gap_3()
             .child(
                 h_flex()
                     .flex_1()
                     .min_h_0()
-                    .gap_4()
-                    .child(self.editor("原始文本", &self.diff_left))
-                    .child(self.editor("修改后文本", &self.diff_right))
-                    .child(self.editor("差异 / Unified diff", &self.diff_out)),
+                    .gap_2p5()
+                    .child(self.editor("原始文本", &self.diff_left, cx))
+                    .child(center_actions)
+                    .child(self.editor("修改后文本", &self.diff_right, cx)),
             )
-            .child(
-                h_flex()
-                    .justify_between()
-                    .gap_2()
-                    .child(
-                        h_flex()
-                            .gap_2()
-                            .child(Button::new("clear").label("清空").on_click(cx.listener(
-                                |this, _, w, cx| {
-                                    this.diff_left.update(cx, |s, cx| s.set_value("", w, cx));
-                                    this.diff_right.update(cx, |s, cx| s.set_value("", w, cx));
-                                    this.diff_out.update(cx, |s, cx| s.set_value("", w, cx));
-                                    this.status = "已清空".into();
-                                    this.error = false;
-                                    cx.notify();
-                                },
-                            )))
-                            .child(Button::new("back").label("结果用作输入").on_click(
-                                cx.listener(|this, _, w, cx| {
-                                    let v = this.diff_out.read(cx).value();
-                                    this.diff_left.update(cx, |s, cx| s.set_value(v, w, cx));
-                                }),
-                            )),
-                    )
-                    .child(
-                        Button::new("copy")
-                            .label("复制结果")
-                            .primary()
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                let text = this.diff_out.read(cx).value().to_string();
-                                this.copy_text(&text, "差异结果", cx);
-                            })),
-                    ),
-            )
+            .child(bottom_panel)
             .into_any_element()
     }
 }
 
 impl Render for Toolbox {
     fn render(&mut self, _w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = self.palette();
         let page = self.page;
         let (_, title, subtitle) = page.meta();
 
@@ -1028,11 +1513,11 @@ impl Render for Toolbox {
         for (g_idx, (group_name, items)) in NAV_GROUPS.iter().enumerate() {
             nav_list = nav_list.child(
                 div()
-                    .mt(px(if g_idx == 0 { 0. } else { 10. }))
-                    .mb_1()
+                    .mt(px(if g_idx == 0 { 0. } else { 8. }))
+                    .mb_0p5()
                     .px_2()
                     .text_size(px(11.))
-                    .text_color(rgb(MUTED))
+                    .text_color(rgb(p.muted))
                     .child(*group_name),
             );
             for &item in *items {
@@ -1042,42 +1527,53 @@ impl Render for Toolbox {
                     h_flex()
                         .id(("nav", item as usize))
                         .px_2()
-                        .h(px(31.))
+                        .h(px(29.))
                         .flex_shrink_0()
                         .gap_2()
                         .text_sm()
                         .whitespace_nowrap()
                         .rounded_lg()
                         .cursor_pointer()
-                        .bg(rgb(if active { 0xddebe1 } else { 0xf0f4ef }))
-                        .text_color(rgb(if active { GREEN } else { 0x5c6b63 }))
-                        .hover(|s| s.bg(rgb(0xe4ede3)))
+                        .bg(rgb(if active { p.nav_active_bg } else { p.sidebar }))
+                        .text_color(rgb(if active { p.green } else { p.nav_muted }))
+                        .hover(move |s| s.bg(rgb(p.hover)))
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.page = item;
                             this.error = false;
                             this.status = "就绪".into();
                             cx.notify();
                         }))
-                        .child(Icon::new(icon).size(px(16.)).flex_shrink_0())
+                        .child(Icon::new(icon).size(px(15.)).flex_shrink_0())
                         .child(label),
                 );
             }
         }
 
+        let theme_icon = if self.prefs.dark_mode {
+            assets::IconName::Sun
+        } else {
+            assets::IconName::Moon
+        };
+        let theme_label = if self.prefs.dark_mode {
+            "浅色模式"
+        } else {
+            "暗黑模式"
+        };
+
         let nav = v_flex()
-            .w(px(196.))
+            .w(px(192.))
             .flex_shrink_0()
             .h_full()
             .p_3()
             .gap_2()
-            .bg(rgb(0xf0f4ef))
+            .bg(rgb(p.sidebar))
             .border_r_1()
-            .border_color(rgb(LINE))
+            .border_color(rgb(p.line))
             .child(
                 h_flex()
                     .gap_2()
-                    .mb_2()
-                    .child(img(self.app_icon.clone()).size(px(30.)).flex_shrink_0())
+                    .mb_1()
+                    .child(img(self.app_icon.clone()).size(px(28.)).flex_shrink_0())
                     .child(
                         v_flex()
                             .child(
@@ -1089,20 +1585,34 @@ impl Render for Toolbox {
                             .child(
                                 div()
                                     .text_xs()
-                                    .text_color(rgb(MUTED))
+                                    .text_color(rgb(p.muted))
                                     .child("开发者的随手工具箱"),
                             ),
                     ),
             )
             .child(nav_list)
             .child(
-                div()
+                v_flex()
                     .pt_2()
+                    .gap_1p5()
                     .border_t_1()
-                    .border_color(rgb(LINE))
-                    .text_xs()
-                    .text_color(rgb(MUTED))
-                    .child("DEV TOOLBOX / 0.3.0"),
+                    .border_color(rgb(p.line))
+                    .child(
+                        Button::new("theme-toggle")
+                            .small()
+                            .compact()
+                            .ghost()
+                            .icon(Icon::new(theme_icon).size(px(14.)))
+                            .label(theme_label)
+                            .on_click(cx.listener(|this, _, w, cx| this.toggle_theme(w, cx))),
+                    )
+                    .child(
+                        div()
+                            .px_1()
+                            .text_xs()
+                            .text_color(rgb(p.muted))
+                            .child("DEV TOOLBOX / 0.4.0"),
+                    ),
             );
 
         let page_content: AnyElement = match page {
@@ -1118,47 +1628,67 @@ impl Render for Toolbox {
             Page::Convert => self.render_convert_page(cx),
             Page::QrCode => self.render_qr_page(cx),
             Page::ImageTool => self.render_image_page(cx),
+            Page::Notepad => self.render_notepad_page(cx),
+            Page::Markdown => self.render_markdown_page(cx),
+            Page::Todo => self.render_todo_page(cx),
         };
 
         let body = v_flex()
             .flex_1()
             .min_w_0()
             .h_full()
-            .px_7()
-            .py_5()
-            .gap_4()
+            .px_5()
+            .py_3()
+            .gap_3()
             .child(
                 h_flex()
                     .justify_between()
-                    .items_start()
+                    .items_center()
+                    .gap_3()
                     .child(
-                        v_flex()
-                            .gap_1()
-                            .child(div().text_2xl().font_weight(FontWeight::BOLD).child(title))
-                            .child(div().text_xs().text_color(rgb(MUTED)).child(subtitle)),
+                        h_flex()
+                            .gap_2p5()
+                            .items_baseline()
+                            .min_w_0()
+                            .overflow_hidden()
+                            .child(
+                                div()
+                                    .text_lg()
+                                    .font_weight(FontWeight::BOLD)
+                                    .whitespace_nowrap()
+                                    .child(title),
+                            )
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(rgb(p.muted))
+                                    .truncate()
+                                    .child(subtitle),
+                            ),
                     )
                     .child(
                         div()
-                            .px_3()
-                            .py_1()
+                            .flex_shrink_0()
+                            .px_2p5()
+                            .py_0p5()
                             .rounded_full()
-                            .bg(rgb(0xe6efe4))
+                            .bg(rgb(p.green_soft))
                             .text_xs()
-                            .text_color(rgb(GREEN))
-                            .child("●  本地处理"),
+                            .text_color(rgb(p.green))
+                            .child("● 本地处理"),
                     ),
             )
             .child(page_content);
 
         h_flex()
             .size_full()
-            .text_color(rgb(INK))
-            .bg(rgb(0xf9faf7))
+            .text_color(rgb(p.ink))
+            .bg(rgb(p.bg))
             .on_action(cx.listener(|this, _: &Run, w, cx| match this.page {
                 Page::Json => this.sync_json(w, cx),
                 Page::Pipeline => this.sync_pipeline(cx),
                 Page::Diff => this.run_diff(cx),
-                Page::Encode => this.run_encode_action("Base64 编码", cx),
+                Page::Encode => this.sync_encode(cx),
                 Page::Jwt => this.sync_jwt(cx),
                 Page::Generator => this.regenerate_ids(w, cx),
                 Page::Timestamp => this.sync_timestamp(w, cx),
@@ -1170,20 +1700,23 @@ impl Render for Toolbox {
                 }
                 Page::QrCode => this.sync_qr(cx),
                 Page::ImageTool => this.reprocess_image(w, cx),
+                Page::Notepad => this.sync_notepad_from_editor(cx),
+                Page::Markdown => this.sync_markdown(cx),
+                Page::Todo => this.todo_add_from_input(w, cx),
             }))
             .on_action(|_: &Quit, _, cx| cx.quit())
             .child(nav)
             .child(
                 v_flex().flex_1().h_full().min_w_0().child(body).child(
                     h_flex()
-                        .h_8()
-                        .px_7()
+                        .h_7()
+                        .px_5()
                         .items_center()
                         .justify_between()
                         .border_t_1()
-                        .border_color(rgb(LINE))
+                        .border_color(rgb(p.line))
                         .text_xs()
-                        .text_color(rgb(if self.error { 0xb74e42 } else { MUTED }))
+                        .text_color(rgb(if self.error { p.danger } else { p.muted }))
                         .child(self.status.clone())
                         .child("Ctrl + Enter 运行  ·  Ctrl + Q 退出"),
                 ),
@@ -1194,16 +1727,11 @@ impl Render for Toolbox {
 fn main() {
     gpui_kit::application().with_assets(AppAssets).run(|cx| {
         gpui_kit::init(cx);
-        Theme::change(ThemeMode::Light, None, cx);
-        Theme::update(cx, |t| {
-            t.font_family = "Microsoft YaHei UI".into();
-            t.font_size = px(14.);
-            t.radius = px(8.);
-            t.primary = rgb(GREEN).into();
-            t.button_primary = rgb(GREEN).into();
-            t.button_primary_foreground = rgb(0xffffff).into();
-            t.border = rgb(LINE).into();
-        });
+        let storage_dir = toolbox_core::app_data_dir();
+        let prefs = Toolbox::load_file(storage_dir.as_deref(), "prefs.json")
+            .map(|s| AppPrefs::from_json(&s))
+            .unwrap_or_else(AppPrefs::default_prefs);
+        apply_gpui_theme(prefs.dark_mode, None, cx);
         cx.bind_keys([
             KeyBinding::new("ctrl-enter", Run, None),
             KeyBinding::new("ctrl-q", Quit, None),
@@ -1214,10 +1742,17 @@ fn main() {
             }
         })
         .detach();
+        let display = cx.primary_display();
+        let work_area = display
+            .as_ref()
+            .map(|display| display.visible_bounds())
+            .unwrap_or_else(|| Bounds::new(point(px(0.), px(0.)), size(px(1280.), px(800.))));
+        let (initial_bounds, minimum_size) = window_layout::initial_window_layout(work_area);
         gpui_kit::open_window(
             WindowOptions {
-                window_bounds: Some(WindowBounds::centered(None, size(px(1320.), px(860.)), cx)),
-                window_min_size: Some(size(px(1100.), px(700.))),
+                window_bounds: Some(WindowBounds::Windowed(initial_bounds)),
+                window_min_size: Some(minimum_size),
+                display_id: display.map(|display| display.id()),
                 titlebar: Some(TitlebarOptions {
                     title: Some("Dev Toolbox · 开发工具箱".into()),
                     ..Default::default()
@@ -1225,7 +1760,7 @@ fn main() {
                 ..Default::default()
             },
             cx,
-            |w, cx| cx.new(|cx| Toolbox::new(w, cx)),
+            move |w, cx| cx.new(|cx| Toolbox::new_with_storage(w, cx, storage_dir.clone())),
         )
         .detach_and_log_err(cx);
     });

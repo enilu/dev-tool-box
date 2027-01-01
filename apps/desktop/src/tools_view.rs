@@ -1,4 +1,4 @@
-use crate::{Toolbox, GREEN, INK, LINE, MAX_MEDIA_BYTES, MUTED, QR_SAMPLE};
+use crate::{Toolbox, MAX_MEDIA_BYTES, QR_SAMPLE};
 use gpui_kit::{
     component::{button::*, checkbox::Checkbox, input::Input, scroll::ScrollableElement, *},
     prelude::*,
@@ -45,11 +45,12 @@ impl Toolbox {
     }
 
     pub(crate) fn render_pipeline_page(&self, cx: &mut Context<Self>) -> AnyElement {
+        let p = self.palette();
         let presets = h_flex()
             .gap_1p5()
             .flex_wrap()
             .items_center()
-            .child(div().text_xs().text_color(rgb(MUTED)).child("常用菜谱："))
+            .child(div().text_xs().text_color(rgb(p.muted)).child("常用菜谱："))
             .child(
                 Button::new("pipe-preset-url-b64-json")
                     .small()
@@ -97,7 +98,7 @@ impl Toolbox {
             .gap_1()
             .flex_wrap()
             .items_center()
-            .child(div().text_xs().text_color(rgb(MUTED)).child("添加步骤："));
+            .child(div().text_xs().text_color(rgb(p.muted)).child("添加步骤："));
         for (idx, step) in RecipeStep::all().iter().enumerate() {
             let st = step.clone();
             add_bar = add_bar.child(
@@ -114,12 +115,12 @@ impl Toolbox {
             );
         }
 
-        let mut recipe_list = v_flex().gap_1p5();
+        let mut recipe_list = v_flex().gap_1();
         if self.pipeline.recipe.is_empty() {
             recipe_list = recipe_list.child(
                 div()
                     .text_xs()
-                    .text_color(rgb(MUTED))
+                    .text_color(rgb(p.muted))
                     .child("尚未添加步骤，请点击上方按钮向菜谱追加操作。"),
             );
         } else {
@@ -130,9 +131,9 @@ impl Toolbox {
                         .px_2p5()
                         .py_1()
                         .rounded_lg()
-                        .bg(rgb(0xf4f7f2))
+                        .bg(rgb(p.raised))
                         .border_1()
-                        .border_color(rgb(LINE))
+                        .border_color(rgb(p.line))
                         .justify_between()
                         .items_center()
                         .child(
@@ -143,12 +144,12 @@ impl Toolbox {
                                     div()
                                         .px_1p5()
                                         .rounded_sm()
-                                        .bg(rgb(0xddebe1))
+                                        .bg(rgb(p.green_soft))
                                         .text_xs()
-                                        .text_color(rgb(GREEN))
+                                        .text_color(rgb(p.green))
                                         .child(format!("#{}", idx + 1)),
                                 )
-                                .child(div().text_xs().text_color(rgb(INK)).child(step.label())),
+                                .child(div().text_xs().text_color(rgb(p.ink)).child(step.label())),
                         )
                         .child(
                             h_flex()
@@ -202,16 +203,16 @@ impl Toolbox {
                 .flex_1()
                 .min_w_0()
                 .h_full()
-                .gap_3()
-                .child(self.editor("原始输入", &self.pipeline.input))
+                .gap_2p5()
+                .child(self.editor("原始输入", &self.pipeline.input, cx))
                 .child(
                     v_flex()
-                        .p_3()
-                        .gap_2()
+                        .p_2p5()
+                        .gap_1p5()
                         .rounded_xl()
                         .border_1()
-                        .border_color(rgb(LINE))
-                        .bg(rgb(0xffffff))
+                        .border_color(rgb(p.line))
+                        .bg(rgb(p.surface))
                         .child(
                             h_flex()
                                 .justify_between()
@@ -238,7 +239,7 @@ impl Toolbox {
             .flex_1()
             .min_h_0()
             .p_3()
-            .gap_2p5()
+            .gap_2()
             .overflow_y_scroll()
             .track_scroll(&self.pipeline.scroll)
             .vertical_scrollbar(&self.pipeline.scroll);
@@ -255,9 +256,9 @@ impl Toolbox {
                     } else {
                         v.clone()
                     };
-                    (0xe6efe4, GREEN, preview, Some(v.clone()))
+                    (p.green_soft, p.green, preview, Some(v.clone()))
                 }
-                Err(e) => (0xfdf2f0, 0xb74e42, e.clone(), None),
+                Err(e) => (p.danger_bg, p.danger, e.clone(), None),
             };
             let mut card_head = h_flex().justify_between().items_center().child(
                 div()
@@ -285,21 +286,21 @@ impl Toolbox {
             }
             steps_view = steps_view.child(
                 v_flex()
-                    .p_3()
-                    .gap_2()
+                    .p_2p5()
+                    .gap_1p5()
                     .rounded_lg()
                     .border_1()
-                    .border_color(rgb(LINE))
-                    .bg(rgb(0xfafbf9))
+                    .border_color(rgb(p.line))
+                    .bg(rgb(p.raised))
                     .child(card_head)
                     .child(
                         div()
                             .font_family("Consolas")
                             .text_xs()
                             .text_color(rgb(if step_out.result.is_ok() {
-                                INK
+                                p.ink
                             } else {
-                                0xb74e42
+                                p.danger
                             }))
                             .child(body_text),
                     ),
@@ -310,15 +311,21 @@ impl Toolbox {
             .flex_1()
             .min_w_0()
             .h_full()
-            .gap_2()
+            .gap_1p5()
             .child(
                 h_flex()
                     .justify_between()
-                    .child(div().text_sm().text_color(rgb(INK)).child("逐步中间结果"))
                     .child(
                         div()
                             .text_xs()
-                            .text_color(rgb(MUTED))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(rgb(p.ink))
+                            .child("逐步中间结果"),
+                    )
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(rgb(p.muted))
                             .child("每一步实时可见"),
                     ),
             )
@@ -328,8 +335,8 @@ impl Toolbox {
                     .min_h_0()
                     .rounded_xl()
                     .border_1()
-                    .border_color(rgb(LINE))
-                    .bg(rgb(0xffffff))
+                    .border_color(rgb(p.line))
+                    .bg(rgb(p.surface))
                     .overflow_hidden()
                     .child(steps_view),
             );
@@ -337,24 +344,31 @@ impl Toolbox {
         v_flex()
             .flex_1()
             .min_h_0()
-            .gap_3()
+            .gap_2p5()
             .child(presets)
             .child(add_bar)
-            .child(h_flex().flex_1().min_h_0().gap_4().child(left).child(right))
+            .child(h_flex().flex_1().min_h_0().gap_3().child(left).child(right))
             .child(
                 h_flex()
                     .justify_between()
-                    .child(Button::new("clear").label("清空输入").on_click(cx.listener(
-                        |this, _, w, cx| {
-                            this.pipeline
-                                .input
-                                .update(cx, |s, cx| s.set_value("", w, cx));
-                            this.sync_pipeline(cx);
-                        },
-                    )))
+                    .child(
+                        Button::new("clear")
+                            .small()
+                            .compact()
+                            .label("清空")
+                            .on_click(cx.listener(|this, _, w, cx| {
+                                this.pipeline
+                                    .input
+                                    .update(cx, |s, cx| s.set_value("", w, cx));
+                                this.sync_pipeline(cx);
+                            })),
+                    )
                     .child(
                         Button::new("copy")
-                            .label("复制最终结果")
+                            .small()
+                            .compact()
+                            .icon(Icon::new(assets::IconName::Copy).size(px(13.)))
+                            .label("复制")
                             .primary()
                             .on_click(cx.listener(|this, _, _, cx| {
                                 let text = this
@@ -400,35 +414,38 @@ impl Toolbox {
     }
 
     pub(crate) fn render_jwt_page(&self, cx: &mut Context<Self>) -> AnyElement {
+        let p = self.palette();
         let left = v_flex()
             .flex_1()
             .min_w_0()
             .h_full()
-            .gap_3()
-            .child(self.editor("JWT Token（支持 Bearer 前缀）", &self.jwt.token))
+            .gap_2p5()
+            .child(self.editor("JWT Token（支持 Bearer 前缀）", &self.jwt.token, cx))
             .child(
                 v_flex()
-                    .gap_1p5()
+                    .gap_1()
                     .child(
                         div()
                             .text_xs()
-                            .text_color(rgb(MUTED))
+                            .text_color(rgb(p.muted))
                             .child("验签密钥（可选，仅本地验证 HS256 / HS384 / HS512）"),
                     )
-                    .child(Input::new(&self.jwt.secret)),
+                    .child(Input::new(&self.jwt.secret).mask_toggle()),
             );
 
         let right_content: AnyElement = match &self.jwt.result {
             Ok(info) => {
                 let (sig_bg, sig_fg, sig_label) = match &info.sig_status {
-                    JwtSigStatus::NotChecked => (0xf0f4ef, MUTED, "未填密钥（跳过验签）".into()),
-                    JwtSigStatus::Valid => {
-                        (0xe6efe4, GREEN, format!("签名验证通过 ({})", info.alg))
-                    }
-                    JwtSigStatus::Invalid => (0xfdf2f0, 0xb74e42, "签名验证失败".into()),
+                    JwtSigStatus::NotChecked => (p.raised, p.muted, "未填密钥（跳过验签）".into()),
+                    JwtSigStatus::Valid => (
+                        p.green_soft,
+                        p.green,
+                        format!("签名验证通过 ({})", info.alg),
+                    ),
+                    JwtSigStatus::Invalid => (p.danger_bg, p.danger, "签名验证失败".into()),
                     JwtSigStatus::UnsupportedAlg(a) => (
-                        0xfdf7e7,
-                        0x9c6b17,
+                        p.warn_bg,
+                        p.warn,
                         format!("算法 {a} 暂不支持本地 HMAC 验签"),
                     ),
                 };
@@ -436,8 +453,8 @@ impl Toolbox {
                     .id("jwt-scroll")
                     .flex_1()
                     .min_h_0()
-                    .p_4()
-                    .gap_3()
+                    .p_3()
+                    .gap_2p5()
                     .overflow_y_scroll()
                     .track_scroll(&self.jwt.scroll)
                     .vertical_scrollbar(&self.jwt.scroll)
@@ -447,18 +464,18 @@ impl Toolbox {
                             .flex_wrap()
                             .child(
                                 div()
-                                    .px_2p5()
-                                    .py_1()
+                                    .px_2()
+                                    .py_0p5()
                                     .rounded_md()
-                                    .bg(rgb(0xe6efe4))
+                                    .bg(rgb(p.green_soft))
                                     .text_xs()
-                                    .text_color(rgb(GREEN))
+                                    .text_color(rgb(p.green))
                                     .child(format!("ALG: {}", info.alg)),
                             )
                             .child(
                                 div()
-                                    .px_2p5()
-                                    .py_1()
+                                    .px_2()
+                                    .py_0p5()
                                     .rounded_md()
                                     .bg(rgb(sig_bg))
                                     .text_xs()
@@ -468,14 +485,14 @@ impl Toolbox {
                     );
                 if !info.time_claims.is_empty() {
                     let mut tc = v_flex()
-                        .p_3()
+                        .p_2p5()
                         .gap_1()
                         .rounded_lg()
-                        .bg(rgb(0xf4f7f2))
+                        .bg(rgb(p.raised))
                         .border_1()
-                        .border_color(rgb(LINE));
+                        .border_color(rgb(p.line));
                     for line in &info.time_claims {
-                        tc = tc.child(div().text_xs().text_color(rgb(INK)).child(line.clone()));
+                        tc = tc.child(div().text_xs().text_color(rgb(p.ink)).child(line.clone()));
                     }
                     scroll = scroll.child(tc);
                 }
@@ -484,11 +501,11 @@ impl Toolbox {
                 scroll = scroll
                     .child(
                         v_flex()
-                            .p_3()
-                            .gap_2()
+                            .p_2p5()
+                            .gap_1p5()
                             .rounded_lg()
                             .border_1()
-                            .border_color(rgb(LINE))
+                            .border_color(rgb(p.line))
                             .child(
                                 h_flex()
                                     .justify_between()
@@ -496,7 +513,7 @@ impl Toolbox {
                                         div()
                                             .text_xs()
                                             .font_weight(FontWeight::BOLD)
-                                            .text_color(rgb(GREEN))
+                                            .text_color(rgb(p.green))
                                             .child("HEADER"),
                                     )
                                     .child(
@@ -519,11 +536,11 @@ impl Toolbox {
                     )
                     .child(
                         v_flex()
-                            .p_3()
-                            .gap_2()
+                            .p_2p5()
+                            .gap_1p5()
                             .rounded_lg()
                             .border_1()
-                            .border_color(rgb(LINE))
+                            .border_color(rgb(p.line))
                             .child(
                                 h_flex()
                                     .justify_between()
@@ -531,7 +548,7 @@ impl Toolbox {
                                         div()
                                             .text_xs()
                                             .font_weight(FontWeight::BOLD)
-                                            .text_color(rgb(GREEN))
+                                            .text_color(rgb(p.green))
                                             .child("PAYLOAD"),
                                     )
                                     .child(
@@ -555,9 +572,9 @@ impl Toolbox {
                 scroll.into_any_element()
             }
             Err(err) => div()
-                .p_5()
+                .p_4()
                 .text_sm()
-                .text_color(rgb(0xb74e42))
+                .text_color(rgb(p.danger))
                 .child(err.clone())
                 .into_any_element(),
         };
@@ -566,16 +583,22 @@ impl Toolbox {
             .flex_1()
             .min_w_0()
             .h_full()
-            .gap_2()
-            .child(div().text_sm().text_color(rgb(INK)).child("解析结果"))
+            .gap_1p5()
+            .child(
+                div()
+                    .text_xs()
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(rgb(p.ink))
+                    .child("解析结果"),
+            )
             .child(
                 v_flex()
                     .flex_1()
                     .min_h_0()
                     .rounded_xl()
                     .border_1()
-                    .border_color(rgb(LINE))
-                    .bg(rgb(0xffffff))
+                    .border_color(rgb(p.line))
+                    .bg(rgb(p.surface))
                     .overflow_hidden()
                     .child(right_content),
             );
@@ -583,26 +606,33 @@ impl Toolbox {
         v_flex()
             .flex_1()
             .min_h_0()
-            .gap_4()
-            .child(h_flex().flex_1().min_h_0().gap_4().child(left).child(right))
+            .gap_3()
+            .child(h_flex().flex_1().min_h_0().gap_3().child(left).child(right))
             .child(
                 h_flex()
                     .justify_between()
-                    .child(Button::new("clear").label("清空").on_click(cx.listener(
-                        |this, _, w, cx| {
-                            this.jwt.token.update(cx, |s, cx| s.set_value("", w, cx));
-                            this.jwt.secret.update(cx, |s, cx| s.set_value("", w, cx));
-                            this.sync_jwt(cx);
-                        },
-                    )))
+                    .child(
+                        Button::new("clear")
+                            .small()
+                            .compact()
+                            .label("清空")
+                            .on_click(cx.listener(|this, _, w, cx| {
+                                this.jwt.token.update(cx, |s, cx| s.set_value("", w, cx));
+                                this.jwt.secret.update(cx, |s, cx| s.set_value("", w, cx));
+                                this.sync_jwt(cx);
+                            })),
+                    )
                     .child(
                         Button::new("copy")
+                            .small()
+                            .compact()
+                            .icon(Icon::new(assets::IconName::Copy).size(px(13.)))
                             .label("复制 Payload")
                             .primary()
                             .on_click(cx.listener(|this, _, _, cx| {
                                 if let Ok(info) = &this.jwt.result {
-                                    let p = info.payload_pretty.clone();
-                                    this.copy_text(&p, "JWT Payload", cx);
+                                    let payload = info.payload_pretty.clone();
+                                    this.copy_text(&payload, "JWT Payload", cx);
                                 }
                             })),
                     ),
@@ -611,7 +641,7 @@ impl Toolbox {
     }
 
     // =========================================================================
-    // 3. UUID & Random Key / Password Generator
+    // 3. UUID & Random Key / Password Generator (List + Raw views)
     // =========================================================================
     pub(crate) fn regenerate_ids(&mut self, w: &mut Window, cx: &mut Context<Self>) {
         let out = toolbox_core::generate_batch(GenOptions {
@@ -634,7 +664,8 @@ impl Toolbox {
     }
 
     pub(crate) fn render_generator_page(&self, cx: &mut Context<Self>) -> AnyElement {
-        let mut kind_bar = h_flex().gap_1p5().flex_wrap();
+        let p = self.palette();
+        let mut kind_bar = h_flex().gap_1().flex_wrap();
         for (id, kind) in [
             ("gen-uuid4", GenKind::UuidV4),
             ("gen-uuid7", GenKind::UuidV7),
@@ -655,11 +686,11 @@ impl Toolbox {
             })));
         }
 
-        let mut opt_bar = h_flex()
-            .gap_2()
+        let mut opt_left = h_flex()
+            .gap_1p5()
             .flex_wrap()
             .items_center()
-            .child(div().text_xs().text_color(rgb(MUTED)).child("数量："));
+            .child(div().text_xs().text_color(rgb(p.muted)).child("数量："));
         for (id, c) in [
             ("gen-c-1", 1usize),
             ("gen-c-5", 5),
@@ -672,18 +703,18 @@ impl Toolbox {
             } else {
                 b.ghost()
             };
-            opt_bar = opt_bar.child(b.on_click(cx.listener(move |this, _, w, cx| {
+            opt_left = opt_left.child(b.on_click(cx.listener(move |this, _, w, cx| {
                 this.generator.count = c;
                 this.regenerate_ids(w, cx);
             })));
         }
 
         if !matches!(self.generator.kind, GenKind::UuidV4 | GenKind::UuidV7) {
-            opt_bar = opt_bar.child(
+            opt_left = opt_left.child(
                 div()
                     .ml_2()
                     .text_xs()
-                    .text_color(rgb(MUTED))
+                    .text_color(rgb(p.muted))
                     .child("长度："),
             );
             for (id, l) in [
@@ -698,13 +729,13 @@ impl Toolbox {
                 } else {
                     b.ghost()
                 };
-                opt_bar = opt_bar.child(b.on_click(cx.listener(move |this, _, w, cx| {
+                opt_left = opt_left.child(b.on_click(cx.listener(move |this, _, w, cx| {
                     this.generator.length = l;
                     this.regenerate_ids(w, cx);
                 })));
             }
         } else {
-            opt_bar = opt_bar.child(
+            opt_left = opt_left.child(
                 Checkbox::new("gen-no-hyphens")
                     .label("去除横杠")
                     .checked(self.generator.no_hyphens)
@@ -719,7 +750,7 @@ impl Toolbox {
             self.generator.kind,
             GenKind::UuidV4 | GenKind::UuidV7 | GenKind::RandomHex
         ) {
-            opt_bar = opt_bar.child(
+            opt_left = opt_left.child(
                 Checkbox::new("gen-upper")
                     .label("大写")
                     .checked(self.generator.uppercase)
@@ -730,25 +761,147 @@ impl Toolbox {
             );
         }
 
+        let opt_bar = h_flex()
+            .justify_between()
+            .items_center()
+            .flex_wrap()
+            .gap_2()
+            .child(opt_left)
+            .child(
+                h_flex()
+                    .gap_1()
+                    .child({
+                        let b = Button::new("gen-mode-list").small().compact().label("列表");
+                        let b = if self.generator.list_mode {
+                            b.primary()
+                        } else {
+                            b.ghost()
+                        };
+                        b.on_click(cx.listener(|this, _, _, cx| {
+                            this.generator.list_mode = true;
+                            cx.notify();
+                        }))
+                    })
+                    .child({
+                        let b = Button::new("gen-mode-raw").small().compact().label("原文");
+                        let b = if !self.generator.list_mode {
+                            b.primary()
+                        } else {
+                            b.ghost()
+                        };
+                        b.on_click(cx.listener(|this, _, _, cx| {
+                            this.generator.list_mode = false;
+                            cx.notify();
+                        }))
+                    }),
+            );
+
+        let result_body: AnyElement = if self.generator.list_mode {
+            let raw = self.generator.output.read(cx).value().to_string();
+            let items: Vec<String> = raw
+                .lines()
+                .map(|l| l.trim().to_string())
+                .filter(|l| !l.is_empty())
+                .collect();
+            let mut list = v_flex()
+                .id("gen-list-scroll")
+                .flex_1()
+                .min_h_0()
+                .p_3()
+                .gap_1p5()
+                .overflow_y_scroll()
+                .track_scroll(&self.generator.scroll)
+                .vertical_scrollbar(&self.generator.scroll);
+            for (i, item) in items.into_iter().enumerate() {
+                let copy_val = item.clone();
+                list = list.child(
+                    h_flex()
+                        .px_3()
+                        .py_1p5()
+                        .rounded_lg()
+                        .bg(rgb(p.raised))
+                        .border_1()
+                        .border_color(rgb(p.line))
+                        .justify_between()
+                        .items_center()
+                        .gap_3()
+                        .child(
+                            h_flex()
+                                .flex_1()
+                                .min_w_0()
+                                .gap_2p5()
+                                .items_center()
+                                .child(
+                                    div()
+                                        .w(px(26.))
+                                        .flex_shrink_0()
+                                        .text_xs()
+                                        .text_color(rgb(p.muted))
+                                        .child(format!("#{}", i + 1)),
+                                )
+                                .child(
+                                    div()
+                                        .flex_1()
+                                        .min_w_0()
+                                        .font_family("Consolas")
+                                        .text_sm()
+                                        .text_color(rgb(p.ink))
+                                        .truncate()
+                                        .child(item),
+                                ),
+                        )
+                        .child(
+                            Button::new(("gen-copy-row", i))
+                                .small()
+                                .compact()
+                                .ghost()
+                                .icon(Icon::new(assets::IconName::Copy).size(px(12.)))
+                                .label("复制")
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.copy_text(&copy_val, &format!("第 {} 项", i + 1), cx);
+                                })),
+                        ),
+                );
+            }
+            v_flex()
+                .flex_1()
+                .min_h_0()
+                .rounded_xl()
+                .border_1()
+                .border_color(rgb(p.line))
+                .bg(rgb(p.surface))
+                .overflow_hidden()
+                .child(list)
+                .into_any_element()
+        } else {
+            self.editor("生成结果", &self.generator.output, cx)
+                .into_any_element()
+        };
+
         v_flex()
             .flex_1()
             .min_h_0()
-            .gap_3()
+            .gap_2p5()
             .child(kind_bar)
             .child(opt_bar)
-            .child(self.editor("生成结果", &self.generator.output))
+            .child(result_body)
             .child(
                 h_flex()
                     .justify_between()
                     .child(
                         Button::new("gen-run")
+                            .small()
+                            .compact()
                             .outline()
-                            .icon(Icon::new(assets::IconName::Sparkles).size(px(14.)))
+                            .icon(Icon::new(assets::IconName::Sparkles).size(px(13.)))
                             .label("重新生成")
                             .on_click(cx.listener(|this, _, w, cx| this.regenerate_ids(w, cx))),
                     )
                     .child(
                         Button::new("copy")
+                            .small()
+                            .compact()
+                            .icon(Icon::new(assets::IconName::Copy).size(px(13.)))
                             .label("复制全部")
                             .primary()
                             .on_click(cx.listener(|this, _, _, cx| {
@@ -788,20 +941,22 @@ impl Toolbox {
     }
 
     pub(crate) fn render_timestamp_page(&self, cx: &mut Context<Self>) -> AnyElement {
+        let p = self.palette();
         let now_sec = self.timestamp.now.sec.to_string();
         let now_ms = self.timestamp.now.millis.to_string();
         let now_local = self.timestamp.now.local_str.clone();
 
         let now_banner = h_flex()
-            .p_3()
+            .px_3()
+            .py_2()
             .gap_3()
             .flex_wrap()
             .items_center()
             .justify_between()
             .rounded_xl()
-            .bg(rgb(0xf4f7f2))
+            .bg(rgb(p.raised))
             .border_1()
-            .border_color(rgb(LINE))
+            .border_color(rgb(p.line))
             .child(
                 h_flex()
                     .gap_4()
@@ -811,7 +966,7 @@ impl Toolbox {
                         div()
                             .text_xs()
                             .font_weight(FontWeight::BOLD)
-                            .text_color(rgb(GREEN))
+                            .text_color(rgb(p.green))
                             .child(format!("当前时间：{now_local}")),
                     )
                     .child(
@@ -829,13 +984,14 @@ impl Toolbox {
             )
             .child(
                 h_flex()
-                    .gap_1p5()
+                    .gap_1()
                     .child(
                         Button::new("ts-refresh")
                             .small()
                             .compact()
                             .outline()
-                            .label("刷新当前时间")
+                            .icon(Icon::new(assets::IconName::RefreshCw).size(px(12.)))
+                            .label("刷新")
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.timestamp.now = toolbox_core::now_summary();
                                 cx.notify();
@@ -884,38 +1040,46 @@ impl Toolbox {
         v_flex()
             .flex_1()
             .min_h_0()
-            .gap_4()
+            .gap_3()
             .child(now_banner)
             .child(
                 h_flex()
                     .flex_1()
                     .min_h_0()
-                    .gap_4()
+                    .gap_3()
                     .child(self.editor(
-                        "输入时间戳或日期（支持多行、秒/毫秒/ISO 8601）",
+                        "输入时间戳或日期（支持多行、秒/毫秒/微秒/ISO 8601）",
                         &self.timestamp.input,
+                        cx,
                     ))
-                    .child(self.editor("转换结果", &self.timestamp.output)),
+                    .child(self.editor("转换结果", &self.timestamp.output, cx)),
             )
             .child(
                 h_flex()
                     .justify_between()
-                    .child(Button::new("clear").label("清空").on_click(cx.listener(
-                        |this, _, w, cx| {
-                            this.timestamp
-                                .input
-                                .update(cx, |s, cx| s.set_value("", w, cx));
-                            this.timestamp
-                                .output
-                                .update(cx, |s, cx| s.set_value("", w, cx));
-                            this.error = false;
-                            this.status = "已清空".into();
-                            cx.notify();
-                        },
-                    )))
+                    .child(
+                        Button::new("clear")
+                            .small()
+                            .compact()
+                            .label("清空")
+                            .on_click(cx.listener(|this, _, w, cx| {
+                                this.timestamp
+                                    .input
+                                    .update(cx, |s, cx| s.set_value("", w, cx));
+                                this.timestamp
+                                    .output
+                                    .update(cx, |s, cx| s.set_value("", w, cx));
+                                this.error = false;
+                                this.status = "已清空".into();
+                                cx.notify();
+                            })),
+                    )
                     .child(
                         Button::new("copy")
-                            .label("复制结果")
+                            .small()
+                            .compact()
+                            .icon(Icon::new(assets::IconName::Copy).size(px(13.)))
+                            .label("复制")
                             .primary()
                             .on_click(cx.listener(|this, _, _, cx| {
                                 let text = this.timestamp.output.read(cx).value().to_string();
@@ -947,11 +1111,12 @@ impl Toolbox {
     }
 
     pub(crate) fn render_cron_page(&self, cx: &mut Context<Self>) -> AnyElement {
+        let p = self.palette();
         let mut presets = h_flex()
             .gap_1p5()
             .flex_wrap()
             .items_center()
-            .child(div().text_xs().text_color(rgb(MUTED)).child("常用模板："));
+            .child(div().text_xs().text_color(rgb(p.muted)).child("常用模板："));
         for (id, label, expr) in [
             ("cron-5m", "每 5 分钟", "*/5 * * * *"),
             ("cron-1h", "每小时整点", "0 * * * *"),
@@ -979,7 +1144,7 @@ impl Toolbox {
                     .id("cron-scroll")
                     .flex_1()
                     .min_h_0()
-                    .p_4()
+                    .p_3()
                     .gap_2()
                     .overflow_y_scroll()
                     .track_scroll(&self.cron.scroll)
@@ -989,23 +1154,23 @@ impl Toolbox {
                             .px_2p5()
                             .py_1()
                             .rounded_md()
-                            .bg(rgb(0xe6efe4))
+                            .bg(rgb(p.green_soft))
                             .text_xs()
-                            .text_color(rgb(GREEN))
+                            .text_color(rgb(p.green))
                             .child(info.dialect),
                     )
                     .child(
                         div()
                             .text_base()
                             .font_weight(FontWeight::BOLD)
-                            .text_color(rgb(INK))
+                            .text_color(rgb(p.ink))
                             .child(info.summary_zh.clone()),
                     )
                     .child(
                         div()
-                            .mt_2()
+                            .mt_1()
                             .text_xs()
-                            .text_color(rgb(MUTED))
+                            .text_color(rgb(p.muted))
                             .child("未来 10 次触发时间（本地时区）："),
                     );
                 for (i, r) in info.next_runs.iter().enumerate() {
@@ -1014,13 +1179,13 @@ impl Toolbox {
                             .px_3()
                             .py_1p5()
                             .rounded_md()
-                            .bg(rgb(0xf4f7f2))
+                            .bg(rgb(p.raised))
                             .gap_3()
                             .child(
                                 div()
                                     .w(px(28.))
                                     .text_xs()
-                                    .text_color(rgb(GREEN))
+                                    .text_color(rgb(p.green))
                                     .child(format!("#{}", i + 1)),
                             )
                             .child(div().font_family("Consolas").text_xs().child(r.clone())),
@@ -1029,9 +1194,9 @@ impl Toolbox {
                 runs.into_any_element()
             }
             Err(err) => div()
-                .p_5()
+                .p_4()
                 .text_sm()
-                .text_color(rgb(0xb74e42))
+                .text_color(rgb(p.danger))
                 .child(err.clone())
                 .into_any_element(),
         };
@@ -1039,7 +1204,7 @@ impl Toolbox {
         v_flex()
             .flex_1()
             .min_h_0()
-            .gap_3()
+            .gap_2p5()
             .child(Input::new(&self.cron.input))
             .child(presets)
             .child(
@@ -1048,15 +1213,18 @@ impl Toolbox {
                     .min_h_0()
                     .rounded_xl()
                     .border_1()
-                    .border_color(rgb(LINE))
-                    .bg(rgb(0xffffff))
+                    .border_color(rgb(p.line))
+                    .bg(rgb(p.surface))
                     .overflow_hidden()
                     .child(result_panel),
             )
             .child(
                 h_flex().justify_end().child(
                     Button::new("copy")
-                        .label("复制触发时间列表")
+                        .small()
+                        .compact()
+                        .icon(Icon::new(assets::IconName::Copy).size(px(13.)))
+                        .label("复制触发时间")
                         .primary()
                         .on_click(cx.listener(|this, _, _, cx| {
                             if let Ok(info) = &this.cron.result {
@@ -1087,6 +1255,7 @@ impl Toolbox {
     }
 
     pub(crate) fn render_convert_page(&self, cx: &mut Context<Self>) -> AnyElement {
+        let p = self.palette();
         let mut base_row = h_flex().gap_1p5().flex_wrap();
         for (id, base, label) in [
             ("rad-2", 2u32, "二进制"),
@@ -1108,7 +1277,7 @@ impl Toolbox {
 
         let radix_rows: AnyElement = match &self.convert.radix_result {
             Ok(r) => {
-                let mut rows = v_flex().gap_2();
+                let mut rows = v_flex().gap_1p5();
                 for (id, label, val) in [
                     ("copy-bin", "二进制 (BIN)", r.bin.clone()),
                     ("copy-oct", "八进制 (OCT)", r.oct.clone()),
@@ -1119,15 +1288,15 @@ impl Toolbox {
                     rows = rows.child(
                         h_flex()
                             .px_3()
-                            .py_2()
+                            .py_1p5()
                             .rounded_lg()
-                            .bg(rgb(0xf4f7f2))
+                            .bg(rgb(p.raised))
                             .justify_between()
                             .items_center()
                             .child(
                                 v_flex()
                                     .gap_0p5()
-                                    .child(div().text_xs().text_color(rgb(MUTED)).child(label))
+                                    .child(div().text_xs().text_color(rgb(p.muted)).child(label))
                                     .child(div().font_family("Consolas").text_sm().child(val)),
                             )
                             .child(
@@ -1135,7 +1304,7 @@ impl Toolbox {
                                     .small()
                                     .compact()
                                     .ghost()
-                                    .icon(Icon::new(assets::IconName::Copy).size(px(13.)))
+                                    .icon(Icon::new(assets::IconName::Copy).size(px(12.)))
                                     .label("复制")
                                     .on_click(cx.listener(move |this, _, _, cx| {
                                         this.copy_text(&v_copy, label, cx);
@@ -1147,7 +1316,7 @@ impl Toolbox {
             }
             Err(e) => div()
                 .text_xs()
-                .text_color(rgb(0xb74e42))
+                .text_color(rgb(p.danger))
                 .child(e.clone())
                 .into_any_element(),
         };
@@ -1155,15 +1324,15 @@ impl Toolbox {
         let radix_card = v_flex()
             .flex_1()
             .min_w_0()
-            .p_5()
-            .gap_3()
+            .p_4()
+            .gap_2p5()
             .rounded_xl()
             .border_1()
-            .border_color(rgb(LINE))
-            .bg(rgb(0xffffff))
+            .border_color(rgb(p.line))
+            .bg(rgb(p.surface))
             .child(
                 div()
-                    .text_base()
+                    .text_sm()
                     .font_weight(FontWeight::BOLD)
                     .child("进制转换"),
             )
@@ -1173,17 +1342,17 @@ impl Toolbox {
 
         let color_rows: AnyElement = match &self.convert.color_result {
             Ok(c) => {
-                let mut rows = v_flex().gap_2().child(
+                let mut rows = v_flex().gap_1p5().child(
                     h_flex()
                         .items_center()
                         .gap_3()
                         .child(
                             div()
-                                .w(px(64.))
-                                .h(px(44.))
+                                .w(px(56.))
+                                .h(px(40.))
                                 .rounded_lg()
                                 .border_1()
-                                .border_color(rgb(LINE))
+                                .border_color(rgb(p.line))
                                 .bg(rgb(c.u32_rgb)),
                         )
                         .child(
@@ -1198,7 +1367,7 @@ impl Toolbox {
                                 .child(
                                     div()
                                         .text_xs()
-                                        .text_color(rgb(MUTED))
+                                        .text_color(rgb(p.muted))
                                         .child(format!("R {} · G {} · B {}", c.r, c.g, c.b)),
                                 ),
                         ),
@@ -1212,9 +1381,9 @@ impl Toolbox {
                     rows = rows.child(
                         h_flex()
                             .px_3()
-                            .py_2()
+                            .py_1p5()
                             .rounded_lg()
-                            .bg(rgb(0xf4f7f2))
+                            .bg(rgb(p.raised))
                             .justify_between()
                             .items_center()
                             .child(
@@ -1223,9 +1392,9 @@ impl Toolbox {
                                     .items_center()
                                     .child(
                                         div()
-                                            .w(px(40.))
+                                            .w(px(36.))
                                             .text_xs()
-                                            .text_color(rgb(MUTED))
+                                            .text_color(rgb(p.muted))
                                             .child(label),
                                     )
                                     .child(div().font_family("Consolas").text_sm().child(val)),
@@ -1235,7 +1404,7 @@ impl Toolbox {
                                     .small()
                                     .compact()
                                     .ghost()
-                                    .icon(Icon::new(assets::IconName::Copy).size(px(13.)))
+                                    .icon(Icon::new(assets::IconName::Copy).size(px(12.)))
                                     .label("复制")
                                     .on_click(cx.listener(move |this, _, _, cx| {
                                         this.copy_text(&v_copy, label, cx);
@@ -1247,7 +1416,7 @@ impl Toolbox {
             }
             Err(e) => div()
                 .text_xs()
-                .text_color(rgb(0xb74e42))
+                .text_color(rgb(p.danger))
                 .child(e.clone())
                 .into_any_element(),
         };
@@ -1255,15 +1424,15 @@ impl Toolbox {
         let color_card = v_flex()
             .flex_1()
             .min_w_0()
-            .p_5()
-            .gap_3()
+            .p_4()
+            .gap_2p5()
             .rounded_xl()
             .border_1()
-            .border_color(rgb(LINE))
-            .bg(rgb(0xffffff))
+            .border_color(rgb(p.line))
+            .bg(rgb(p.surface))
             .child(
                 div()
-                    .text_base()
+                    .text_sm()
                     .font_weight(FontWeight::BOLD)
                     .child("颜色转换"),
             )
@@ -1273,7 +1442,7 @@ impl Toolbox {
         h_flex()
             .flex_1()
             .min_h_0()
-            .gap_4()
+            .gap_3()
             .items_start()
             .child(radix_card)
             .child(color_card)
@@ -1281,7 +1450,7 @@ impl Toolbox {
     }
 
     // =========================================================================
-    // 7. QR Code Generator
+    // 7. QR Code Generator (with ECC L/M/Q/H + adjustable white-border margin)
     // =========================================================================
     pub(crate) fn sync_qr(&mut self, cx: &mut Context<Self>) {
         let content = self.qr.input.read(cx).value().to_string();
@@ -1299,6 +1468,7 @@ impl Toolbox {
         let opts = QrOptions {
             size: self.qr.size,
             ecc: self.qr.ecc,
+            margin: self.qr.margin,
             logo_bytes: self.qr.logo_bytes.as_deref(),
         };
         match toolbox_core::generate_qr_png(&content, &opts) {
@@ -1319,9 +1489,10 @@ impl Toolbox {
                         .map(|n| format!(" · 中心图：{n}"))
                         .unwrap_or_default();
                     self.status = format!(
-                        "二维码已生成 · {}×{} px · {:.1} KB{logo_hint}",
+                        "二维码已生成 · {}×{} px · 留白 {} 格 · {:.1} KB{logo_hint}",
                         self.qr.size,
                         self.qr.size,
+                        self.qr.margin,
                         len as f64 / 1024.0
                     );
                 }
@@ -1428,11 +1599,11 @@ impl Toolbox {
                     match std::fs::write(&path, &bytes) {
                         Ok(()) => {
                             this.error = false;
-                            this.status = format!("已保存二维码：{}", path.display());
+                            this.status = format!("已导出二维码：{}", path.display());
                         }
                         Err(e) => {
                             this.error = true;
-                            this.status = format!("保存二维码失败：{e}");
+                            this.status = format!("导出二维码失败：{e}");
                         }
                     }
                     cx.notify();
@@ -1442,7 +1613,9 @@ impl Toolbox {
     }
 
     pub(crate) fn render_qr_page(&self, cx: &mut Context<Self>) -> AnyElement {
+        let p = self.palette();
         let ecc_label = match self.qr.ecc {
+            QrErrorLevel::L => "L (7%)",
             QrErrorLevel::M => "M (15%)",
             QrErrorLevel::Q => "Q (25%)",
             QrErrorLevel::H => "H (30%)",
@@ -1453,13 +1626,13 @@ impl Toolbox {
             .logo_name
             .as_deref()
             .map(|name| format!("已选：{name}"))
-            .unwrap_or_else(|| "未选择（纯二维码）".into());
+            .unwrap_or_else(|| "未选择".into());
 
-        let mut size_row = h_flex().gap_2().items_center().flex_wrap().child(
+        let mut size_row = h_flex().gap_1p5().items_center().flex_wrap().child(
             div()
-                .w(px(64.))
+                .w(px(58.))
                 .text_xs()
-                .text_color(rgb(MUTED))
+                .text_color(rgb(p.muted))
                 .child("输出尺寸"),
         );
         for (id, sz, label) in [
@@ -1479,14 +1652,15 @@ impl Toolbox {
             })));
         }
 
-        let mut ecc_row = h_flex().gap_2().items_center().flex_wrap().child(
+        let mut ecc_row = h_flex().gap_1p5().items_center().flex_wrap().child(
             div()
-                .w(px(64.))
+                .w(px(58.))
                 .text_xs()
-                .text_color(rgb(MUTED))
+                .text_color(rgb(p.muted))
                 .child("容错级别"),
         );
         for (id, level, label) in [
+            ("qr-ecc-l", QrErrorLevel::L, "L 7%"),
             ("qr-ecc-m", QrErrorLevel::M, "M 15%"),
             ("qr-ecc-q", QrErrorLevel::Q, "Q 25%"),
             ("qr-ecc-h", QrErrorLevel::H, "H 30%"),
@@ -1506,15 +1680,90 @@ impl Toolbox {
             ));
         }
 
-        let mut logo_row = h_flex()
-            .gap_2()
+        let mut margin_row = h_flex()
+            .gap_1p5()
             .items_center()
             .flex_wrap()
             .child(
                 div()
-                    .w(px(64.))
+                    .w(px(58.))
                     .text_xs()
-                    .text_color(rgb(MUTED))
+                    .text_color(rgb(p.muted))
+                    .child("留白边距"),
+            )
+            .child(
+                Button::new("qr-margin-dec")
+                    .small()
+                    .compact()
+                    .outline()
+                    .label("-")
+                    .disabled(self.qr.margin == 0)
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.qr.margin = this.qr.margin.saturating_sub(1);
+                        this.sync_qr(cx);
+                    })),
+            )
+            .child(
+                div()
+                    .w(px(40.))
+                    .text_center()
+                    .font_family("Consolas")
+                    .text_xs()
+                    .text_color(rgb(p.ink))
+                    .child(format!("{} 格", self.qr.margin)),
+            )
+            .child(
+                Button::new("qr-margin-inc")
+                    .small()
+                    .compact()
+                    .outline()
+                    .label("+")
+                    .disabled(self.qr.margin >= 12)
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.qr.margin = (this.qr.margin + 1).min(12);
+                        this.sync_qr(cx);
+                    })),
+            )
+            .child(
+                Button::new("qr-margin-0")
+                    .small()
+                    .compact()
+                    .ghost()
+                    .label("无留白")
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.qr.margin = 0;
+                        this.sync_qr(cx);
+                    })),
+            )
+            .child(
+                Button::new("qr-margin-4")
+                    .small()
+                    .compact()
+                    .ghost()
+                    .label("标准 4")
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.qr.margin = 4;
+                        this.sync_qr(cx);
+                    })),
+            );
+        if self.qr.margin < 4 {
+            margin_row = margin_row.child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(p.warn))
+                    .child("留白小于 4 格可能影响扫码识别"),
+            );
+        }
+
+        let mut logo_row = h_flex()
+            .gap_1p5()
+            .items_center()
+            .flex_wrap()
+            .child(
+                div()
+                    .w(px(58.))
+                    .text_xs()
+                    .text_color(rgb(p.muted))
                     .child("中心图片"),
             )
             .child(
@@ -1522,7 +1771,7 @@ impl Toolbox {
                     .small()
                     .compact()
                     .outline()
-                    .icon(Icon::new(assets::IconName::ImagePlus).size(px(14.)))
+                    .icon(Icon::new(assets::IconName::ImagePlus).size(px(13.)))
                     .label("选择图片")
                     .on_click(cx.listener(|this, _, w, cx| this.pick_qr_logo(w, cx))),
             );
@@ -1532,7 +1781,7 @@ impl Toolbox {
                     .small()
                     .compact()
                     .ghost()
-                    .icon(Icon::new(assets::IconName::X).size(px(14.)))
+                    .icon(Icon::new(assets::IconName::X).size(px(13.)))
                     .label("移除")
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.qr.logo_bytes = None;
@@ -1544,7 +1793,7 @@ impl Toolbox {
         logo_row = logo_row.child(
             div()
                 .text_xs()
-                .text_color(rgb(if has_logo { GREEN } else { MUTED }))
+                .text_color(rgb(if has_logo { p.green } else { p.muted }))
                 .child(logo_status),
         );
 
@@ -1552,50 +1801,51 @@ impl Toolbox {
             .flex_1()
             .min_w_0()
             .h_full()
-            .gap_3()
-            .child(self.editor("二维码内容（文本 / 网址 · 实时生成）", &self.qr.input))
+            .gap_2p5()
+            .child(self.editor("二维码内容（文本 / 网址 · 实时生成）", &self.qr.input, cx))
             .child(
                 v_flex()
-                    .p_4()
-                    .gap_2p5()
+                    .p_3()
+                    .gap_2()
                     .rounded_xl()
                     .border_1()
-                    .border_color(rgb(LINE))
-                    .bg(rgb(0xffffff))
+                    .border_color(rgb(p.line))
+                    .bg(rgb(p.surface))
                     .child(size_row)
                     .child(ecc_row)
+                    .child(margin_row)
                     .child(logo_row),
             );
 
         let preview_body: AnyElement = if let Some(err) = &self.qr.error {
             div()
                 .text_sm()
-                .text_color(rgb(0xb74e42))
+                .text_color(rgb(p.danger))
                 .child(err.clone())
                 .into_any_element()
         } else if let Some(image) = &self.qr.preview {
             let meta = format!(
-                "{} × {} px · PNG · 容错 {ecc_label}",
-                self.qr.size, self.qr.size
+                "{} × {} px · PNG · 容错 {ecc_label} · 留白 {} 格",
+                self.qr.size, self.qr.size, self.qr.margin
             );
             v_flex()
                 .items_center()
-                .gap_3()
+                .gap_2p5()
                 .child(
                     div()
-                        .p_3()
+                        .p_2p5()
                         .rounded_xl()
                         .border_1()
-                        .border_color(rgb(LINE))
+                        .border_color(rgb(p.line))
                         .bg(rgb(0xffffff))
-                        .child(img(image.clone()).size(px(260.))),
+                        .child(img(image.clone()).size(px(220.))),
                 )
-                .child(div().text_xs().text_color(rgb(MUTED)).child(meta))
+                .child(div().text_xs().text_color(rgb(p.muted)).child(meta))
                 .into_any_element()
         } else {
             div()
                 .text_sm()
-                .text_color(rgb(MUTED))
+                .text_color(rgb(p.muted))
                 .child("输入内容后实时预览二维码")
                 .into_any_element()
         };
@@ -1604,59 +1854,75 @@ impl Toolbox {
             .flex_1()
             .min_w_0()
             .h_full()
-            .gap_2()
-            .child(div().text_sm().text_color(rgb(INK)).child("二维码预览"))
+            .gap_1p5()
+            .child(
+                div()
+                    .text_xs()
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(rgb(p.ink))
+                    .child("二维码预览"),
+            )
             .child(
                 v_flex()
                     .flex_1()
                     .min_h_0()
                     .rounded_xl()
                     .border_1()
-                    .border_color(rgb(LINE))
-                    .bg(rgb(0xf4f7f2))
+                    .border_color(rgb(p.line))
+                    .bg(rgb(p.raised))
                     .items_center()
                     .justify_center()
-                    .p_4()
+                    .p_3()
                     .child(preview_body),
             );
 
         v_flex()
             .flex_1()
             .min_h_0()
-            .gap_4()
-            .child(h_flex().flex_1().min_h_0().gap_4().child(left).child(right))
+            .gap_3()
+            .child(h_flex().flex_1().min_h_0().gap_3().child(left).child(right))
             .child(
                 h_flex()
                     .justify_between()
                     .child(
                         h_flex()
-                            .gap_2()
-                            .child(Button::new("clear").label("清空").on_click(cx.listener(
-                                |this, _, w, cx| {
-                                    this.qr.input.update(cx, |s, cx| s.set_value("", w, cx));
-                                    this.qr.logo_bytes = None;
-                                    this.qr.logo_name = None;
-                                    this.qr.png_bytes = None;
-                                    this.qr.preview = None;
-                                    this.qr.error = None;
-                                    this.status = "已清空".into();
-                                    this.error = false;
-                                    cx.notify();
-                                },
-                            )))
-                            .child(Button::new("qr-sample").label("填入示例").on_click(
-                                cx.listener(|this, _, w, cx| {
-                                    this.qr
-                                        .input
-                                        .update(cx, |s, cx| s.set_value(QR_SAMPLE, w, cx));
-                                    this.sync_qr(cx);
-                                }),
-                            )),
+                            .gap_1p5()
+                            .child(
+                                Button::new("clear")
+                                    .small()
+                                    .compact()
+                                    .label("清空")
+                                    .on_click(cx.listener(|this, _, w, cx| {
+                                        this.qr.input.update(cx, |s, cx| s.set_value("", w, cx));
+                                        this.qr.logo_bytes = None;
+                                        this.qr.logo_name = None;
+                                        this.qr.png_bytes = None;
+                                        this.qr.preview = None;
+                                        this.qr.error = None;
+                                        this.status = "已清空".into();
+                                        this.error = false;
+                                        cx.notify();
+                                    })),
+                            )
+                            .child(
+                                Button::new("qr-sample")
+                                    .small()
+                                    .compact()
+                                    .label("示例")
+                                    .on_click(cx.listener(|this, _, w, cx| {
+                                        this.qr
+                                            .input
+                                            .update(cx, |s, cx| s.set_value(QR_SAMPLE, w, cx));
+                                        this.sync_qr(cx);
+                                    })),
+                            ),
                     )
                     .child(
                         Button::new("qr-save")
-                            .label("保存图片 (PNG)")
-                            .icon(Icon::new(assets::IconName::Download).size(px(15.)))
+                            .small()
+                            .compact()
+                            .label("导出 PNG")
+                            .icon(Icon::new(assets::IconName::Download).size(px(13.)))
                             .primary()
                             .disabled(self.qr.png_bytes.is_none())
                             .on_click(cx.listener(|this, _, w, cx| this.save_qr_png(w, cx))),
@@ -1689,7 +1955,6 @@ impl Toolbox {
                 .spawn(async move { toolbox_core::process_image(&src, opts) })
                 .await;
             let _ = this.update_in(cx, move |this, w, cx| {
-                // Discard stale result if user changed options or cleared before completion.
                 if this.image_tool.job_id != job_id {
                     return;
                 }
@@ -1820,11 +2085,11 @@ impl Toolbox {
                     match std::fs::write(&path, &bytes) {
                         Ok(()) => {
                             this.error = false;
-                            this.status = format!("已保存图片：{}", path.display());
+                            this.status = format!("已导出图片：{}", path.display());
                         }
                         Err(e) => {
                             this.error = true;
-                            this.status = format!("保存图片失败：{e}");
+                            this.status = format!("导出图片失败：{e}");
                         }
                     }
                     cx.notify();
@@ -1834,11 +2099,12 @@ impl Toolbox {
     }
 
     pub(crate) fn render_image_page(&self, cx: &mut Context<Self>) -> AnyElement {
+        let p = self.palette();
         let mut fmt_row = h_flex().gap_1p5().items_center().flex_wrap().child(
             div()
-                .w(px(64.))
+                .w(px(58.))
                 .text_xs()
-                .text_color(rgb(MUTED))
+                .text_color(rgb(p.muted))
                 .child("输出格式"),
         );
         for (id, fmt, label) in [
@@ -1860,9 +2126,9 @@ impl Toolbox {
 
         let mut width_row = h_flex().gap_1p5().items_center().flex_wrap().child(
             div()
-                .w(px(64.))
+                .w(px(58.))
                 .text_xs()
-                .text_color(rgb(MUTED))
+                .text_color(rgb(p.muted))
                 .child("最大宽度"),
         );
         for (id, mw, label) in [
@@ -1884,12 +2150,12 @@ impl Toolbox {
         }
 
         let mut controls = v_flex()
-            .p_4()
-            .gap_2p5()
+            .p_3()
+            .gap_2()
             .rounded_xl()
             .border_1()
-            .border_color(rgb(LINE))
-            .bg(rgb(0xffffff))
+            .border_color(rgb(p.line))
+            .bg(rgb(p.surface))
             .child(
                 h_flex()
                     .gap_2()
@@ -1900,8 +2166,8 @@ impl Toolbox {
                             .small()
                             .compact()
                             .primary()
-                            .icon(Icon::new(assets::IconName::ImagePlus).size(px(14.)))
-                            .label("选择本地图片")
+                            .icon(Icon::new(assets::IconName::ImagePlus).size(px(13.)))
+                            .label("选择图片")
                             .on_click(cx.listener(|this, _, w, cx| this.pick_image_file(w, cx))),
                     )
                     .child(
@@ -1927,7 +2193,7 @@ impl Toolbox {
                             })),
                     )
                     .child(
-                        div().text_xs().text_color(rgb(MUTED)).child(
+                        div().text_xs().text_color(rgb(p.muted)).child(
                             self.image_tool
                                 .source_name
                                 .clone()
@@ -1941,9 +2207,9 @@ impl Toolbox {
         if self.image_tool.format == ImageOutputFormat::Jpeg {
             let mut q_row = h_flex().gap_1p5().items_center().child(
                 div()
-                    .w(px(64.))
+                    .w(px(58.))
                     .text_xs()
-                    .text_color(rgb(MUTED))
+                    .text_color(rgb(p.muted))
                     .child("JPG 质量"),
             );
             for (id, q, label) in [
@@ -1969,9 +2235,13 @@ impl Toolbox {
             .flex_1()
             .min_w_0()
             .h_full()
-            .gap_3()
+            .gap_2p5()
             .child(controls)
-            .child(self.editor("Base64 / Data URL（双向）", &self.image_tool.base64_input));
+            .child(self.editor(
+                "Base64 / Data URL（双向）",
+                &self.image_tool.base64_input,
+                cx,
+            ));
 
         let preview: AnyElement = if let Some(img_handle) = &self.image_tool.preview {
             let info_text = self
@@ -1992,22 +2262,22 @@ impl Toolbox {
                 .unwrap_or_default();
             v_flex()
                 .items_center()
-                .gap_3()
+                .gap_2p5()
                 .child(
                     div()
-                        .p_3()
+                        .p_2p5()
                         .rounded_xl()
                         .border_1()
-                        .border_color(rgb(LINE))
-                        .bg(rgb(0xffffff))
-                        .child(img(img_handle.clone()).max_w(px(300.)).max_h(px(260.))),
+                        .border_color(rgb(p.line))
+                        .bg(rgb(p.surface))
+                        .child(img(img_handle.clone()).max_w(px(280.)).max_h(px(220.))),
                 )
-                .child(div().text_xs().text_color(rgb(MUTED)).child(info_text))
+                .child(div().text_xs().text_color(rgb(p.muted)).child(info_text))
                 .into_any_element()
         } else {
             div()
                 .text_sm()
-                .text_color(rgb(MUTED))
+                .text_color(rgb(p.muted))
                 .child("选择本地图片或粘贴 Base64 解码后在此预览")
                 .into_any_element()
         };
@@ -2016,51 +2286,63 @@ impl Toolbox {
             .flex_1()
             .min_w_0()
             .h_full()
-            .gap_2()
-            .child(div().text_sm().text_color(rgb(INK)).child("图片预览"))
+            .gap_1p5()
+            .child(
+                div()
+                    .text_xs()
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(rgb(p.ink))
+                    .child("图片预览"),
+            )
             .child(
                 v_flex()
                     .flex_1()
                     .min_h_0()
                     .rounded_xl()
                     .border_1()
-                    .border_color(rgb(LINE))
-                    .bg(rgb(0xf4f7f2))
+                    .border_color(rgb(p.line))
+                    .bg(rgb(p.raised))
                     .items_center()
                     .justify_center()
-                    .p_4()
+                    .p_3()
                     .child(preview),
             );
 
         v_flex()
             .flex_1()
             .min_h_0()
-            .gap_4()
-            .child(h_flex().flex_1().min_h_0().gap_4().child(left).child(right))
+            .gap_3()
+            .child(h_flex().flex_1().min_h_0().gap_3().child(left).child(right))
             .child(
                 h_flex()
                     .justify_between()
-                    .child(Button::new("clear").label("清空").on_click(cx.listener(
-                        |this, _, w, cx| {
-                            this.image_tool.job_id = this.image_tool.job_id.wrapping_add(1);
-                            this.image_tool.source_name = None;
-                            this.image_tool.source_bytes = None;
-                            this.image_tool.result = None;
-                            this.image_tool.preview = None;
-                            this.image_tool.error = None;
-                            this.image_tool
-                                .base64_input
-                                .update(cx, |s, cx| s.set_value("", w, cx));
-                            this.error = false;
-                            this.status = "已清空".into();
-                            cx.notify();
-                        },
-                    )))
+                    .child(
+                        Button::new("clear")
+                            .small()
+                            .compact()
+                            .label("清空")
+                            .on_click(cx.listener(|this, _, w, cx| {
+                                this.image_tool.job_id = this.image_tool.job_id.wrapping_add(1);
+                                this.image_tool.source_name = None;
+                                this.image_tool.source_bytes = None;
+                                this.image_tool.result = None;
+                                this.image_tool.preview = None;
+                                this.image_tool.error = None;
+                                this.image_tool
+                                    .base64_input
+                                    .update(cx, |s, cx| s.set_value("", w, cx));
+                                this.error = false;
+                                this.status = "已清空".into();
+                                cx.notify();
+                            })),
+                    )
                     .child(
                         h_flex()
-                            .gap_2()
+                            .gap_1p5()
                             .child(
                                 Button::new("img-copy-b64")
+                                    .small()
+                                    .compact()
                                     .outline()
                                     .label("复制 Base64")
                                     .disabled(self.image_tool.result.is_none())
@@ -2073,8 +2355,10 @@ impl Toolbox {
                             )
                             .child(
                                 Button::new("img-save")
-                                    .label("保存图片")
-                                    .icon(Icon::new(assets::IconName::Download).size(px(15.)))
+                                    .small()
+                                    .compact()
+                                    .label("导出图片")
+                                    .icon(Icon::new(assets::IconName::Download).size(px(13.)))
                                     .primary()
                                     .disabled(self.image_tool.result.is_none())
                                     .on_click(cx.listener(|this, _, w, cx| {

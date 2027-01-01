@@ -3,9 +3,10 @@ use super::{JsonViewMode, Page, Toolbox};
 use gpui_kit::component::Root;
 use gpui_kit::test::TestWindowExt;
 use gpui_kit::{px, size, AppContext, TestAppContext};
+use toolbox_core::QrErrorLevel;
 
 #[gpui_kit::test]
-fn all_twelve_pages_render_and_core_actions_work(cx: &mut TestAppContext) {
+fn all_fifteen_pages_render_and_core_actions_work(cx: &mut TestAppContext) {
     cx.update(gpui_kit::init);
     let mut view = None;
     let (_, cx) = cx.add_window_view(|window, cx| {
@@ -15,7 +16,24 @@ fn all_twelve_pages_render_and_core_actions_work(cx: &mut TestAppContext) {
     });
     let view = view.unwrap();
 
-    // 1. JSON Workbench: compress, copy, YAML, TOML, CodeGen (Java & Rust), XML, unescape
+    // 0. Dark / Light theme toggle
+    cx.update(|window, cx| {
+        window.render_frame(cx);
+        window.click("theme-toggle", cx);
+        window.render_frame(cx);
+    });
+    view.read_with(cx, |ui, _| {
+        assert!(ui.prefs.dark_mode);
+    });
+    cx.update(|window, cx| {
+        window.click("theme-toggle", cx);
+        window.render_frame(cx);
+    });
+    view.read_with(cx, |ui, _| {
+        assert!(!ui.prefs.dark_mode);
+    });
+
+    // 1. JSON Workbench: compress, copy, YAML, TOML, CodeGen (Java & Rust)
     cx.update(|window, cx| {
         window.render_frame(cx);
         window.click("json-compact", cx);
@@ -55,7 +73,7 @@ fn all_twelve_pages_render_and_core_actions_work(cx: &mut TestAppContext) {
         assert!(ui.json.convert_error.is_some());
     });
 
-    // 2. Encode, Regex, Diff classic operations
+    // 2. Encode (live & category switch), Regex, Diff (run & swap)
     for (page, expected) in [
         (Page::Encode, "SGVsbG8s"),
         (Page::Regex, "hello@example.com"),
@@ -82,7 +100,37 @@ fn all_twelve_pages_render_and_core_actions_work(cx: &mut TestAppContext) {
         });
     }
 
-    // 3. Pipeline, JWT, Generator, Timestamp, Cron, Convert
+    // Encode category switch to Hashes -> MD5 auto-updates
+    cx.update(|window, cx| {
+        view.update(cx, |ui, cx| {
+            ui.page = Page::Encode;
+            cx.notify();
+        });
+        window.render_frame(cx);
+        window.click(("encode-group", 1usize), cx);
+    });
+    cx.run_until_parked();
+    view.read_with(cx, |ui, cx| {
+        assert_eq!(ui.encode_op, "MD5");
+        assert_eq!(ui.encode_out.read(cx).value().len(), 32);
+    });
+
+    // Diff swap reverses added/removed lines
+    cx.update(|window, cx| {
+        view.update(cx, |ui, cx| {
+            ui.page = Page::Diff;
+            cx.notify();
+        });
+        window.render_frame(cx);
+        window.click("diff-swap", cx);
+    });
+    cx.run_until_parked();
+    view.read_with(cx, |ui, cx| {
+        assert!(ui.diff_out.read(cx).value().contains("+Hello, world!"));
+        assert!(!ui.diff_lines.is_empty());
+    });
+
+    // 3. Pipeline, JWT, Generator (list & raw), Timestamp, Cron, Convert
     cx.update(|window, cx| {
         view.update(cx, |ui, cx| {
             ui.page = Page::Pipeline;
@@ -123,9 +171,14 @@ fn all_twelve_pages_render_and_core_actions_work(cx: &mut TestAppContext) {
         window.click("gen-uuid7", cx);
         window.render_frame(cx);
         window.click("gen-c-10", cx);
+        window.render_frame(cx);
+        window.click(("gen-copy-row", 0usize), cx);
+        window.click("gen-mode-raw", cx);
     });
     view.read_with(cx, |ui, cx| {
         assert_eq!(ui.generator.output.read(cx).value().lines().count(), 10);
+        assert!(!ui.generator.list_mode);
+        assert!(ui.status.contains("已复制"));
     });
 
     cx.update(|window, cx| {
@@ -165,6 +218,76 @@ fn all_twelve_pages_render_and_core_actions_work(cx: &mut TestAppContext) {
             ui.convert.color_result.as_ref().unwrap().rgb,
             "rgb(40, 116, 90)"
         );
+    });
+
+    // 4. QR Code ECC L and margin controls
+    cx.update(|window, cx| {
+        view.update(cx, |ui, cx| {
+            ui.page = Page::QrCode;
+            cx.notify();
+        });
+        window.render_frame(cx);
+        window.click("qr-ecc-l", cx);
+        window.click("qr-margin-0", cx);
+        window.render_frame(cx);
+    });
+    view.read_with(cx, |ui, _| {
+        assert_eq!(ui.qr.ecc, QrErrorLevel::L);
+        assert_eq!(ui.qr.margin, 0);
+        assert!(ui.qr.png_bytes.is_some());
+    });
+
+    // 5. Writing tools: Notepad, Markdown, Todo
+    cx.update(|window, cx| {
+        view.update(cx, |ui, cx| {
+            ui.page = Page::Notepad;
+            cx.notify();
+        });
+        window.render_frame(cx);
+        window.click("notepad-add-tab", cx);
+        window.render_frame(cx);
+        window.click("notepad-stamp", cx);
+        window.click("notepad-lines", cx);
+    });
+    view.read_with(cx, |ui, cx| {
+        assert_eq!(ui.notepad.doc.tabs.len(), 2);
+        assert!(!ui.notepad.editor.read(cx).value().is_empty());
+        assert!(!ui.prefs.notepad_line_numbers);
+    });
+
+    cx.update(|window, cx| {
+        view.update(cx, |ui, cx| {
+            ui.page = Page::Markdown;
+            cx.notify();
+        });
+        window.render_frame(cx);
+        window.click("md-preview-only", cx);
+        window.render_frame(cx);
+    });
+    view.read_with(cx, |ui, _| {
+        assert!(ui.markdown.preview_only);
+        assert!(!ui.markdown.blocks.is_empty());
+    });
+
+    cx.update(|window, cx| {
+        view.update(cx, |ui, cx| {
+            ui.page = Page::Todo;
+            ui.todo
+                .composer
+                .update(cx, |s, cx| s.set_value("完成桌面端对齐", window, cx));
+            cx.notify();
+        });
+        window.render_frame(cx);
+        window.click("todo-add", cx);
+        window.render_frame(cx);
+    });
+    view.read_with(cx, |ui, _| {
+        assert!(ui
+            .todo
+            .doc
+            .tasks
+            .iter()
+            .any(|item| item.text == "完成桌面端对齐"));
     });
 }
 
@@ -263,7 +386,13 @@ fn qr_and_image_tool_async_file_pickers_work_headless(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn controls_fit_minimum_and_default_window_sizes(cx: &mut TestAppContext) {
     cx.update(gpui_kit::init);
-    for (width, height) in [(1100., 700.), (1320., 860.)] {
+    for (width, height) in [
+        (960., 540.),
+        (982.8, 505.12),
+        (1100., 600.),
+        (1120., 720.),
+        (1320., 860.),
+    ] {
         let mut view = None;
         let handle = cx.open_window(size(px(width), px(height)), |window, cx| {
             let ui = cx.new(|cx| Toolbox::new(window, cx));
@@ -281,16 +410,19 @@ fn controls_fit_minimum_and_default_window_sizes(cx: &mut TestAppContext) {
                 let ids: Vec<&str> = match page {
                     Page::Json => vec!["clear", "copy", "json-compact", "json-copy", "json-code"],
                     Page::Pipeline => vec!["clear", "copy", "pipe-preset-url-b64-json"],
-                    Page::Diff => vec!["clear", "copy"],
+                    Page::Diff => vec!["clear", "copy", "diff-swap"],
                     Page::Encode => vec!["clear", "copy", "encode-file-hash"],
                     Page::Jwt => vec!["clear", "copy"],
-                    Page::Generator => vec!["gen-run", "copy", "gen-uuid4"],
+                    Page::Generator => vec!["gen-run", "copy", "gen-uuid4", "gen-mode-list"],
                     Page::Timestamp => vec!["clear", "copy", "ts-refresh"],
                     Page::Regex => vec!["clear", "copy"],
                     Page::Cron => vec!["copy", "cron-5m"],
                     Page::Convert => vec!["rad-10", "copy-hex-col"],
-                    Page::QrCode => vec!["clear", "qr-pick-logo", "qr-save"],
+                    Page::QrCode => vec!["clear", "qr-pick-logo", "qr-save", "qr-ecc-l"],
                     Page::ImageTool => vec!["clear", "img-pick", "img-save"],
+                    Page::Notepad => vec!["notepad-add-tab", "notepad-lines", "copy", "clear"],
+                    Page::Markdown => vec!["md-preview-only", "md-import", "copy", "clear"],
+                    Page::Todo => vec!["todo-filter-all", "todo-add", "todo-export"],
                 };
                 for id in ids {
                     let control = window.find(id);
