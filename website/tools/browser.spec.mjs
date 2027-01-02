@@ -3,6 +3,157 @@ import path from "node:path";
 import { readFile } from "node:fs/promises";
 import { PDFDocument } from "pdf-lib";
 import { unzipSync } from "fflate";
+test("screen color picking switches modes and updates HEX RGB HSL in all languages", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.EyeDropper = class {
+      open() {
+        window.pickerCalls = (window.pickerCalls || 0) + 1;
+        return Promise.resolve({ sRGBHex: "#123456" });
+      }
+    };
+  });
+  for (const [prefix, title] of [["zh-CN/", "屏幕取色"], ["", "Pick screen color"], ["ja/", "画面から色を取得"]]) {
+    await page.goto(`/${prefix}tools/convert/`);
+    await expect(page.locator("#status")).toContainText(/Done|完成|完了/);
+    await expect(page.locator("#pick-screen-color")).toHaveText(title);
+    expect(await page.evaluate(() => window.pickerCalls || 0)).toBe(0);
+    await page.locator("#pick-screen-color").click();
+    await expect(page.locator("#action")).toHaveValue("color");
+    await expect(page.locator("#base")).toBeHidden();
+    await expect(page.locator("#input")).toHaveValue("#123456");
+    await expect(page.locator("#preview")).toContainText("#123456");
+    await expect(page.locator("#preview")).toContainText("rgb(18, 52, 86)");
+    await expect(page.locator("#preview")).toContainText("hsl(");
+    await expect(page.locator("#color-palette")).toHaveValue("#123456");
+    await expect(page.locator("#pick-screen-color")).toBeEnabled();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator("#tools-theme-toggle").click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect(page.locator("#pick-screen-color")).toBeVisible();
+    await page.setViewportSize({ width: 1440, height: 900 });
+  }
+});
+
+test("screen picker cancellation, failure and late results keep current input safe", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.EyeDropper = class {
+      open({ signal }) {
+        window.pickerSignal = signal;
+        if (window.pickMode === "cancel") return Promise.reject(new DOMException("Cancelled", "AbortError"));
+        if (window.pickMode === "error") return Promise.reject(new Error("Unavailable"));
+        return new Promise(resolve => { window.resolveColor = resolve; });
+      }
+    };
+  });
+  await page.goto("/zh-CN/tools/convert/");
+  await expect(page.locator("#status")).toContainText("完成");
+  const previousOutput = await page.locator("#output").inputValue();
+  for (const [mode, message] of [["cancel", "已取消取色"], ["error", "取色失败"]]) {
+    await page.evaluate(mode => { window.pickMode = mode; }, mode);
+    await page.locator("#pick-screen-color").click();
+    await expect(page.locator("#status")).toContainText(message);
+    await expect(page.locator("#input")).toHaveValue("255");
+    await expect(page.locator("#output")).toHaveValue(previousOutput);
+    await expect(page.locator("#pick-screen-color")).toBeEnabled();
+  }
+  await page.evaluate(() => { window.pickMode = "pending"; });
+  await page.locator("#pick-screen-color").click();
+  await expect(page.locator("#pick-screen-color")).toBeDisabled();
+  await page.locator("#clear").click();
+  expect(await page.evaluate(() => window.pickerSignal.aborted)).toBe(true);
+  await page.evaluate(() => window.resolveColor({ sRGBHex: "#abcdef" }));
+  await expect(page.locator("#input")).toHaveValue("");
+  await expect(page.locator("#output")).toHaveValue("");
+  await expect(page.locator("#status")).toContainText("已清空");
+  await expect(page.locator("#pick-screen-color")).toBeEnabled();
+});
+
+test("unsupported browsers retain a localized palette and working conversions", async ({ page }) => {
+  await page.addInitScript(() => { window.EyeDropper = undefined; });
+  for (const prefix of ["", "zh-CN/", "ja/"]) {
+    await page.goto(`/${prefix}tools/convert/`);
+    await expect(page.locator("#pick-screen-color")).toBeDisabled();
+    await expect(page.locator("#screen-color-hint")).toBeVisible();
+    await page.locator("#color-palette").evaluate(el => {
+      el.value = "#aabbcc";
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await expect(page.locator("#input")).toHaveValue("#aabbcc");
+    await expect(page.locator("#action")).toHaveValue("color");
+    await expect(page.locator("#preview")).toContainText("#aabbcc");
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.setViewportSize({ width: 1440, height: 900 });
+  }
+});
+
+test("Japanese pages expose localized navigation, metadata and all fifteen tools", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  for (const route of ["", "download/", "changelog/", "tools/"]) {
+    await page.goto("/ja/" + route);
+    await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://toolbox.microapp.store/ja/" + route);
+    await expect(page.locator('link[hreflang="ja"]')).toHaveAttribute("href", "https://toolbox.microapp.store/ja/" + route);
+    await expect(page.locator('.language-menu a[hreflang="en"]')).toHaveAttribute("href", "/" + route);
+    await expect(page.locator('.language-menu a[hreflang="zh-CN"]')).toHaveAttribute("href", "/zh-CN/" + route);
+    await expect(page.locator(".site-header")).toContainText("オンラインツール");
+  }
+  const links = await page.locator(".tool-card").evaluateAll(nodes => nodes.map(node => node.getAttribute("href")));
+  expect(links).toHaveLength(15);
+  for (const url of links) {
+    await page.goto(url);
+    await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");
+    await expect(page.locator(".tool-help summary")).toHaveText("使い方と制限");
+    await expect(page.locator("#tools-theme-toggle")).toHaveText("☾ ダークモード");
+    await page.locator("#tools-theme-toggle").click();
+    await expect(page.locator("#tools-theme-toggle")).toHaveText("☀ ライトモード");
+    await page.locator("#tools-theme-toggle").click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.setViewportSize({ width: 1440, height: 900 });
+  }
+  expect(errors).toEqual([]);
+});
+
+test("Japanese writing tools retain drafts across languages and translate dynamic labels and search", async ({ page }) => {
+  await page.goto("/ja/tools/notepad/");
+  await expect(page.locator(".notepad-tab.active")).toContainText("メモ 1");
+  await fillInput(page, "note-text", "日本語のメモ\n二行目");
+  await expect(page.locator("#note-state")).toContainText("端末に保存済み");
+  await expect(page.locator("#note-stats")).toContainText("2 行");
+  await expect(page.locator("#note-cursor")).toContainText("2 行、4 列");
+  await page.locator("#note-add-tab").click();
+  await expect(page.locator(".notepad-tab.active")).toContainText("メモ 2");
+  await page.locator("#note-find").click();
+  await expect(page.locator(".cm-search")).toContainText("すべて置換");
+  await page.locator(".cm-search").press("Escape");
+  await page.locator(".notepad-tab-btn").first().click();
+  await page.goto("/zh-CN/tools/notepad/");
+  await expect(page.locator("#note-text")).toHaveValue("日本語のメモ\n二行目");
+  await page.goto("/ja/tools/markdown/");
+  await expect(page.locator("#md-preview h1")).toHaveText("Markdown エディター");
+  await page.goto("/ja/tools/todos/");
+  await page.locator("#todo-input").fill("日語対応を確認する");
+  await page.locator("#todo-input").press("Enter");
+  await expect(page.locator("#todo-counts")).toHaveText("未完了 1 件・完了 0 件");
+  await page.locator('#todo-list input[type="checkbox"]').check();
+  await expect(page.locator("#todo-counts")).toHaveText("未完了 0 件・完了 1 件");
+});
+
+test("Japanese developer tools execute and show localized errors", async ({ page }) => {
+  for (const tool of ["json", "encoding", "jwt", "uuid", "timestamp", "regex", "diff", "convert", "qrcode"]) {
+    await page.goto(`/ja/tools/${tool}/`);
+    if (tool === "regex" || tool === "diff") await page.locator("#run").click();
+    await expect(page.locator("#status")).toContainText("完了・端末内で処理");
+    if (tool === "qrcode") await expect(page.locator("canvas")).toHaveCount(1);
+    else expect(await page.locator("#output").inputValue()).not.toBe("");
+  }
+  await page.goto("/ja/tools/jwt/");
+  await fillInput(page, "input", "invalid");
+  await expect(page.locator("#status")).toHaveText("JWT の形式が無効です");
+});
+
 test("encoding runs live, JSON controls share a row, and Compare sits between diff sources", async ({ page }) => {
   await page.goto("/zh-CN/tools/encoding/");
   await expect(page.locator("#tool-app")).toHaveAttribute("data-ready", "true");

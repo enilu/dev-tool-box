@@ -135,5 +135,6 @@
   "Expand to fifteen local desktop tools by adding a native multi-tab Notepad with line numbers and text cleanup, a split-view Markdown editor with live preview, and a local To-Do list with JSON backup import/export.": "扩展为十五项本地桌面工具，新增带行号与文本整理的多标签记事本、分栏实时预览 Markdown 编辑器，以及支持 JSON 备份导入导出的本地待办事项。",
   "Add persisted light and dark theme switching, compact single-line page headers, live editor line/character/byte counts and multi-display safe initial window sizing.": "新增可持久化的浅色 / 暗黑模式切换、单行紧凑页头、编辑器实时行/字符/字节统计与多屏自适应初始窗口尺寸。",
   "Upgrade Encoding & Hashes with grouped live updates and conditional masked secret inputs, Text Diff with side-by-side inputs plus color-coded Unified Diff output, UUID with per-row copy list mode, and QR codes with L-level correction and 0–12 module margins.": "升级编码与哈希（分组实时更新与按需显隐密钥）、文本对比（上方并排编辑与下方彩色 Unified Diff）、UUID（列表逐条复制模式）以及二维码（L 级容错与 0–12 格可调留白）。",
-  "Persist theme preferences and writing tool drafts locally under %LOCALAPPDATA%\\DevToolbox\\ while keeping developer tool sessions in memory only.": "将主题偏好与文档写作草稿自动保存在本机 %LOCALAPPDATA%\\DevToolbox\\ 目录，开发工具会话仍仅保留在内存中。"
+  "Persist theme preferences and writing tool drafts locally under %LOCALAPPDATA%\\DevToolbox\\ while keeping developer tool sessions in memory only.": "将主题偏好与文档写作草稿自动保存在本机 %LOCALAPPDATA%\\DevToolbox\\ 目录，开发工具会话仍仅保留在内存中。",
+  "Add Japanese interface and localized documentation across the desktop app and website, with all fifteen online tools available in Japanese alongside English and Simplified Chinese.": "为桌面应用和网站增加日文界面与本地化文档，15 个在线工具在英文、简体中文之外同步支持日文。"
 }

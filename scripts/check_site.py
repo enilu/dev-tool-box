@@ -103,6 +103,9 @@ def check(root):
         if language == 'zh-CN' and route == '':
             assert '>打开在线工具<' in source and '>Open online tools<' not in source, path
             assert '>下载与校验<' in source, path
+        if language == 'ja' and route == '':
+            assert '>オンラインツールを開く<' in source and '>Open online tools<' not in source, path
+            assert '>ダウンロードとチェックサム<' in source, path
         if active:
             assert parser.style_nonce and f"'nonce-{parser.style_nonce}'" in parser.csp, path
             assert "style-src-attr 'unsafe-inline'" in parser.csp, path

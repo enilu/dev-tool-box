@@ -1,6 +1,6 @@
 # Dev Toolbox
 
-English | [简体中文](README.zh-CN.md)
+English | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
 <img src="apps/desktop/resources/dev-toolbox-icon.png" width="72" alt="Dev Toolbox icon">
 
@@ -8,7 +8,7 @@ English | [简体中文](README.zh-CN.md)
 
 [Website](https://toolbox.microapp.store/) · [Online Tools](https://toolbox.microapp.store/tools/) · [Download](https://toolbox.microapp.store/download/) · [Changelog](https://toolbox.microapp.store/changelog/)
 
-Inspired by [Hexa](https://github.com/enilu/hexa) for its component choices, workspace layout and open-source release practices. No JRE, Node.js or WebView required to run the desktop app.
+No JRE, Node.js or WebView required to run the desktop app.
 
 ## Run
 
@@ -21,6 +21,12 @@ cargo run --locked -p dev-tool-box
 ```
 
 The toolchain is pinned to Rust 1.100.1 and GPUI Kit to 0.13.0. The executable is written to `dist/windows/DevToolbox.exe`. The first build downloads dependencies.
+
+## Languages
+
+The desktop app supports Simplified Chinese, English and Japanese. Choose a language at the bottom of the sidebar; the setting is saved locally and restored on the next launch. Existing installations keep Chinese until another language is selected. Switching updates interface labels, input hints, status messages and generated date/Cron descriptions while preserving your input, notes and tasks. Japanese uses the Windows Yu Gothic UI font.
+
+The website also supports all three languages: [English](https://toolbox.microapp.store/), [简体中文](https://toolbox.microapp.store/zh-CN/) and [日本語](https://toolbox.microapp.store/ja/).
 
 ## Features
 
@@ -37,7 +43,7 @@ The toolchain is pinned to Rust 1.100.1 and GPUI Kit to 0.13.0. The executable i
 - **Developer utilities**:
   - **Timestamps**: batch conversion between Unix seconds/milliseconds/microseconds and local/UTC/ISO 8601 dates, with shortcuts to copy the current time.
   - **Regex Extractor**: extract all matches using Rust regex syntax; lookaround and backreferences are not supported.
-  - **Cron Parser**: parse standard and Spring/Quartz expressions with 5, 6 or 7 fields, display a Chinese explanation, and preview the next 10 trigger times.
+  - **Cron Parser**: parse standard and Spring/Quartz expressions with 5, 6 or 7 fields, display an explanation in the selected interface language, and preview the next 10 trigger times.
   - **Number Bases & Colors**: convert between binary, octal, decimal and hexadecimal, and between HEX/RGB/HSL colors with a live swatch.
 - **Image tools**:
   - **QR Codes**: generate high-contrast QR codes with custom dimensions, `L/M/Q/H` error correction, margins of `0–12` modules, an optional center logo and PNG export. Margins below 4 modules display a scanning warning.
@@ -47,7 +53,7 @@ The toolchain is pinned to Rust 1.100.1 and GPUI Kit to 0.13.0. The executable i
   - **Markdown Editor**: edit alongside a live native GPUI preview supporting headings, bold/italic text, inline code, links, quotes, lists, tables, code blocks and horizontal rules. Includes a preview-only mode, `.md` import/export and local autosave.
   - **To-Do List**: press Enter in the bottom input to add tasks; filter and count all, active or completed items; edit inline, view creation timestamps, clear completed tasks, and import/export JSON backups compatible with the web version.
 
-All processing is local, with no uploads or telemetry. Theme preferences and writing data are saved under `%LOCALAPPDATA%\DevToolbox\`. Input text in the other developer tools stays in memory and is discarded when the app closes.
+All processing is local, with no uploads or telemetry. Language and theme preferences and writing data are saved under `%LOCALAPPDATA%\DevToolbox\`. Input text in the other developer tools stays in memory and is discarded when the app closes.
 
 `Ctrl+Enter` runs the current tool's default action; `Ctrl+Q` quits. Text tools accept up to 2 MB of input.
 
@@ -80,7 +86,7 @@ Run background tests without opening a native window or interacting with the sys
 ./scripts/Test-Background.ps1
 ```
 
-The `headless-tests` feature uses GPUI's in-memory TestPlatform to render real components and dispatch virtual events. It covers all 15 tool pages, theme switching, asynchronous file pickers, error states and control bounds at multiple window sizes.
+The `headless-tests` feature uses GPUI's in-memory TestPlatform to render real components and dispatch virtual events. It covers all 15 tool pages, language and theme switching, saved language restoration, asynchronous file pickers, error states and control bounds at multiple window sizes in all three languages.
 
 ## Windows installer and releases
 

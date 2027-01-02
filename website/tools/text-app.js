@@ -1,6 +1,5 @@
+import { t, localizeMessage } from "./i18n.js";
 import { setupWorkspace } from "./workspace.js";
-const zh = document.documentElement.lang === "zh-CN";
-const t = (en, cn) => zh ? cn : en;
 const host = document.querySelector("#tool-app"), tool = host.dataset.tool;
 const liveTool = ["json", "encoding", "jwt", "timestamp", "convert", "qrcode"].includes(tool);
 host.inert = true;
@@ -239,7 +238,7 @@ if (tool === "encoding") {
 const statusEl = el("p", t("Ready. Inputs stay in this browser.", "就绪。输入仅在当前浏览器中处理。"), { id: "status", role: "status", "aria-live": "polite" });
 host.append(statusEl);
 function status(text, error = false) {
-  statusEl.textContent = text;
+  statusEl.textContent = localizeMessage(text);
   statusEl.classList.toggle("tool-error", error);
 }
 function stop() {
@@ -398,7 +397,7 @@ window.addEventListener("pageshow", (event) => {
   if (event.persisted && liveTool) execute();
 });
 if (runButton) runButton.disabled = true;
-workbench = await setupWorkspace({ host, toolbar, grid, inputPanel, outputPanel, input, output, preview, buttons, status, execute, onInputChange: scheduleLive });
+workbench = await setupWorkspace({ host, toolbar, grid, inputPanel, outputPanel, input, output, preview, buttons, status, execute, syncConditionalFields, onInputChange: scheduleLive });
 if (runButton) runButton.disabled = false;
 host.dataset.ready = "true";
 host.inert = false;

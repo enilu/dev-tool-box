@@ -204,8 +204,8 @@ impl Toolbox {
             .small()
             .compact()
             .icon(Icon::new(icon).size(px(13.)))
-            .label(label)
-            .tooltip(tip);
+            .label(self.tr(label))
+            .tooltip(self.tr(tip));
         if active {
             btn.primary()
         } else if accent {
@@ -426,7 +426,7 @@ impl Toolbox {
                     )
                     .child(
                         Checkbox::new("json-keep-escapes")
-                            .label("保留转义")
+                            .label(self.tr("保留转义"))
                             .checked(self.json.keep_escapes)
                             .on_click(cx.listener(|this, checked: &bool, w, cx| {
                                 this.json.keep_escapes = *checked;
@@ -442,7 +442,12 @@ impl Toolbox {
                 .gap_1()
                 .flex_wrap()
                 .items_center()
-                .child(div().text_xs().text_color(rgb(p.muted)).child("目标语言："));
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(rgb(p.muted))
+                        .child(self.tr("目标语言：")),
+                );
             for (id, lang) in [
                 ("code-java", CodeLang::Java),
                 ("code-go", CodeLang::Go),
@@ -451,7 +456,10 @@ impl Toolbox {
                 ("code-py", CodeLang::Python),
                 ("code-kt", CodeLang::Kotlin),
             ] {
-                let b = Button::new(id).small().compact().label(lang.label());
+                let b = Button::new(id)
+                    .small()
+                    .compact()
+                    .label(self.tr(lang.label()));
                 let b = if self.json.code_lang == lang {
                     b.primary()
                 } else {
@@ -700,14 +708,14 @@ impl Toolbox {
                                 .text_sm()
                                 .font_weight(FontWeight::BOLD)
                                 .text_color(rgb(p.danger))
-                                .child("JSON 语法有误"),
+                                .child(self.tr("JSON 语法有误")),
                         )
                         .child(
                             div()
                                 .font_family("Consolas")
                                 .text_xs()
                                 .text_color(rgb(p.danger_text))
-                                .child(err.clone()),
+                                .child(self.tr(err.clone())),
                         )
                         .child(div().text_xs().text_color(rgb(p.muted)).child(
                             "提示：若内容含转义引号 \\\"，可取消勾选「保留转义」；若是 YAML/TOML，可点下方「YAML→JSON / TOML→JSON」。",
@@ -732,14 +740,14 @@ impl Toolbox {
                                 .text_sm()
                                 .font_weight(FontWeight::BOLD)
                                 .text_color(rgb(p.warn))
-                                .child(format!("无法转换为 {mode_label}")),
+                                .child(self.tr(format!("无法转换为 {mode_label}"))),
                         )
                         .child(
                             div()
                                 .font_family("Consolas")
                                 .text_xs()
                                 .text_color(rgb(p.warn_text))
-                                .child(err.clone()),
+                                .child(self.tr(err.clone())),
                         ),
                 )
                 .into_any_element()
@@ -757,7 +765,7 @@ impl Toolbox {
                 .p_5()
                 .text_sm()
                 .text_color(rgb(p.muted))
-                .child("在左侧输入或粘贴 JSON，右侧将实时解析并彩色高亮展示")
+                .child(self.tr("在左侧输入或粘贴 JSON，右侧将实时解析并彩色高亮展示"))
                 .into_any_element()
         };
 
@@ -774,9 +782,14 @@ impl Toolbox {
                             .text_xs()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(rgb(p.ink))
-                            .child("解析与视图"),
+                            .child(self.tr("解析与视图")),
                     )
-                    .child(div().text_xs().text_color(rgb(p.muted)).child(mode_label)),
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(rgb(p.muted))
+                            .child(self.tr(mode_label)),
+                    ),
             )
             .child(
                 v_flex()
@@ -814,7 +827,7 @@ impl Toolbox {
                                 Button::new("clear")
                                     .small()
                                     .compact()
-                                    .label("清空")
+                                    .label(self.tr("清空"))
                                     .on_click(cx.listener(|this, _, w, cx| {
                                         this.json_in.update(cx, |s, cx| s.set_value("", w, cx));
                                         this.json_out.update(cx, |s, cx| s.set_value("", w, cx));
@@ -832,7 +845,7 @@ impl Toolbox {
                                 Button::new("back")
                                     .small()
                                     .compact()
-                                    .label("结果用作输入")
+                                    .label(self.tr("结果用作输入"))
                                     .on_click(cx.listener(|this, _, w, cx| {
                                         let v = this.json_out.read(cx).value();
                                         this.json_in.update(cx, |s, cx| s.set_value(v, w, cx));
@@ -844,7 +857,7 @@ impl Toolbox {
                                     .small()
                                     .compact()
                                     .outline()
-                                    .label("YAML→JSON")
+                                    .label(self.tr("YAML→JSON"))
                                     .on_click(cx.listener(|this, _, w, cx| {
                                         this.import_alt_format(false, w, cx)
                                     })),
@@ -854,7 +867,7 @@ impl Toolbox {
                                     .small()
                                     .compact()
                                     .outline()
-                                    .label("TOML→JSON")
+                                    .label(self.tr("TOML→JSON"))
                                     .on_click(cx.listener(|this, _, w, cx| {
                                         this.import_alt_format(true, w, cx)
                                     })),
@@ -865,7 +878,7 @@ impl Toolbox {
                             .small()
                             .compact()
                             .icon(Icon::new(assets::IconName::Copy).size(px(13.)))
-                            .label("复制")
+                            .label(self.tr("复制"))
                             .primary()
                             .on_click(cx.listener(|this, _, _, cx| this.copy_json_output(cx))),
                     ),

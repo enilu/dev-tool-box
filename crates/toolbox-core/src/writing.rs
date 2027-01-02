@@ -15,6 +15,7 @@ pub const MAX_LOCAL_DRAFT_BYTES: usize = 1024 * 1024;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub struct AppPrefs {
+    pub language: crate::Language,
     pub dark_mode: bool,
     pub notepad_line_numbers: bool,
     pub notepad_mono: bool,
@@ -23,6 +24,7 @@ pub struct AppPrefs {
 impl AppPrefs {
     pub fn default_prefs() -> Self {
         Self {
+            language: crate::Language::Chinese,
             dark_mode: false,
             notepad_line_numbers: true,
             notepad_mono: false,
@@ -32,6 +34,9 @@ impl AppPrefs {
     pub fn from_json(raw: &str) -> Self {
         let mut p = Self::default_prefs();
         if let Ok(v) = serde_json::from_str::<Value>(raw) {
+            if let Some(code) = v.get("language").and_then(Value::as_str) {
+                p.language = crate::Language::from_code(code);
+            }
             if let Some(b) = v.get("darkMode").and_then(|x| x.as_bool()) {
                 p.dark_mode = b;
             }
@@ -47,6 +52,7 @@ impl AppPrefs {
 
     pub fn to_json(&self) -> String {
         json!({
+            "language": self.language.code(),
             "darkMode": self.dark_mode,
             "notepadLineNumbers": self.notepad_line_numbers,
             "notepadMono": self.notepad_mono,

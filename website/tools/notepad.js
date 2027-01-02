@@ -1,3 +1,4 @@
+import { t, locale, searchPhrases } from "./i18n.js";
 import { EditorState, Compartment } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers, highlightActiveLineGutter, drawSelection, highlightActiveLine, placeholder as cmPlaceholder } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
@@ -9,7 +10,6 @@ const LIMIT = 1024 * 1024;
 const MAX_TABS = 20;
 
 function setupNotepad(host) {
-  const zh = document.documentElement.lang === "zh-CN", t = (en, cn) => zh ? cn : en;
   const el = (tag, text, attrs = {}) => {
     const n = document.createElement(tag);
     if (text !== void 0) n.textContent = text;
@@ -85,7 +85,7 @@ function setupNotepad(host) {
   let timer, dirty = false, lastRaw = null, paused = false, applying = false, importId = 0;
 
   const activeTab = () => tabs.find((item) => item.id === activeId) || tabs[0];
-  const defaultTitle = (index) => t(`Note ${index + 1}`, `记事 ${index + 1}`);
+  const defaultTitle = (index) => t("Note {0}", `记事 ${index + 1}`, [index + 1]);
 
   // CodeMirror compartments
   const lineNumComp = new Compartment();
@@ -108,7 +108,7 @@ function setupNotepad(host) {
     highlightActiveLine(),
     highlightSelectionMatches(),
     search({ top: true }),
-    ...(zh ? [EditorState.phrases.of({ Find: "查找", Replace: "替换", next: "下一个", previous: "上一个", all: "全选", "match case": "区分大小写", regexp: "正则", "by word": "全词", replace: "替换", "replace all": "全部替换", close: "关闭" })] : []),
+    EditorState.phrases.of(searchPhrases),
     keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
     EditorView.updateListener.of((update) => {
       if (update.docChanged) {
@@ -151,9 +151,9 @@ function setupNotepad(host) {
     const line = edState.doc.lineAt(sel.head);
     const col = sel.head - line.from + 1;
     const selectedChars = sel.empty ? 0 : Array.from(edState.sliceDoc(sel.from, sel.to)).length;
-    const pos = zh ? `行 ${line.number}, 列 ${col}` : `Ln ${line.number}, Col ${col}`;
+    const pos = t("Ln {0}, Col {1}", `行 ${line.number}, 列 ${col}`, [line.number, col]);
     cursorEl.textContent = selectedChars
-      ? `${pos} · ${zh ? `已选 ${selectedChars.toLocaleString()} 字符` : `${selectedChars.toLocaleString()} selected`}`
+      ? `${pos} · ${t("{0} selected", `已选 ${selectedChars.toLocaleString()} 字符`, [selectedChars.toLocaleString(locale)])}`
       : pos;
   }
 
@@ -306,7 +306,7 @@ function setupNotepad(host) {
 
   function addTab() {
     if (tabs.length >= MAX_TABS) {
-      status(t(`Up to ${MAX_TABS} notes supported.`, `最多支持 ${MAX_TABS} 个记事标签。`), true);
+      status(t("Up to {0} notes supported.", `最多支持 ${MAX_TABS} 个记事标签。`, [MAX_TABS]), true);
       return;
     }
     tabStates.set(activeId, cm.state);
@@ -373,7 +373,7 @@ function setupNotepad(host) {
       localStorage.setItem(KEY, raw);
       lastRaw = raw;
       dirty = false;
-      status(t("Saved locally · ", "已本地保存 · ") + new Date().toLocaleTimeString(zh ? "zh-CN" : "en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+      status(t("Saved locally · ", "已本地保存 · ") + new Date().toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
     } catch {
       status(t("Local save failed. Copy or download your note.", "本地保存失败，请复制或下载备份。"), true);
     }
@@ -462,7 +462,7 @@ function setupNotepad(host) {
     replaceEditorText(next);
   }, t("Duplicate lines removed", "已去除重复行")));
   action(organizeList, "note-sort-lines", t("Sort lines", "按行排序"), () => runOrganize(() => {
-    const next = cm.state.doc.toString().split(/\r?\n/).sort((a, b) => a.localeCompare(b, zh ? "zh-CN" : "en", { numeric: true })).join("\n");
+    const next = cm.state.doc.toString().split(/\r?\n/).sort((a, b) => a.localeCompare(b, locale, { numeric: true })).join("\n");
     replaceEditorText(next);
   }, t("Lines sorted", "已按行排序")));
   organizeMenu.append(organizeList);

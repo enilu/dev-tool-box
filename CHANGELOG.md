@@ -6,6 +6,7 @@
 - Add persisted light and dark theme switching, compact single-line page headers, live editor line/character/byte counts and multi-display safe initial window sizing.
 - Upgrade Encoding & Hashes with grouped live updates and conditional masked secret inputs, Text Diff with side-by-side inputs plus color-coded Unified Diff output, UUID with per-row copy list mode, and QR codes with L-level correction and 0–12 module margins.
 - Persist theme preferences and writing tool drafts locally under %LOCALAPPDATA%\DevToolbox\ while keeping developer tool sessions in memory only.
+- Add Japanese interface and localized documentation across the desktop app and website, with all fifteen online tools available in Japanese alongside English and Simplified Chinese.
 
 ## 0.3.0 — 2026-12-25
 

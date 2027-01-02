@@ -1,7 +1,7 @@
+import { t, localizeMessage } from "./i18n.js";
 import { parse, stringify, isLosslessNumber } from "lossless-json";
 async function setupWorkspace(ctx) {
   const { host, toolbar, grid, inputPanel, outputPanel, input, output, preview, buttons, status, execute } = ctx;
-  const zh = document.documentElement.lang === "zh-CN", t = (en, cn) => zh ? cn : en;
   const tool = host.dataset.tool, $ = (id) => document.getElementById(id);
   const el = (tag, text, attrs = {}) => {
     const n = document.createElement(tag);
@@ -15,6 +15,7 @@ async function setupWorkspace(ctx) {
     parent.append(b);
     return b;
   };
+  let colorPicker;
   host.classList.add("workbench");
   inputPanel.classList.add("input-panel");
   outputPanel.classList.add("output-panel");
@@ -252,8 +253,17 @@ async function setupWorkspace(ctx) {
   } else if (tool === "regex") {
     enhanceSelectMenu($("flags"), { prefix: t("Flags: ", "标志：") });
   } else if (tool === "convert") {
-    enhanceSelectMenu($("action"));
+    const modeMenu = enhanceSelectMenu($("action"));
+    $("sample").addEventListener("click", () => modeMenu.sync());
     enhanceSelectMenu($("base"), { prefix: t("Base: ", "输入进制：") });
+    const { setupColorPicker } = await import("./color-picker.js");
+    colorPicker = setupColorPicker({ toolbar, input, status, onColor: hex => {
+      $("action").value = "color";
+      modeMenu.sync();
+      ctx.syncConditionalFields();
+      input.value = hex;
+      execute();
+    } });
   } else if (tool === "qrcode") {
     enhanceSelectMenu($("level"), { prefix: t("Level: ", "容错：") });
     enhanceSelectMenu($("size"), { prefix: t("Size: ", "尺寸：") });
@@ -403,7 +413,7 @@ async function setupWorkspace(ctx) {
       output.hidden = true;
       if (tool === "jwt") {
         const data = parse(lastResult.text), badge = section(t("Verification & time", "验签与时间"));
-        const signature = el("p", data.signature, { class: "signature-state" });
+        const signature = el("p", localizeMessage(data.signature), { class: "signature-state" });
         if (data.signature.startsWith("Signature valid")) signature.classList.add("valid");
         else if (data.signature.startsWith("Signature invalid")) signature.classList.add("invalid");
         badge.append(signature);
@@ -414,9 +424,9 @@ async function setupWorkspace(ctx) {
           card.append(el("pre", stringify(data[key], null, 2)));
           action(card, t("Copy", "复制"), () => copy(stringify(data[key], null, 2)));
         }
-        preview.append(el("p", data.note, { class: "result-note" }));
+        preview.append(el("p", localizeMessage(data.note), { class: "result-note" }));
       } else if (tool === "uuid") {
-        const values = lastResult.text.split("\n"), card = section(t(`${values.length} generated values`, `${values.length} 个生成结果`));
+        const values = lastResult.text.split("\n"), card = section(t("{0} generated values", `${values.length} 个生成结果`, [values.length]));
         values.forEach((v, i) => row(card, String(i + 1).padStart(2, "0"), v));
       } else if (tool === "timestamp") {
         const blocks = lastResult.text.split("\n\n");
@@ -431,6 +441,7 @@ async function setupWorkspace(ctx) {
       } else if (tool === "convert") {
         const card = section(lastResult.hex ? t("Color values", "颜色值") : t("Base conversion", "进制转换"));
         if (lastResult.hex) {
+          colorPicker?.sync(lastResult.hex);
           const picker = el("input", void 0, { type: "color", value: lastResult.hex, "aria-label": t("Choose a color", "选择颜色") });
           picker.addEventListener("change", () => {
             input.value = picker.value;
@@ -443,7 +454,7 @@ async function setupWorkspace(ctx) {
           row(card, index < 0 ? "" : line.slice(0, index), index < 0 ? line : line.slice(index + 2));
         }
       } else if (tool === "regex") {
-        const matches = lastResult.matches || JSON.parse(lastResult.text), card = section(t(`${matches.length} matches`, `${matches.length} 个匹配`));
+        const matches = lastResult.matches || JSON.parse(lastResult.text), card = section(t("{0} matches", `${matches.length} 个匹配`, [matches.length]));
         const table = el("table", void 0, { class: "matches-table" }), thead = el("thead"), tr = el("tr");
         for (const name of ["#", t("Position", "位置"), t("Match", "匹配"), t("Groups", "捕获组")]) tr.append(el("th", name));
         thead.append(tr);

@@ -1,9 +1,9 @@
+import { t, localizeMessage } from "./i18n.js";
 import { markdown } from "@codemirror/lang-markdown";
 import { mountEditor } from "./editor.js";
 import { localDraft } from "./local-draft.js";
 const LIMIT = 1024 * 1024;
 function setupMarkdown(host) {
-  const zh = document.documentElement.lang === "zh-CN", t = (en, cn) => zh ? cn : en;
   const el = (tag, text, attrs = {}) => {
     const node = document.createElement(tag);
     if (text !== void 0) node.textContent = text;
@@ -37,7 +37,7 @@ function setupMarkdown(host) {
   let worker, busy = false, job = 0, debounce, deadline, importJob = 0, editor, draft;
   const sample = t("# Markdown editor\n\nWrite on the left, preview on the right.\n\n## Quick start\n\n- **Bold** and *italic*\n- [Markdown guide](https://www.markdownguide.org/)\n- Import a local `.md` file, or download your work.\n\n> Everything is processed in your browser.\n\n| Feature | Available |\n| --- | --- |\n| Live preview | Yes |\n| Import and download | Yes |\n\n```javascript\nconsole.log('Hello, Markdown!');\n```\n", "# Markdown 编辑器\n\n在左侧编写，在右侧实时预览。\n\n## 快速开始\n\n- **加粗**与*斜体*\n- [Markdown 指南](https://www.markdownguide.org/)\n- 导入本地 `.md` 文件，或下载编辑结果。\n\n> 所有内容均在浏览器本地处理。\n\n| 功能 | 支持 |\n| --- | --- |\n| 实时预览 | 是 |\n| 导入与下载 | 是 |\n\n```javascript\nconsole.log('你好，Markdown！');\n```\n");
   function status(message, error = false) {
-    state.textContent = message;
+    state.textContent = localizeMessage(message);
     state.classList.toggle("error", error);
   }
   function stop() {

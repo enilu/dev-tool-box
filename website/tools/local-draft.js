@@ -1,5 +1,5 @@
+import { t } from "./i18n.js";
 function localDraft({ key, validate, getValue, applyValue, initialValue, host, status }) {
-  const zh = document.documentElement.lang === "zh-CN", t = (en, cn) => zh ? cn : en;
   let lastRaw = null, dirty = false, paused = false, applying = false, timer;
   const conflict = document.createElement("div");
   conflict.className = "local-draft-conflict";

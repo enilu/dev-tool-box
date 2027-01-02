@@ -1,3 +1,4 @@
+import { t, searchPhrases } from "./i18n.js";
 import { EditorState, Compartment, StateEffect, StateField } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers, highlightActiveLineGutter, drawSelection, highlightActiveLine, Decoration } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
@@ -47,7 +48,7 @@ function mountEditor(textarea, { language = "", extensions = [], readOnly = fals
     lang.of(extension(language)),
     extensions,
     marks,
-    ...(document.documentElement.lang === "zh-CN" ? [EditorState.phrases.of({ Find: "查找", Replace: "替换", next: "下一个", previous: "上一个", all: "全选", "match case": "区分大小写", regexp: "正则", "by word": "全词", replace: "替换", "replace all": "全部替换", close: "关闭" })] : []),
+    EditorState.phrases.of(searchPhrases),
     keymap.of([...defaultKeymap, ...historyKeymap, ...foldKeymap, ...searchKeymap, indentWithTab]),
     EditorView.lineWrapping,
     EditorState.readOnly.of(readOnly),
@@ -63,10 +64,9 @@ function mountEditor(textarea, { language = "", extensions = [], readOnly = fals
   function updateStats() {
     const text = view.state.doc.toString();
     nativeValue.set.call(textarea, text);
-    const zh = document.documentElement.lang === "zh-CN";
     const bytes = new TextEncoder().encode(text).length;
     const size = bytes < 1024 ? bytes + " B" : (bytes / 1024).toFixed(1) + " KiB";
-    stats.textContent = `${view.state.doc.lines} ${zh ? "行" : "lines"} · ${Array.from(text).length.toLocaleString()} ${zh ? "字符" : "chars"} · ${size}`;
+    stats.textContent = `${view.state.doc.lines} ${t("lines", "行")} · ${Array.from(text).length.toLocaleString()} ${t("chars", "字符")} · ${size}`;
   }
   Object.defineProperty(textarea, "value", { configurable: true, get: () => view.state.doc.toString(), set: (value) => {
     value = String(value);

@@ -2,9 +2,9 @@
 
 Public site: https://toolbox.microapp.store/
 
-Home, Online tools, Changelog and Download are available in English and Simplified Chinese. English is the default at `/`; Simplified Chinese uses `/zh-CN/`. The header language menu keeps visitors on the corresponding page using native HTML disclosure and links.
+Home, Online tools, Changelog and Download are available in English, Simplified Chinese and Japanese. English is the default at `/`; Simplified Chinese uses `/zh-CN/` and Japanese uses `/ja/`. The header language menu keeps visitors on the corresponding page using native HTML disclosure and links.
 
-The site uses HTML/CSS and a Python standard-library builder. Fifteen browser tools live under `/tools/` and `/zh-CN/tools/`: JSON, encoding/hashes, JWT, UUID/secrets, timestamps, regex, diff, numbers/colors, QR codes, PDF merge, PDF page management, images-to-PDF, a plain-text notepad, a Markdown editor and a to-do list. Tool directories load only the small theme controller; individual tool pages also load their tool JavaScript. Developer and PDF processing runs in terminable Workers, using local assets with no external runtime dependencies, uploads, analytics or form submissions. Notepad, Markdown and to-do data use browser localStorage and survive normal browser restarts; other tools do not save session text. Local data does not sync between browsers or devices and is removed when site data is cleared. Document tools are grouped separately on the centered tool directory.
+The site uses HTML/CSS and a Python standard-library builder. Fifteen browser tools live under `/tools/`, `/zh-CN/tools/` and `/ja/tools/`: JSON, encoding/hashes, JWT, UUID/secrets, timestamps, regex, diff, numbers/colors, QR codes, PDF merge, PDF page management, images-to-PDF, a plain-text notepad, a Markdown editor and a to-do list. Tool directories load only the small theme controller; individual tool pages also load their tool JavaScript. Developer and PDF processing runs in terminable Workers, using local assets with no external runtime dependencies, uploads, analytics or form submissions. Notepad, Markdown and to-do data use browser localStorage and survive normal browser restarts; other tools do not save session text. Local data does not sync between browsers or devices and is removed when site data is cleared. Document tools are grouped separately on the centered tool directory.
 
 ```powershell
 # From website/, install the pinned browser dependencies and build local bundles:
@@ -17,7 +17,7 @@ python scripts/check_site.py
 python -m http.server 8000 --directory dist/site
 ```
 
-From `website/`, run `npm run test:browser` for Chrome integration tests. CI installs Playwright Chromium instead. Tests cover both languages, Worker processing under the page CSP, regex termination, local file hashing, error states, mobile layout and PNG download. Output and screenshots are stored under ignored `runtime/YYYYMMDD/`.
+From `website/`, run `npm run test:browser` for Chrome integration tests. CI installs Playwright Chromium instead. Tests cover all three languages, Worker processing under the page CSP, regex termination, local file hashing, error states, mobile layout and PNG download. Output and screenshots are stored under ignored `runtime/YYYYMMDD/`.
 
 Tool logic lives in `tools/core.js`, orchestration in `tools/app.js`, specialized result panels in `tools/workspace.js`, and the lazy-loaded CodeMirror adapter in `tools/editor.js`. Page generation lives in `../scripts/web_tools.py`. `build.mjs` bundles pinned npm dependencies into ignored `static/tools/`, including third-party notices. The static builder copies these bundles into `dist/site/assets/tools/`, adding content versions to entry script/worker and stylesheet URLs (CSS edits also invalidate tool asset versions). Marketing pages retain `script-src 'none'`; tool pages and directories permit self-hosted scripts; tool pages also use self-hosted workers. CodeMirror stylesheet elements use a build-generated CSP nonce; inline style attributes support editor measurements and panel resizing on tool pages. `form-action 'none'` applies throughout. Developer tools use `connect-src 'none'`; document pages allow same-origin reads for bundled PDF.js CMaps/standard fonts and local blob image previews. They make no upload or third-party requests.
 
@@ -30,8 +30,8 @@ Text input is limited to 2 MiB; file SHA-256 to 64 MiB; Gzip output to 8 MiB. Wo
 The generated site lives in ignored `dist/site/`. Never publish the repository root, signing keys, app build outputs or verification logs as Pages content.
 
 - Edit the layout, pages and local CSS under `website/`.
-- English templates are shared across languages. Maintain matching catalogs under `website/locales/`; keys are the original English strings including placeholders. The builder verifies matching keys, placeholders and changelog bullet translations.
-- Each translated page has its own canonical URL, reciprocal `hreflang` links and an English `x-default`. GitHub Pages serves the English root `404.html` for unknown URLs; a Chinese 404 page is also generated at `/zh-CN/404.html`.
+- English templates are shared across languages. Maintain matching `en.json`, `zh-CN.json` and `ja.json` catalogs under `website/locales/`; keys are the original English strings including placeholders. The builder verifies matching keys, placeholders and changelog bullet translations. Browser tools share `tools/i18n.js`; their Japanese catalog is `locales/tools.ja.json`, also used by the Python tool-page generator. Dynamic messages use numbered placeholders (`{0}`, `{1}`); dates and sorting use the page locale. Editor search labels are localized as well. Translations do not modify user content or exported tool results.
+- Each translated page has its own canonical URL, reciprocal `hreflang` links and an English `x-default`. GitHub Pages serves the English root `404.html` for unknown URLs; Chinese and Japanese 404 pages are also generated at `/zh-CN/404.html` and `/ja/404.html`.
 - The Changelog page reads the root [CHANGELOG.md](../CHANGELOG.md).
 - [release.json](release.json) is a small checked-in snapshot of public GitHub Release metadata for offline local builds.
 - The GitHub Pages workflow fetches current published releases during its build and passes that JSON to `scripts/build_site.py --release-data`, validating asset names, repository URLs, sizes and SHA-256 digests before publishing `dist/site`.
@@ -48,6 +48,10 @@ All three document tools start with a centered dropzone and switch to a full-wid
 Limits: 32 MiB per file, 64 MiB total, 50 files, 300 PDF pages and 128 MiB output. Normalized image bytes are also capped at 64 MiB. Processing runs in `document-worker.js` with a 90-second cancellation limit; Clear/cancel discards document state and releases worker/preview resources. PDFs are copied as pages without rasterizing text; interactive forms, bookmarks and digital signatures are not guaranteed to survive modification. Encrypted PDFs are rejected.
 
 `document-core.js` holds testable PDF/ZIP logic; `documents.js` implements the document workspace and lazily rendered compatibility-build PDF.js thumbnails. `pdf-preview-worker.js`, CMaps and standard fonts are bundled locally. Document bytes never leave the browser. Unit tests validate page counts, page order/rotation and split archives; integration tests reopen downloaded files, verify paper settings, thumbnails, localization, mobile layout and absence of uploads.
+
+## Screen color picker
+
+The Numbers & colors tool offers **Pick screen color** and a native color palette beside the mode selector. Choosing either switches to color mode and updates the HEX/RGB/HSL results. Screen picking uses the browser's EyeDropper API, requires a supported browser and HTTPS or localhost, and starts only on an explicit button click. Esc cancels without changing the previous input; Clear, mode changes and navigation cancel pending picks. Browsers without screen picking show a brief explanation and retain the palette. No screenshots are stored or uploaded. UI and help text are available in all three languages. The implementation lives in `tools/color-picker.js`.
 
 ## Notepad
 

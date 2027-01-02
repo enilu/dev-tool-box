@@ -29,6 +29,14 @@ pub(crate) fn text_stats(text: &str) -> String {
     format!("{lines} 行 · {chars} 字符 · {bytes} 字节")
 }
 
+fn markdown_sample(language: toolbox_core::Language) -> &'static str {
+    match language {
+        toolbox_core::Language::Chinese => MD_SAMPLE,
+        toolbox_core::Language::English => "# Dev Toolbox Markdown Editor\n\nWrite on the left and preview on the right. **Bold**, *italic*, `inline code` and [links](https://toolbox.microapp.store/) are supported.\n\n## Getting started\n\n- Import or export `.md` files\n- Choose Preview only for a full-width reading view\n- Drafts autosave on this device\n\n> Works offline. No uploads.\n\n| Tool | Features |\n| --- | --- |\n| Notepad | Multiple tabs, line numbers, text cleanup |\n| To-Do | Enter to add, filters, JSON backups |\n\n```rust\nfn main() {\n    println!(\"Hello, Dev Toolbox!\");\n}\n```\n",
+        toolbox_core::Language::Japanese => "# Dev Toolbox Markdown エディター\n\n左側で編集し、右側でプレビューします。**太字**、*斜体*、`インラインコード`、[リンク](https://toolbox.microapp.store/ja/)に対応しています。\n\n## はじめに\n\n- `.md` ファイルを読み込み・書き出し\n- 「プレビューのみ」で全幅の表示に切り替え\n- 下書きはこの端末に自動保存\n\n> オフラインで使用でき、アップロードはありません。\n\n| ツール | 機能 |\n| --- | --- |\n| メモ帳 | 複数タブ、行番号、テキスト整理 |\n| ToDo | Enter で追加、絞り込み、JSON バックアップ |\n\n```rust\nfn main() {\n    println!(\"Hello, Dev Toolbox!\");\n}\n```\n",
+    }
+}
+
 impl Toolbox {
     // =========================================================================
     // Storage helpers (isolated in tests when storage_dir is None)
@@ -95,7 +103,7 @@ impl Toolbox {
         let id = format!("tab-{}", uuid_simple_id());
         self.notepad.doc.tabs.push(NoteTab {
             id: id.clone(),
-            title: format!("便签 {next_num}"),
+            title: self.tr(format!("便签 {next_num}")),
             text: String::new(),
         });
         self.notepad.doc.active_id = id;
@@ -307,7 +315,7 @@ impl Toolbox {
         for (i, tab) in self.notepad.doc.tabs.iter().enumerate() {
             let active = tab.id == active_id;
             let display_title = if tab.title.trim().is_empty() {
-                format!("便签 {}", i + 1)
+                self.tr(format!("便签 {}", i + 1))
             } else {
                 tab.title.clone()
             };
@@ -351,7 +359,7 @@ impl Toolbox {
                     .compact()
                     .outline()
                     .icon(Icon::new(assets::IconName::Plus).size(px(12.)))
-                    .tooltip("新建标签")
+                    .tooltip(self.tr("新建标签"))
                     .on_click(cx.listener(|this, _, w, cx| this.notepad_add_tab(w, cx))),
             )
             .child(
@@ -360,7 +368,7 @@ impl Toolbox {
                     .compact()
                     .ghost()
                     .icon(Icon::new(assets::IconName::Pencil).size(px(12.)))
-                    .label("重命名")
+                    .label(self.tr("重命名"))
                     .on_click(cx.listener(|this, _, w, cx| {
                         if this.notepad.renaming {
                             this.notepad_commit_rename(cx);
@@ -387,7 +395,7 @@ impl Toolbox {
                             .compact()
                             .ghost()
                             .icon(Icon::new(assets::IconName::Upload).size(px(13.)))
-                            .label("导入")
+                            .label(self.tr("导入"))
                             .on_click(cx.listener(|this, _, w, cx| {
                                 this.import_text_file("notepad", w, cx)
                             })),
@@ -398,7 +406,7 @@ impl Toolbox {
                             .compact()
                             .ghost()
                             .icon(Icon::new(assets::IconName::Download).size(px(13.)))
-                            .label("导出")
+                            .label(self.tr("导出"))
                             .on_click(cx.listener(|this, _, w, cx| {
                                 let title = this
                                     .notepad
@@ -422,7 +430,7 @@ impl Toolbox {
                             .compact()
                             .ghost()
                             .icon(Icon::new(assets::IconName::Copy).size(px(13.)))
-                            .label("复制")
+                            .label(self.tr("复制"))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 let text = this.notepad.editor.read(cx).value().to_string();
                                 this.copy_text(&text, "记事本内容", cx);
@@ -434,7 +442,7 @@ impl Toolbox {
                             .compact()
                             .ghost()
                             .icon(Icon::new(assets::IconName::Trash).size(px(13.)))
-                            .label("清空")
+                            .label(self.tr("清空"))
                             .on_click(cx.listener(|this, _, w, cx| {
                                 this.notepad_apply_transform("已清空", |_| String::new(), w, cx);
                             })),
@@ -445,7 +453,7 @@ impl Toolbox {
                             .small()
                             .compact()
                             .ghost()
-                            .label("插入时间")
+                            .label(self.tr("插入时间"))
                             .on_click(cx.listener(|this, _, w, cx| {
                                 let stamp = notepad_now_stamp();
                                 this.notepad_apply_transform(
@@ -469,7 +477,7 @@ impl Toolbox {
                             .small()
                             .compact()
                             .ghost()
-                            .label("去空行")
+                            .label(self.tr("去空行"))
                             .on_click(cx.listener(|this, _, w, cx| {
                                 this.notepad_apply_transform(
                                     "去除空行",
@@ -484,7 +492,7 @@ impl Toolbox {
                             .small()
                             .compact()
                             .ghost()
-                            .label("去空格")
+                            .label(self.tr("去空格"))
                             .on_click(cx.listener(|this, _, w, cx| {
                                 this.notepad_apply_transform(
                                     "去除首尾空格",
@@ -499,7 +507,7 @@ impl Toolbox {
                             .small()
                             .compact()
                             .ghost()
-                            .label("行去重")
+                            .label(self.tr("行去重"))
                             .on_click(cx.listener(|this, _, w, cx| {
                                 this.notepad_apply_transform("行去重", notepad_dedupe_lines, w, cx);
                             })),
@@ -509,7 +517,7 @@ impl Toolbox {
                             .small()
                             .compact()
                             .ghost()
-                            .label("排序")
+                            .label(self.tr("排序"))
                             .on_click(cx.listener(|this, _, w, cx| {
                                 this.notepad_apply_transform("按行排序", notepad_sort_lines, w, cx);
                             })),
@@ -524,7 +532,7 @@ impl Toolbox {
                             .small()
                             .compact()
                             .icon(Icon::new(assets::IconName::ListOrdered).size(px(13.)))
-                            .label("行号");
+                            .label(self.tr("行号"));
                         let b = if self.prefs.notepad_line_numbers {
                             b.primary()
                         } else {
@@ -541,7 +549,10 @@ impl Toolbox {
                         }))
                     })
                     .child({
-                        let b = Button::new("notepad-mono").small().compact().label("等宽");
+                        let b = Button::new("notepad-mono")
+                            .small()
+                            .compact()
+                            .label(self.tr("等宽"));
                         let b = if self.prefs.notepad_mono {
                             b.primary()
                         } else {
@@ -572,7 +583,7 @@ impl Toolbox {
                             .small()
                             .compact()
                             .primary()
-                            .label("确定")
+                            .label(self.tr("确定"))
                             .on_click(cx.listener(|this, _, _, cx| this.notepad_commit_rename(cx))),
                     )
                     .child(
@@ -580,7 +591,7 @@ impl Toolbox {
                             .small()
                             .compact()
                             .ghost()
-                            .label("取消")
+                            .label(self.tr("取消"))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.notepad.renaming = false;
                                 cx.notify();
@@ -592,7 +603,7 @@ impl Toolbox {
         let font = if self.prefs.notepad_mono {
             "Consolas"
         } else {
-            "Microsoft YaHei UI"
+            self.prefs.language.font_family()
         };
 
         root.child(
@@ -632,7 +643,7 @@ impl Toolbox {
                         .text_xs()
                         .text_color(rgb(p.muted))
                         .child(text_stats(&current_text))
-                        .child("自动保存到本机"),
+                        .child(self.tr("自动保存到本机")),
                 ),
         )
         .into_any_element()
@@ -723,7 +734,7 @@ impl Toolbox {
                             .compact()
                             .ghost()
                             .icon(Icon::new(assets::IconName::Upload).size(px(13.)))
-                            .label("导入")
+                            .label(self.tr("导入"))
                             .on_click(cx.listener(|this, _, w, cx| {
                                 this.import_text_file("markdown", w, cx)
                             })),
@@ -734,7 +745,7 @@ impl Toolbox {
                             .compact()
                             .ghost()
                             .icon(Icon::new(assets::IconName::Download).size(px(13.)))
-                            .label("导出")
+                            .label(self.tr("导出"))
                             .on_click(cx.listener(|this, _, w, cx| {
                                 let content = this.markdown.editor.read(cx).value().to_string();
                                 this.export_text_file("document.md", "md", content, w, cx);
@@ -746,7 +757,7 @@ impl Toolbox {
                             .compact()
                             .ghost()
                             .icon(Icon::new(assets::IconName::Copy).size(px(13.)))
-                            .label("复制")
+                            .label(self.tr("复制"))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 let text = this.markdown.editor.read(cx).value().to_string();
                                 this.copy_text(&text, "Markdown 源码", cx);
@@ -758,11 +769,11 @@ impl Toolbox {
                             .compact()
                             .ghost()
                             .icon(Icon::new(assets::IconName::Sparkles).size(px(13.)))
-                            .label("示例")
+                            .label(self.tr("示例"))
                             .on_click(cx.listener(|this, _, w, cx| {
-                                this.markdown
-                                    .editor
-                                    .update(cx, |s, cx| s.set_value(MD_SAMPLE, w, cx));
+                                this.markdown.editor.update(cx, |s, cx| {
+                                    s.set_value(markdown_sample(this.prefs.language), w, cx)
+                                });
                                 this.sync_markdown(cx);
                                 this.error = false;
                                 this.status = "已填入 Markdown 示例".into();
@@ -775,7 +786,7 @@ impl Toolbox {
                             .compact()
                             .ghost()
                             .icon(Icon::new(assets::IconName::Trash).size(px(13.)))
-                            .label("清空")
+                            .label(self.tr("清空"))
                             .on_click(cx.listener(|this, _, w, cx| {
                                 this.markdown
                                     .editor
@@ -809,11 +820,11 @@ impl Toolbox {
                                 })
                                 .size(px(13.)),
                             )
-                            .label(if self.markdown.preview_only {
+                            .label(self.tr(if self.markdown.preview_only {
                                 "返回双栏"
                             } else {
                                 "仅预览"
-                            });
+                            }));
                         let b = if self.markdown.preview_only {
                             b.primary()
                         } else {
@@ -841,7 +852,7 @@ impl Toolbox {
                 div()
                     .text_sm()
                     .text_color(rgb(p.muted))
-                    .child("在左侧输入 Markdown，右侧实时预览排版效果"),
+                    .child(self.tr("在左侧输入 Markdown，右侧实时预览排版效果")),
             );
         } else {
             for block in &self.markdown.blocks {
@@ -1088,7 +1099,7 @@ impl Toolbox {
                         let b = Button::new("todo-filter-all")
                             .small()
                             .compact()
-                            .label(format!("全部 ({total})"));
+                            .label(self.tr(format!("全部 ({total})")));
                         let b = if self.todo.filter == TodoFilter::All {
                             b.primary()
                         } else {
@@ -1103,7 +1114,7 @@ impl Toolbox {
                         let b = Button::new("todo-filter-open")
                             .small()
                             .compact()
-                            .label(format!("未完成 ({open_count})"));
+                            .label(self.tr(format!("未完成 ({open_count})")));
                         let b = if self.todo.filter == TodoFilter::Active {
                             b.primary()
                         } else {
@@ -1118,7 +1129,7 @@ impl Toolbox {
                         let b = Button::new("todo-filter-done")
                             .small()
                             .compact()
-                            .label(format!("已完成 ({done_count})"));
+                            .label(self.tr(format!("已完成 ({done_count})")));
                         let b = if self.todo.filter == TodoFilter::Done {
                             b.primary()
                         } else {
@@ -1140,7 +1151,7 @@ impl Toolbox {
                             .compact()
                             .ghost()
                             .disabled(done_count == 0)
-                            .label("清理已完成")
+                            .label(self.tr("清理已完成"))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.todo.doc.tasks.retain(|x| !x.done);
                                 this.persist_file("todos.json", &this.todo.doc.to_json());
@@ -1155,7 +1166,7 @@ impl Toolbox {
                             .compact()
                             .ghost()
                             .icon(Icon::new(assets::IconName::Upload).size(px(13.)))
-                            .label("导入")
+                            .label(self.tr("导入"))
                             .on_click(
                                 cx.listener(|this, _, w, cx| this.import_text_file("todo", w, cx)),
                             ),
@@ -1166,7 +1177,7 @@ impl Toolbox {
                             .compact()
                             .ghost()
                             .icon(Icon::new(assets::IconName::Download).size(px(13.)))
-                            .label("导出")
+                            .label(self.tr("导出"))
                             .on_click(cx.listener(|this, _, w, cx| {
                                 let json = this.todo.doc.to_json();
                                 this.export_text_file("todos-backup.json", "json", json, w, cx);
@@ -1203,7 +1214,7 @@ impl Toolbox {
                     .p_6()
                     .text_sm()
                     .text_color(rgb(p.muted))
-                    .child("暂无待办事项，在下方输入框输入内容后按回车即可添加。"),
+                    .child(self.tr("暂无待办事项，在下方输入框输入内容后按回车即可添加。")),
             );
         } else {
             for (idx, item) in visible.into_iter().enumerate() {
@@ -1241,7 +1252,7 @@ impl Toolbox {
                                         .compact()
                                         .primary()
                                         .icon(Icon::new(assets::IconName::Check).size(px(12.)))
-                                        .label("保存")
+                                        .label(self.tr("保存"))
                                         .on_click(cx.listener(|this, _, _, cx| {
                                             this.todo_commit_edit(cx);
                                         })),
@@ -1251,7 +1262,7 @@ impl Toolbox {
                                         .small()
                                         .compact()
                                         .ghost()
-                                        .label("取消")
+                                        .label(self.tr("取消"))
                                         .on_click(cx.listener(|this, _, _, cx| {
                                             this.todo.editing_id = None;
                                             cx.notify();
@@ -1359,7 +1370,7 @@ impl Toolbox {
                 Button::new("todo-add")
                     .primary()
                     .icon(Icon::new(assets::IconName::Plus).size(px(14.)))
-                    .label("添加")
+                    .label(self.tr("添加"))
                     .on_click(cx.listener(|this, _, w, cx| this.todo_add_from_input(w, cx))),
             );
 
@@ -1400,8 +1411,12 @@ pub(crate) fn initial_notepad_doc(storage_dir: Option<&std::path::Path>) -> Note
         .unwrap_or_default()
 }
 
-pub(crate) fn initial_markdown_text(storage_dir: Option<&std::path::Path>) -> String {
-    Toolbox::load_file(storage_dir, "markdown.md").unwrap_or_else(|| MD_SAMPLE.to_string())
+pub(crate) fn initial_markdown_text(
+    storage_dir: Option<&std::path::Path>,
+    language: toolbox_core::Language,
+) -> String {
+    Toolbox::load_file(storage_dir, "markdown.md")
+        .unwrap_or_else(|| markdown_sample(language).to_string())
 }
 
 pub(crate) fn initial_todo_doc(storage_dir: Option<&std::path::Path>) -> TodoDoc {

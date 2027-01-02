@@ -1,0 +1,1834 @@
+{
+  "输入不能超过 2 MB": [
+    "Input must not exceed 2 MB",
+    "入力は 2 MB までです"
+  ],
+  "就绪 · 请输入或粘贴 JSON": [
+    "Ready · Enter or paste JSON",
+    "準備完了・JSON を入力または貼り付け"
+  ],
+  "JSON 解析失败：{msg}": [
+    "JSON parsing failed: {msg}",
+    "JSON の解析に失敗しました：{msg}"
+  ],
+  "已格式化": [
+    "Formatted",
+    "整形しました"
+  ],
+  "已压缩": [
+    "Minified",
+    "圧縮しました"
+  ],
+  "压缩转义": [
+    "Minify and escape",
+    "圧縮してエスケープ"
+  ],
+  "{mode} · {} 字符 · {} 行": [
+    "{mode} · {} characters · {} lines",
+    "{mode}・{} 文字・{} 行"
+  ],
+  "转换失败：{msg}": [
+    "Conversion failed: {msg}",
+    "変換に失敗しました：{msg}"
+  ],
+  "没有可复制的结果": [
+    "No result to copy",
+    "コピーする結果がありません"
+  ],
+  "已复制压缩后的 JSON": [
+    "Minified JSON copied",
+    "圧縮した JSON をコピーしました"
+  ],
+  "已复制 XML 结果": [
+    "XML result copied",
+    "XML の結果をコピーしました"
+  ],
+  "已复制 YAML 结果": [
+    "YAML result copied",
+    "YAML の結果をコピーしました"
+  ],
+  "已复制 TOML 结果": [
+    "TOML result copied",
+    "TOML の結果をコピーしました"
+  ],
+  "已复制 {} 实体类代码": [
+    "{} model code copied",
+    "{} モデルコードをコピーしました"
+  ],
+  "已复制转义后的 JSON": [
+    "Escaped JSON copied",
+    "エスケープした JSON をコピーしました"
+  ],
+  "已复制格式化 JSON": [
+    "Formatted JSON copied",
+    "整形した JSON をコピーしました"
+  ],
+  "已展开全部节点": [
+    "All nodes expanded",
+    "すべてのノードを展開しました"
+  ],
+  "已折叠嵌套节点": [
+    "Nested nodes folded",
+    "入れ子のノードを折りたたみました"
+  ],
+  "{} 转 JSON 失败：{e}": [
+    "{} to JSON failed: {e}",
+    "{} から JSON への変換に失敗しました：{e}"
+  ],
+  "已复制": [
+    "Copied",
+    "コピーしました"
+  ],
+  "复制": [
+    "Copy",
+    "コピー"
+  ],
+  "展开": [
+    "Expand",
+    "展開"
+  ],
+  "折叠": [
+    "Fold",
+    "折りたたむ"
+  ],
+  "展开格式": [
+    "Pretty print",
+    "整形"
+  ],
+  "压缩": [
+    "Minify",
+    "圧縮"
+  ],
+  "切换压缩单行 JSON / 格式化彩色树": [
+    "Switch between single-line JSON and a formatted color tree",
+    "1 行 JSON と整形したカラーツリーを切り替え"
+  ],
+  "一键复制当前右侧结果": [
+    "Copy the current result",
+    "現在の結果をコピー"
+  ],
+  "一键折叠或展开嵌套节点": [
+    "Fold or expand nested nodes",
+    "入れ子のノードを折りたたむ・展開"
+  ],
+  "转为 XML": [
+    "Convert to XML",
+    "XML に変換"
+  ],
+  "转为 YAML": [
+    "Convert to YAML",
+    "YAML に変換"
+  ],
+  "转为 TOML": [
+    "Convert to TOML",
+    "TOML に変換"
+  ],
+  "实体类": [
+    "Model code",
+    "モデルコード"
+  ],
+  "从 JSON 生成 Java / Go / Rust / TS / Python / Kotlin 实体类代码": [
+    "Generate Java / Go / Rust / TS / Python / Kotlin models from JSON",
+    "JSON から Java / Go / Rust / TS / Python / Kotlin のモデルを生成"
+  ],
+  "转义": [
+    "Escape",
+    "エスケープ"
+  ],
+  "输出带转义引号的 JSON 字符串": [
+    "Output a JSON string with escaped quotes",
+    "引用符をエスケープした JSON 文字列を出力"
+  ],
+  "行号": [
+    "Line numbers",
+    "行番号"
+  ],
+  "显示或隐藏行号": [
+    "Show or hide line numbers",
+    "行番号を表示・非表示"
+  ],
+  "排序": [
+    "Sort",
+    "並べ替え"
+  ],
+  "按键名字母序排列对象字段": [
+    "Sort object fields alphabetically by key",
+    "オブジェクトのフィールドをキーのアルファベット順に並べ替え"
+  ],
+  "示例": [
+    "Example",
+    "サンプル"
+  ],
+  "加载嵌套示例 JSON": [
+    "Load a nested JSON example",
+    "入れ子の JSON サンプルを読み込み"
+  ],
+  "保留转义": [
+    "Keep escapes",
+    "エスケープを維持"
+  ],
+  "目标语言：": [
+    "Target language:",
+    "出力言語："
+  ],
+  "… 树形视图仅渲染前 {MAX_TREE_LINES} 行；点击「复制」或「压缩」可获取完整 JSON": [
+    "… Tree view shows the first {MAX_TREE_LINES} lines; Copy or Minify provides the full JSON",
+    "… ツリーは先頭 {MAX_TREE_LINES} 行のみ表示します。コピーまたは圧縮で JSON 全体を取得できます"
+  ],
+  "彩色折叠树": [
+    "Color tree",
+    "カラーツリー"
+  ],
+  "压缩 JSON": [
+    "Minified JSON",
+    "圧縮 JSON"
+  ],
+  "转义字符串": [
+    "Escaped string",
+    "エスケープした文字列"
+  ],
+  "JSON 语法有误": [
+    "Invalid JSON syntax",
+    "JSON の構文エラー"
+  ],
+  "提示：若内容含转义引号 \\\"，可取消勾选「保留转义」；若是 YAML/TOML，可点下方「YAML→JSON / TOML→JSON」。": [
+    "Tip: For escaped quotes \\\", uncheck Keep escapes; for YAML/TOML, use YAML→JSON / TOML→JSON below.",
+    "ヒント：エスケープされた引用符 \\\" がある場合は「エスケープを維持」を解除してください。YAML/TOML は下の YAML→JSON / TOML→JSON で変換できます。"
+  ],
+  "无法转换为 {mode_label}": [
+    "Cannot convert to {mode_label}",
+    "{mode_label} に変換できません"
+  ],
+  "在左侧输入或粘贴 JSON，右侧将实时解析并彩色高亮展示": [
+    "Enter or paste JSON on the left for a live color-highlighted result",
+    "左側に JSON を入力すると、右側に色付きの結果をリアルタイム表示します"
+  ],
+  "解析与视图": [
+    "Parsing & view",
+    "解析と表示"
+  ],
+  "输入内容（JSON / YAML / TOML）": [
+    "Input (JSON / YAML / TOML)",
+    "入力（JSON / YAML / TOML）"
+  ],
+  "清空": [
+    "Clear",
+    "クリア"
+  ],
+  "已清空": [
+    "Cleared",
+    "クリアしました"
+  ],
+  "结果用作输入": [
+    "Use result as input",
+    "結果を入力に使用"
+  ],
+  "流水线": [
+    "Pipeline",
+    "パイプライン"
+  ],
+  "二维码": [
+    "QR codes",
+    "QR コード"
+  ],
+  "图片": [
+    "Images",
+    "画像"
+  ],
+  "记事本": [
+    "Notepad",
+    "メモ帳"
+  ],
+  "编码解码": [
+    "Encoding & decoding",
+    "エンコードとデコード"
+  ],
+  "Base64 编码": [
+    "Base64 encode",
+    "Base64 エンコード"
+  ],
+  "Base64 解码": [
+    "Base64 decode",
+    "Base64 デコード"
+  ],
+  "URL 编码": [
+    "URL encode",
+    "URL エンコード"
+  ],
+  "URL 解码": [
+    "URL decode",
+    "URL デコード"
+  ],
+  "Hex 编码": [
+    "Hex encode",
+    "Hex エンコード"
+  ],
+  "Hex 解码": [
+    "Hex decode",
+    "Hex デコード"
+  ],
+  "Unicode 编码": [
+    "Unicode encode",
+    "Unicode エンコード"
+  ],
+  "Unicode 解码": [
+    "Unicode decode",
+    "Unicode デコード"
+  ],
+  "HTML 编码": [
+    "HTML encode",
+    "HTML エンコード"
+  ],
+  "HTML 解码": [
+    "HTML decode",
+    "HTML デコード"
+  ],
+  "Gzip+Base64 压缩": [
+    "Gzip+Base64 compress",
+    "Gzip+Base64 圧縮"
+  ],
+  "Gzip+Base64 解压": [
+    "Gzip+Base64 decompress",
+    "Gzip+Base64 解凍"
+  ],
+  "哈希摘要": [
+    "Hashes",
+    "ハッシュ"
+  ],
+  "加密与签名": [
+    "Encryption & signing",
+    "暗号化と署名"
+  ],
+  "AES 加密": [
+    "AES encrypt",
+    "AES 暗号化"
+  ],
+  "AES 解密": [
+    "AES decrypt",
+    "AES 復号"
+  ],
+  "JSON 工作台": [
+    "JSON Workbench",
+    "JSON ワークベンチ"
+  ],
+  "实时解析、彩色折叠、压缩、XML/YAML/TOML 互转与实体类代码生成": [
+    "Live parsing, color folding, minifying, XML/YAML/TOML conversion and model generation",
+    "リアルタイム解析、色付き折りたたみ、圧縮、XML/YAML/TOML 変換、モデル生成"
+  ],
+  "链式流水线": [
+    "Pipeline",
+    "変換パイプライン"
+  ],
+  "多步编解码、解压与格式化串成菜谱，逐步预览中间结果": [
+    "Chain decoding, decompression and formatting; preview each intermediate result",
+    "デコード・解凍・整形を組み合わせ、各段階の結果を確認"
+  ],
+  "文本对比": [
+    "Text Diff",
+    "テキスト比較"
+  ],
+  "并排编辑两个版本，下方彩色展示逐行 Unified diff": [
+    "Edit two versions side by side and view a color-coded Unified diff below",
+    "2 つのテキストを並べて編集し、下に色付きの Unified diff を表示"
+  ],
+  "编码与哈希": [
+    "Encoding & Hashes",
+    "エンコードとハッシュ"
+  ],
+  "Base64 / URL / Hex / Unicode / HTML / Gzip / 哈希 / AES 与文件校验": [
+    "Base64 / URL / Hex / Unicode / HTML / Gzip / hashes / AES and file checksums",
+    "Base64 / URL / Hex / Unicode / HTML / Gzip / ハッシュ / AES とファイル検証"
+  ],
+  "JWT 解析": [
+    "JWT Inspector",
+    "JWT 解析"
+  ],
+  "本地拆解 Header / Payload、时间过期判断与 HS256/384/512 验签": [
+    "Inspect headers, payloads, expiration and HS256/384/512 signatures locally",
+    "ヘッダー、ペイロード、有効期限、HS256/384/512 署名を端末内で確認"
+  ],
+  "UUID 与密钥": [
+    "UUID & Keys",
+    "UUID と鍵"
+  ],
+  "批量生成 UUID v4/v7、NanoID、随机 Hex/Base64 密钥与密码": [
+    "Generate batches of UUID v4/v7, NanoID, random Hex/Base64 keys and passwords",
+    "UUID v4/v7、NanoID、ランダム Hex/Base64 鍵、パスワードを一括生成"
+  ],
+  "时间戳": [
+    "Timestamps",
+    "タイムスタンプ"
+  ],
+  "Unix 秒/毫秒/微秒时间戳与本地/UTC/ISO 日期双向批量互转": [
+    "Batch conversion between Unix seconds/milliseconds/microseconds and local/UTC/ISO dates",
+    "Unix の秒・ミリ秒・マイクロ秒とローカル・UTC・ISO 日時を一括変換"
+  ],
+  "正则提取": [
+    "Regex Extractor",
+    "正規表現抽出"
+  ],
+  "使用 Rust regex 语法从文本中快速提取全部匹配内容": [
+    "Extract all matches from text using Rust regex syntax",
+    "Rust の正規表現構文でテキストから一致を抽出"
+  ],
+  "Cron 解析": [
+    "Cron Parser",
+    "Cron 解析"
+  ],
+  "解析 5/6/7 位标准及 Spring/Quartz Cron，中文解释并预览未来 10 次触发": [
+    "Parse standard and Spring/Quartz Cron expressions with 5/6/7 fields and preview 10 runs",
+    "5・6・7 フィールドの標準・Spring/Quartz Cron を解説し、次の 10 回を表示"
+  ],
+  "进制与颜色": [
+    "Number Bases & Colors",
+    "進数と色"
+  ],
+  "2/8/10/16 进制互转与 HEX / RGB / HSL 颜色互转及色块预览": [
+    "Convert between bases 2/8/10/16 and HEX/RGB/HSL colors with a live swatch",
+    "2・8・10・16 進数と HEX/RGB/HSL の色を変換し、色見本を表示"
+  ],
+  "实时生成二维码、调节容错与留白边距、嵌入中心图并导出 PNG": [
+    "Generate QR codes live, adjust correction and margins, add a logo and export PNG",
+    "QR コードをリアルタイム生成し、誤り訂正・余白・ロゴを設定して PNG に書き出し"
+  ],
+  "图片工具": [
+    "Image Tools",
+    "画像ツール"
+  ],
+  "本地 PNG/JPG/WebP 格式转换、缩放压缩与 Base64 Data URL 互转": [
+    "Local PNG/JPG/WebP conversion, resizing, compression and Base64 Data URLs",
+    "PNG/JPG/WebP の変換・縮小・圧縮と Base64 Data URL 変換を端末内で実行"
+  ],
+  "多标签便签、行号与等宽切换、文本整理与本地自动保存": [
+    "Multiple note tabs, line numbers, monospace font, text cleanup and local autosave",
+    "複数タブ、行番号、等幅フォント、テキスト整理、端末への自動保存"
+  ],
+  "Markdown 编辑器": [
+    "Markdown Editor",
+    "Markdown エディター"
+  ],
+  "左右分栏实时原生预览、仅预览模式与 .md 导入导出": [
+    "Native live split preview, preview-only mode and .md import/export",
+    "ネイティブな分割プレビュー、プレビューのみの表示、.md の読み込みと書き出し"
+  ],
+  "待办事项": [
+    "To-Do List",
+    "ToDo リスト"
+  ],
+  "回车快速新增、状态筛选、创建时间记录与 JSON 备份导入导出": [
+    "Press Enter to add, filter by status, track creation times and back up as JSON",
+    "Enter で追加、状態の絞り込み、作成日時の確認、JSON バックアップ"
+  ],
+  "数据格式": [
+    "Data formats",
+    "データ形式"
+  ],
+  "编解码与安全": [
+    "Encoding & security",
+    "エンコードとセキュリティ"
+  ],
+  "开发常用": [
+    "Developer utilities",
+    "開発ユーティリティ"
+  ],
+  "图像工具": [
+    "Image tools",
+    "画像ツール"
+  ],
+  "文档与写作": [
+    "Documents & writing",
+    "ドキュメントと執筆"
+  ],
+  "Hello, 开发者！": [
+    "Hello, developer!",
+    "こんにちは、開発者！"
+  ],
+  "输入变化后实时输出结果": [
+    "Results update as input changes",
+    "入力に応じて結果を自動更新"
+  ],
+  "HMAC 密钥 或 AES-128 Key|IV（各 16 字节）": [
+    "HMAC secret or AES-128 Key|IV (16 bytes each)",
+    "HMAC 鍵または AES-128 Key|IV（各 16 バイト）"
+  ],
+  "联系 hello@example.com 或 dev@example.org": [
+    "Contact hello@example.com or dev@example.org",
+    "hello@example.com または dev@example.org に連絡"
+  ],
+  "运行正则提取后结果显示在这里": [
+    "Run regex extraction to see results here",
+    "正規表現を実行すると結果がここに表示されます"
+  ],
+  "正则表达式，例如 \\d+": [
+    "Regular expression, e.g. \\\\d+",
+    "正規表現（例：\\\\d+）"
+  ],
+  "可选：输入 Secret 验证 HS256 / HS384 / HS512 签名": [
+    "Optional: Secret for HS256 / HS384 / HS512 verification",
+    "任意：HS256 / HS384 / HS512 検証用の鍵"
+  ],
+  "5 位（分 时 日 月 周）或 6/7 位（秒 分 时 日 月 周 [年]）": [
+    "5 fields (min hour day month weekday) or 6/7 (sec min hour day month weekday [year])",
+    "5 フィールド（分 時 日 月 曜日）または 6・7（秒 分 時 日 月 曜日 [年]）"
+  ],
+  "输入整数，如 255、0xFF、1010": [
+    "Enter an integer, e.g. 255, 0xFF or 1010",
+    "整数を入力（例：255、0xFF、1010）"
+  ],
+  "#28745A、rgb(40, 116, 90) 或 hsl(159, 49%, 31%)": [
+    "#28745A, rgb(40, 116, 90) or hsl(159, 49%, 31%)",
+    "#28745A、rgb(40, 116, 90)、hsl(159, 49%, 31%)"
+  ],
+  "选择本地图片后自动生成 Data URL，也可粘贴 Base64 点击「从 Base64 解码」": [
+    "Choose a local image to generate a Data URL, or paste Base64 and click Decode Base64",
+    "画像を選んで Data URL を生成するか、Base64 を貼り付けて「Base64 から復号」をクリック"
+  ],
+  "随时记录想法、代码片段或临时草稿，内容自动保存在本机…": [
+    "Capture ideas, snippets or drafts; content autosaves on this device…",
+    "アイデア、コード片、下書きを記録。内容はこの端末に自動保存されます…"
+  ],
+  "输入新标签名，按回车确认": [
+    "Enter a new tab name and press Enter",
+    "新しいタブ名を入力し、Enter で確定"
+  ],
+  "输入 Markdown 内容…": [
+    "Enter Markdown…",
+    "Markdown を入力…"
+  ],
+  "输入待办事项，按回车快速添加…": [
+    "Enter a task and press Enter to add…",
+    "タスクを入力し、Enter で追加…"
+  ],
+  "修改待办内容…": [
+    "Edit task…",
+    "タスクを編集…"
+  ],
+  "就绪 · 15 项本地工具，所有处理均在本机完成": [
+    "Ready · 15 local tools, all processing stays on this device",
+    "準備完了・15 個のローカルツール、すべて端末内で処理"
+  ],
+  "已切换为暗黑模式": [
+    "Switched to dark mode",
+    "ダークモードに切り替えました"
+  ],
+  "已切换为浅色模式": [
+    "Switched to light mode",
+    "ライトモードに切り替えました"
+  ],
+  "已复制{label}": [
+    "Copied {label}",
+    "{label}をコピーしました"
+  ],
+  "{action} · {} 字符 · {} 行": [
+    "{action} · {} characters · {} lines",
+    "{action}・{} 文字・{} 行"
+  ],
+  "{action} 失败：{e}": [
+    "{action} failed: {e}",
+    "{action}に失敗しました：{e}"
+  ],
+  "正在计算文件哈希…": [
+    "Computing file checksums…",
+    "ファイルのハッシュを計算中…"
+  ],
+  "正在匹配…": [
+    "Matching…",
+    "一致を検索中…"
+  ],
+  "文本不能超过 2 MB": [
+    "Text must not exceed 2 MB",
+    "テキストは 2 MB までです"
+  ],
+  "正在对比…": [
+    "Comparing…",
+    "比較中…"
+  ],
+  "两段文本完全一致": [
+    "The texts are identical",
+    "テキストは同一です"
+  ],
+  "对比完成 · +{added} 行 · -{removed} 行": [
+    "Comparison complete · +{added} lines · -{removed} lines",
+    "比較完了・+{added} 行・-{removed} 行"
+  ],
+  "处理完成 · {} 字符 · {} 行": [
+    "Done · {} characters · {} lines",
+    "完了・{} 文字・{} 行"
+  ],
+  "处理失败：{e}": [
+    "Processing failed: {e}",
+    "処理に失敗しました：{e}"
+  ],
+  "文件哈希": [
+    "File checksums",
+    "ファイルのハッシュ"
+  ],
+  "选择任意本地文件计算 SHA-256 / SHA-1 / MD5 / CRC32": [
+    "Choose any local file for SHA-256 / SHA-1 / MD5 / CRC32",
+    "ファイルを選択して SHA-256 / SHA-1 / MD5 / CRC32 を計算"
+  ],
+  "密钥参数：": [
+    "Key parameters:",
+    "鍵の設定："
+  ],
+  "处理结果 · {}（实时更新）": [
+    "Result · {} (live)",
+    "結果・{}（自動更新）"
+  ],
+  "输入内容（支持逐行批量）": [
+    "Input (line-by-line batches supported)",
+    "入力（行ごとの一括処理に対応）"
+  ],
+  "结果": [
+    "Result",
+    "結果"
+  ],
+  "提取匹配": [
+    "Extract matches",
+    "一致を抽出"
+  ],
+  "输入内容": [
+    "Input",
+    "入力"
+  ],
+  "匹配结果": [
+    "Matches",
+    "一致結果"
+  ],
+  "对比": [
+    "Compare",
+    "比較"
+  ],
+  "交换": [
+    "Swap",
+    "入れ替え"
+  ],
+  "两段文本完全一致，或点击「对比」查看差异。": [
+    "The texts are identical, or click Compare to see differences.",
+    "テキストは同一です。または「比較」をクリックして差分を確認してください。"
+  ],
+  "完全一致": [
+    "Identical",
+    "同一"
+  ],
+  "Unified Diff 差异结果": [
+    "Unified Diff",
+    "Unified Diff の結果"
+  ],
+  "差异结果": [
+    "Diff result",
+    "差分の結果"
+  ],
+  "原始文本": [
+    "Original text",
+    "元のテキスト"
+  ],
+  "修改后文本": [
+    "Modified text",
+    "変更後のテキスト"
+  ],
+  "就绪": [
+    "Ready",
+    "準備完了"
+  ],
+  "浅色模式": [
+    "Light mode",
+    "ライトモード"
+  ],
+  "暗黑模式": [
+    "Dark mode",
+    "ダークモード"
+  ],
+  "开发者的随手工具箱": [
+    "Everyday developer tools",
+    "開発者のための便利なツール"
+  ],
+  "● 本地处理": [
+    "● Local processing",
+    "● ローカル処理"
+  ],
+  "Ctrl + Enter 运行  ·  Ctrl + Q 退出": [
+    "Ctrl + Enter Run  ·  Ctrl + Q Quit",
+    "Ctrl + Enter 実行  ·  Ctrl + Q 終了"
+  ],
+  "Dev Toolbox · 开发工具箱": [
+    "Dev Toolbox · Developer tools",
+    "Dev Toolbox · 開発ツール"
+  ],
+  "流水线完成 · {} 步 · 输出 {} 字符": [
+    "Pipeline complete · {} steps · {} output characters",
+    "パイプライン完了・{} ステップ・出力 {} 文字"
+  ],
+  "常用菜谱：": [
+    "Recipe presets:",
+    "レシピの例："
+  ],
+  "URL解码 → Base64解码 → JSON格式化": [
+    "URL decode → Base64 decode → Format JSON",
+    "URL デコード → Base64 デコード → JSON 整形"
+  ],
+  "Gzip+B64解压 → JSON格式化": [
+    "Gzip+B64 decompress → Format JSON",
+    "Gzip+B64 解凍 → JSON 整形"
+  ],
+  "去空白 → JSON去转义 → JSON压缩": [
+    "Trim → Unescape JSON → Minify JSON",
+    "空白除去 → JSON エスケープ解除 → JSON 圧縮"
+  ],
+  "添加步骤：": [
+    "Add step:",
+    "ステップ追加："
+  ],
+  "尚未添加步骤，请点击上方按钮向菜谱追加操作。": [
+    "No steps yet. Use the buttons above to build a recipe.",
+    "ステップがありません。上のボタンからレシピに操作を追加してください。"
+  ],
+  "原始输入": [
+    "Original input",
+    "元の入力"
+  ],
+  "当前菜谱（{} 步）": [
+    "Current recipe ({} steps)",
+    "現在のレシピ（{} ステップ）"
+  ],
+  "清空步骤": [
+    "Clear steps",
+    "ステップをクリア"
+  ],
+  "步骤 {} · {}": [
+    "Step {} · {}",
+    "ステップ {}・{}"
+  ],
+  "逐步中间结果": [
+    "Intermediate results",
+    "各段階の結果"
+  ],
+  "每一步实时可见": [
+    "Every step is visible live",
+    "各ステップをリアルタイムに表示"
+  ],
+  "流水线最终结果": [
+    "Final pipeline result",
+    "パイプラインの最終結果"
+  ],
+  "JWT 输入不能超过 2 MB": [
+    "JWT input must not exceed 2 MB",
+    "JWT の入力は 2 MB までです"
+  ],
+  "JWT 解析成功 · 算法 {}": [
+    "JWT parsed · Algorithm {}",
+    "JWT の解析完了・アルゴリズム {}"
+  ],
+  "JWT Token（支持 Bearer 前缀）": [
+    "JWT Token (Bearer prefix supported)",
+    "JWT トークン（Bearer 接頭辞に対応）"
+  ],
+  "验签密钥（可选，仅本地验证 HS256 / HS384 / HS512）": [
+    "Verification secret (optional, local HS256 / HS384 / HS512 only)",
+    "検証用の鍵（任意、端末内の HS256 / HS384 / HS512 検証のみ）"
+  ],
+  "未填密钥（跳过验签）": [
+    "No secret (verification skipped)",
+    "鍵なし（検証をスキップ）"
+  ],
+  "签名验证通过 ({})": [
+    "Signature valid ({})",
+    "署名は有効です（{}）"
+  ],
+  "签名验证失败": [
+    "Signature invalid",
+    "署名は無効です"
+  ],
+  "算法 {a} 暂不支持本地 HMAC 验签": [
+    "Local HMAC verification is unavailable for {a}",
+    "{a} のローカル HMAC 検証は非対応です"
+  ],
+  "解析结果": [
+    "Parsed result",
+    "解析結果"
+  ],
+  "复制 Payload": [
+    "Copy Payload",
+    "ペイロードをコピー"
+  ],
+  "已生成 {} 条 {}": [
+    "Generated {} {} values",
+    "{} 件の {} を生成しました"
+  ],
+  "数量：": [
+    "Count:",
+    "個数："
+  ],
+  "{c} 条": [
+    "{c} items",
+    "{c} 件"
+  ],
+  "长度：": [
+    "Length:",
+    "長さ："
+  ],
+  "去除横杠": [
+    "No hyphens",
+    "ハイフンなし"
+  ],
+  "大写": [
+    "Uppercase",
+    "大文字"
+  ],
+  "列表": [
+    "List",
+    "リスト"
+  ],
+  "原文": [
+    "Raw text",
+    "テキスト"
+  ],
+  "第 {} 项": [
+    "Item {}",
+    "項目 {}"
+  ],
+  "生成结果": [
+    "Generated values",
+    "生成結果"
+  ],
+  "重新生成": [
+    "Generate again",
+    "再生成"
+  ],
+  "复制全部": [
+    "Copy all",
+    "すべてコピー"
+  ],
+  "就绪 · 请输入时间戳或日期": [
+    "Ready · Enter a timestamp or date",
+    "準備完了・タイムスタンプまたは日付を入力"
+  ],
+  "当前时间：{now_local}": [
+    "Current time: {now_local}",
+    "現在の日時：{now_local}"
+  ],
+  "秒：{now_sec}": [
+    "Seconds: {now_sec}",
+    "秒：{now_sec}"
+  ],
+  "毫秒：{now_ms}": [
+    "Milliseconds: {now_ms}",
+    "ミリ秒：{now_ms}"
+  ],
+  "刷新": [
+    "Refresh",
+    "更新"
+  ],
+  "复制秒": [
+    "Copy seconds",
+    "秒をコピー"
+  ],
+  "当前秒时间戳": [
+    "Current timestamp in seconds",
+    "現在の秒タイムスタンプ"
+  ],
+  "复制毫秒": [
+    "Copy milliseconds",
+    "ミリ秒をコピー"
+  ],
+  "当前毫秒时间戳": [
+    "Current timestamp in milliseconds",
+    "現在のミリ秒タイムスタンプ"
+  ],
+  "填入当前": [
+    "Use current time",
+    "現在の日時を入力"
+  ],
+  "输入时间戳或日期（支持多行、秒/毫秒/微秒/ISO 8601）": [
+    "Timestamps or dates (multiple lines; sec/ms/µs/ISO 8601)",
+    "タイムスタンプまたは日付（複数行、秒・ミリ秒・マイクロ秒・ISO 8601）"
+  ],
+  "转换结果": [
+    "Conversion result",
+    "変換結果"
+  ],
+  "时间转换结果": [
+    "Time conversion result",
+    "日時の変換結果"
+  ],
+  "{} · 已计算未来 {} 次触发": [
+    "{} · Next {} runs computed",
+    "{}・次の {} 回を計算しました"
+  ],
+  "常用模板：": [
+    "Cron presets:",
+    "Cron の例："
+  ],
+  "每 5 分钟": [
+    "Every 5 minutes",
+    "5 分ごと"
+  ],
+  "每小时整点": [
+    "Every hour",
+    "毎時 0 分"
+  ],
+  "每天 09:00": [
+    "Daily at 09:00",
+    "毎日 09:00"
+  ],
+  "工作日 09:30": [
+    "Weekdays at 09:30",
+    "平日 09:30"
+  ],
+  "每周一 08:00": [
+    "Mondays at 08:00",
+    "毎週月曜 08:00"
+  ],
+  "每月 1 日零点": [
+    "First day of month at midnight",
+    "毎月 1 日 00:00"
+  ],
+  "未来 10 次触发时间（本地时区）：": [
+    "Next 10 runs (local timezone):",
+    "次の 10 回（ローカルタイムゾーン）："
+  ],
+  "复制触发时间": [
+    "Copy run times",
+    "実行日時をコピー"
+  ],
+  "Cron 触发时间": [
+    "Cron run times",
+    "Cron の実行日時"
+  ],
+  "二进制": [
+    "Binary",
+    "2 進数"
+  ],
+  "八进制": [
+    "Octal",
+    "8 進数"
+  ],
+  "十进制": [
+    "Decimal",
+    "10 進数"
+  ],
+  "十六进制": [
+    "Hexadecimal",
+    "16 進数"
+  ],
+  "二进制 (BIN)": [
+    "Binary (BIN)",
+    "2 進数（BIN）"
+  ],
+  "八进制 (OCT)": [
+    "Octal (OCT)",
+    "8 進数（OCT）"
+  ],
+  "十进制 (DEC)": [
+    "Decimal (DEC)",
+    "10 進数（DEC）"
+  ],
+  "十六进制 (HEX)": [
+    "Hexadecimal (HEX)",
+    "16 進数（HEX）"
+  ],
+  "进制转换": [
+    "Number base conversion",
+    "基数変換"
+  ],
+  "颜色转换": [
+    "Color conversion",
+    "色変換"
+  ],
+  "就绪 · 请输入要生成二维码的内容": [
+    "Ready · Enter text for a QR code",
+    "準備完了・QR コードにする内容を入力"
+  ],
+  " · 中心图：{n}": [
+    " · Logo: {n}",
+    "・ロゴ：{n}"
+  ],
+  "二维码已生成 · {}×{} px · 留白 {} 格 · {:.1} KB{logo_hint}": [
+    "QR code generated · {}×{} px · {} module margins · {:.1} KB{logo_hint}",
+    "QR コード生成完了・{}×{} px・余白 {} モジュール・{:.1} KB{logo_hint}"
+  ],
+  "二维码生成失败：{msg}": [
+    "QR code generation failed: {msg}",
+    "QR コードの生成に失敗しました：{msg}"
+  ],
+  "中心图片不能超过 20 MB": [
+    "Logo must not exceed 20 MB",
+    "ロゴは 20 MB までです"
+  ],
+  "无法读取图片：{e}": [
+    "Cannot read image: {e}",
+    "画像を読み込めません：{e}"
+  ],
+  "没有可保存的二维码": [
+    "No QR code to save",
+    "保存する QR コードがありません"
+  ],
+  "已导出二维码：{}": [
+    "QR code exported: {}",
+    "QR コードを書き出しました：{}"
+  ],
+  "导出二维码失败：{e}": [
+    "QR code export failed: {e}",
+    "QR コードの書き出しに失敗しました：{e}"
+  ],
+  "已选：{name}": [
+    "Selected: {name}",
+    "選択済み：{name}"
+  ],
+  "未选择": [
+    "Not selected",
+    "未選択"
+  ],
+  "输出尺寸": [
+    "Output size",
+    "出力サイズ"
+  ],
+  "容错级别": [
+    "Error correction",
+    "誤り訂正"
+  ],
+  "留白边距": [
+    "Margin",
+    "余白"
+  ],
+  "{} 格": [
+    "{} modules",
+    "{} モジュール"
+  ],
+  "无留白": [
+    "No margin",
+    "余白なし"
+  ],
+  "标准 4": [
+    "Standard 4",
+    "標準 4"
+  ],
+  "留白小于 4 格可能影响扫码识别": [
+    "Margins below 4 modules may reduce scan reliability",
+    "余白が 4 モジュール未満だと読み取りにくくなる場合があります"
+  ],
+  "中心图片": [
+    "Center logo",
+    "中央のロゴ"
+  ],
+  "选择图片": [
+    "Choose image",
+    "画像を選択"
+  ],
+  "移除": [
+    "Remove",
+    "削除"
+  ],
+  "二维码内容（文本 / 网址 · 实时生成）": [
+    "QR content (text / URL · live generation)",
+    "QR コードの内容（テキスト・URL、自動生成）"
+  ],
+  "{} × {} px · PNG · 容错 {ecc_label} · 留白 {} 格": [
+    "{} × {} px · PNG · Correction {ecc_label} · {} module margins",
+    "{} × {} px・PNG・誤り訂正 {ecc_label}・余白 {} モジュール"
+  ],
+  "输入内容后实时预览二维码": [
+    "Enter content for a live QR preview",
+    "内容を入力すると QR コードをプレビューします"
+  ],
+  "二维码预览": [
+    "QR preview",
+    "QR コードのプレビュー"
+  ],
+  "导出 PNG": [
+    "Export PNG",
+    "PNG を書き出し"
+  ],
+  "正在处理图片…": [
+    "Processing image…",
+    "画像を処理中…"
+  ],
+  "{}…（完整 Data URL 共 {} 字符，请点击「复制 Base64」）": [
+    "{}… (full Data URL: {} characters; use Copy Base64)",
+    "{}…（Data URL 全体は {} 文字です。「Base64 をコピー」で取得できます）"
+  ],
+  "已转换 {} · {}×{} → {}×{} · {:.1} KB → {:.1} KB ({:+.1}%)": [
+    "Converted {} · {}×{} → {}×{} · {:.1} KB → {:.1} KB ({:+.1}%)",
+    "{} に変換済み・{}×{} → {}×{}・{:.1} KB → {:.1} KB（{:+.1}%）"
+  ],
+  "图片大小不能超过 20 MB": [
+    "Image must not exceed 20 MB",
+    "画像は 20 MB までです"
+  ],
+  "读取图片失败：{e}": [
+    "Image read failed: {e}",
+    "画像の読み込みに失敗しました：{e}"
+  ],
+  "已导出图片：{}": [
+    "Image exported: {}",
+    "画像を書き出しました：{}"
+  ],
+  "导出图片失败：{e}": [
+    "Image export failed: {e}",
+    "画像の書き出しに失敗しました：{e}"
+  ],
+  "输出格式": [
+    "Output format",
+    "出力形式"
+  ],
+  "WebP (无损)": [
+    "WebP (lossless)",
+    "WebP（可逆圧縮）"
+  ],
+  "最大宽度": [
+    "Maximum width",
+    "最大幅"
+  ],
+  "原尺寸": [
+    "Original size",
+    "元のサイズ"
+  ],
+  "从 Base64 解码": [
+    "Decode Base64",
+    "Base64 から復号"
+  ],
+  "未选择图片": [
+    "No image selected",
+    "画像が選択されていません"
+  ],
+  "JPG 质量": [
+    "JPG quality",
+    "JPG 品質"
+  ],
+  "Base64 / Data URL（双向）": [
+    "Base64 / Data URL (bidirectional)",
+    "Base64 / Data URL（相互変換）"
+  ],
+  "选择本地图片或粘贴 Base64 解码后在此预览": [
+    "Choose a local image or decode Base64 to preview here",
+    "画像を選択するか Base64 を復号すると、ここにプレビューします"
+  ],
+  "图片预览": [
+    "Image preview",
+    "画像プレビュー"
+  ],
+  "复制 Base64": [
+    "Copy Base64",
+    "Base64 をコピー"
+  ],
+  "图片 Data URL": [
+    "Image Data URL",
+    "画像の Data URL"
+  ],
+  "导出图片": [
+    "Export image",
+    "画像を書き出し"
+  ],
+  "{lines} 行 · {chars} 字符 · {bytes} 字节": [
+    "{lines} lines · {chars} characters · {bytes} bytes",
+    "{lines} 行・{chars} 文字・{bytes} バイト"
+  ],
+  "便签 {next_num}": [
+    "Note {next_num}",
+    "メモ {next_num}"
+  ],
+  "已新建标签「便签 {next_num}」": [
+    "Created note “{next_num}”",
+    "メモ「{next_num}」を作成しました"
+  ],
+  "已关闭标签": [
+    "Tab closed",
+    "タブを閉じました"
+  ],
+  "已完成：{label}": [
+    "Done: {label}",
+    "完了：{label}"
+  ],
+  "文件不能超过 20 MB": [
+    "File must not exceed 20 MB",
+    "ファイルは 20 MB までです"
+  ],
+  "读取文件失败：{e}": [
+    "File read failed: {e}",
+    "ファイルの読み込みに失敗しました：{e}"
+  ],
+  "已导入：{}": [
+    "Imported: {}",
+    "読み込みました：{}"
+  ],
+  "已导入 Markdown：{}": [
+    "Markdown imported: {}",
+    "Markdown を読み込みました：{}"
+  ],
+  "已导入待办备份（{} 项）": [
+    "To-do backup imported ({} tasks)",
+    "ToDo バックアップを読み込みました（{} 件）"
+  ],
+  "导入待办备份失败：{e}": [
+    "To-do backup import failed: {e}",
+    "ToDo バックアップの読み込みに失敗しました：{e}"
+  ],
+  "读取 UTF-8 文本失败：{e}": [
+    "UTF-8 text read failed: {e}",
+    "UTF-8 テキストの読み込みに失敗しました：{e}"
+  ],
+  "已导出：{}": [
+    "Exported: {}",
+    "書き出しました：{}"
+  ],
+  "导出失败：{e}": [
+    "Export failed: {e}",
+    "書き出しに失敗しました：{e}"
+  ],
+  "便签 {}": [
+    "Note {}",
+    "メモ {}"
+  ],
+  "新建标签": [
+    "New tab",
+    "新しいタブ"
+  ],
+  "重命名": [
+    "Rename",
+    "名前を変更"
+  ],
+  "导入": [
+    "Import",
+    "読み込み"
+  ],
+  "导出": [
+    "Export",
+    "書き出し"
+  ],
+  "记事本内容": [
+    "Note content",
+    "メモの内容"
+  ],
+  "插入时间": [
+    "Insert time",
+    "日時を挿入"
+  ],
+  "去空行": [
+    "Remove blank lines",
+    "空行を削除"
+  ],
+  "去除空行": [
+    "Remove blank lines",
+    "空行を削除"
+  ],
+  "去空格": [
+    "Trim spaces",
+    "空白を除去"
+  ],
+  "去除首尾空格": [
+    "Trim leading/trailing spaces",
+    "前後の空白を除去"
+  ],
+  "行去重": [
+    "Deduplicate lines",
+    "重複行を削除"
+  ],
+  "按行排序": [
+    "Sort lines",
+    "行を並べ替え"
+  ],
+  "等宽": [
+    "Monospace",
+    "等幅"
+  ],
+  "确定": [
+    "Confirm",
+    "確定"
+  ],
+  "取消": [
+    "Cancel",
+    "キャンセル"
+  ],
+  "自动保存到本机": [
+    "Autosaved on this device",
+    "この端末に自動保存"
+  ],
+  "Markdown 源码": [
+    "Markdown source",
+    "Markdown ソース"
+  ],
+  "已填入 Markdown 示例": [
+    "Markdown example loaded",
+    "Markdown のサンプルを入力しました"
+  ],
+  "返回双栏": [
+    "Back to split view",
+    "分割表示に戻る"
+  ],
+  "仅预览": [
+    "Preview only",
+    "プレビューのみ"
+  ],
+  "在左侧输入 Markdown，右侧实时预览排版效果": [
+    "Write Markdown on the left for a live preview on the right",
+    "左側に Markdown を入力すると右側にプレビューします"
+  ],
+  "已添加待办": [
+    "Task added",
+    "タスクを追加しました"
+  ],
+  "全部 ({total})": [
+    "All ({total})",
+    "すべて（{total}）"
+  ],
+  "未完成 ({open_count})": [
+    "Active ({open_count})",
+    "未完了（{open_count}）"
+  ],
+  "已完成 ({done_count})": [
+    "Completed ({done_count})",
+    "完了（{done_count}）"
+  ],
+  "清理已完成": [
+    "Clear completed",
+    "完了済みを削除"
+  ],
+  "已清理已完成项": [
+    "Completed tasks cleared",
+    "完了済みのタスクを削除しました"
+  ],
+  "暂无待办事项，在下方输入框输入内容后按回车即可添加。": [
+    "No tasks yet. Enter a task below and press Enter to add it.",
+    "タスクがありません。下の入力欄に入力し、Enter で追加してください。"
+  ],
+  "保存": [
+    "Save",
+    "保存"
+  ],
+  "添加": [
+    "Add",
+    "追加"
+  ],
+  "尝试按回车快速新增一条待办": [
+    "Press Enter to quickly add a task",
+    "Enter でタスクを追加できます"
+  ],
+  "请输入待转换的数字": [
+    "Enter a number to convert",
+    "変換する数値を入力してください"
+  ],
+  "不是有效的 {from_base} 进制整数": [
+    "Not a valid base-{from_base} integer",
+    "有効な {from_base} 進数の整数ではありません"
+  ],
+  "请输入颜色值（如 #28745A、rgb(40, 116, 90) 或 hsl(159, 49%, 31%)）": [
+    "Enter a color (#28745A, rgb(40, 116, 90), hsl(159, 49%, 31%))",
+    "色を入力してください（#28745A、rgb(40, 116, 90)、hsl(159, 49%, 31%)）"
+  ],
+  "无效 HEX 颜色": [
+    "Invalid HEX color",
+    "無効な HEX 色です"
+  ],
+  "HEX 颜色需为 3 位或 6 位（如 #28745A）": [
+    "HEX colors require 3 or 6 digits (e.g. #28745A)",
+    "HEX 色は 3 桁または 6 桁にしてください（例：#28745A）"
+  ],
+  "RGB 分量需为 0~255": [
+    "RGB components must be between 0 and 255",
+    "RGB の各成分は 0～255 にしてください"
+  ],
+  "RGB 需包含 3 个数值，例如 rgb(40, 116, 90)": [
+    "RGB requires 3 numbers, e.g. rgb(40, 116, 90)",
+    "RGB は 3 つの数値にしてください（例：rgb(40, 116, 90)）"
+  ],
+  "HSL 需包含 3 个数值，例如 hsl(159, 49%, 31%)": [
+    "HSL requires 3 numbers, e.g. hsl(159, 49%, 31%)",
+    "HSL は 3 つの数値にしてください（例：hsl(159, 49%, 31%)）"
+  ],
+  "无效色相 H": [
+    "Invalid hue H",
+    "色相 H が無効です"
+  ],
+  "无效饱和度 S": [
+    "Invalid saturation S",
+    "彩度 S が無効です"
+  ],
+  "无效亮度 L": [
+    "Invalid lightness L",
+    "明度 L が無効です"
+  ],
+  "无法识别颜色格式，支持 #RRGGBB、#RGB、rgb(r,g,b)、hsl(h,s%,l%)": [
+    "Unknown color format; use #RRGGBB, #RGB, rgb(r,g,b) or hsl(h,s%,l%)",
+    "色形式を認識できません。#RRGGBB、#RGB、rgb(r,g,b)、hsl(h,s%,l%) を使用してください"
+  ],
+  "无效 \\uXXXX 转义": [
+    "Invalid \\uXXXX escape",
+    "無効な \\uXXXX エスケープです"
+  ],
+  "无效代理对 \\uXXXX": [
+    "Invalid \\uXXXX surrogate pair",
+    "無効な \\uXXXX サロゲートペアです"
+  ],
+  "无效 Unicode 码点": [
+    "Invalid Unicode code point",
+    "無効な Unicode コードポイントです"
+  ],
+  "无效 Base64 数据": [
+    "Invalid Base64 data",
+    "無効な Base64 データです"
+  ],
+  "解压后数据超过 8 MB 限制": [
+    "Decompressed output exceeds 8 MB",
+    "解凍後のデータが 8 MB を超えています"
+  ],
+  "无效 URL 转义": [
+    "Invalid URL escape",
+    "無効な URL エスケープです"
+  ],
+  "解码失败": [
+    "Decoding failed",
+    "デコードに失敗しました"
+  ],
+  "请在上方参数栏输入 HMAC 密钥": [
+    "Enter an HMAC secret in the parameter field",
+    "上のパラメーター欄に HMAC 鍵を入力してください"
+  ],
+  "HMAC 密钥无效": [
+    "Invalid HMAC secret",
+    "無効な HMAC 鍵です"
+  ],
+  "请输入 AES Key|IV（UTF-8，各 16 字节）": [
+    "Enter AES Key|IV (UTF-8, 16 bytes each)",
+    "AES Key|IV を入力してください（UTF-8、各 16 バイト）"
+  ],
+  "AES-128 Key 和 IV 均须为 16 字节": [
+    "AES-128 Key and IV must each be 16 bytes",
+    "AES-128 の鍵と IV は各 16 バイトにしてください"
+  ],
+  "AES 参数无效": [
+    "Invalid AES parameters",
+    "無効な AES パラメーターです"
+  ],
+  "AES 解密失败": [
+    "AES decryption failed",
+    "AES の復号に失敗しました"
+  ],
+  "未知操作": [
+    "Unknown operation",
+    "不明な操作です"
+  ],
+  "无法打开文件：{path:?}": [
+    "Cannot open file: {path:?}",
+    "ファイルを開けません：{path:?}"
+  ],
+  "UUID v7（有序）": [
+    "UUID v7 (ordered)",
+    "UUID v7（時系列）"
+  ],
+  "随机 Hex 密钥": [
+    "Random Hex key",
+    "ランダム Hex 鍵"
+  ],
+  "随机 Base64 密钥": [
+    "Random Base64 key",
+    "ランダム Base64 鍵"
+  ],
+  "高强度随机密码": [
+    "Strong random password",
+    "高強度ランダムパスワード"
+  ],
+  "第 {} 行第 {} 列：{err}": [
+    "Line {}, column {}: {err}",
+    "{} 行 {} 列：{err}"
+  ],
+  "无法转为 TOML（TOML 根节点需为对象且不支持 null）：{e}": [
+    "Cannot convert to TOML (root must be an object; null is unsupported): {e}",
+    "TOML に変換できません（ルートはオブジェクト、null は非対応）：{e}"
+  ],
+  "TOML 序列化失败（TOML 不支持 null 值）：{e}": [
+    "TOML serialization failed (null is unsupported): {e}",
+    "TOML のシリアル化に失敗しました（null は非対応）：{e}"
+  ],
+  "实体类生成需要根节点为 JSON 对象或对象数组": [
+    "Model generation requires a JSON object or an array of objects at the root",
+    "モデル生成にはルートが JSON オブジェクトまたはオブジェクト配列である必要があります"
+  ],
+  "无效 Base64URL 编码": [
+    "Invalid Base64URL encoding",
+    "無効な Base64URL エンコードです"
+  ],
+  "请输入 JWT Token": [
+    "Enter a JWT Token",
+    "JWT トークンを入力してください"
+  ],
+  "JWT 必须由三段组成（header.payload.signature）": [
+    "JWT requires three parts (header.payload.signature)",
+    "JWT は 3 つの部分で構成されます（header.payload.signature）"
+  ],
+  "Header Base64URL 解码失败": [
+    "Header Base64URL decoding failed",
+    "ヘッダーの Base64URL デコードに失敗しました"
+  ],
+  "Payload Base64URL 解码失败": [
+    "Payload Base64URL decoding failed",
+    "ペイロードの Base64URL デコードに失敗しました"
+  ],
+  "Header 不是有效 JSON": [
+    "Header is not valid JSON",
+    "ヘッダーが有効な JSON ではありません"
+  ],
+  "Payload 不是有效 JSON": [
+    "Payload is not valid JSON",
+    "ペイロードが有効な JSON ではありません"
+  ],
+  "签发时间 (iat)": [
+    "Issued at (iat)",
+    "発行日時（iat）"
+  ],
+  "生效时间 (nbf)": [
+    "Not before (nbf)",
+    "有効開始（nbf）"
+  ],
+  "过期时间 (exp)": [
+    "Expires at (exp)",
+    "有効期限（exp）"
+  ],
+  "{label}: {}  (本地 {} / UTC {})": [
+    "{label}: {}  (local {} / UTC {})",
+    "{label}：{}（ローカル {} / UTC {}）"
+  ],
+  " · 已过期": [
+    " · Expired",
+    "・期限切れ"
+  ],
+  " · 未过期": [
+    " · Not expired",
+    "・有効"
+  ],
+  "请输入正则表达式": [
+    "Enter a regular expression",
+    "正規表現を入力してください"
+  ],
+  "你好 + & =": [
+    "Hello + & =",
+    "こんにちは + & ="
+  ],
+  "hello gzip 世界": [
+    "hello gzip world",
+    "hello gzip 世界"
+  ],
+  "周日": [
+    "Sunday",
+    "日曜日"
+  ],
+  "你好 Rust": [
+    "Hello Rust",
+    "こんにちは Rust"
+  ],
+  "请输入要生成二维码的内容": [
+    "Enter content for a QR code",
+    "QR コードにする内容を入力してください"
+  ],
+  "内容过长，二维码最多支持约 2953 字节": [
+    "Content too long; QR codes support approximately 2953 bytes",
+    "内容が長すぎます。QR コードは約 2953 バイトまで対応します"
+  ],
+  "二维码生成失败：内容可能超出当前容错率容量限制": [
+    "QR generation failed: content may exceed this correction level's capacity",
+    "QR コードの生成に失敗しました。現在の誤り訂正レベルの容量を超えている可能性があります"
+  ],
+  "无法读取中心图片，请选择 PNG、JPG、WebP、BMP、GIF 或 ICO 文件": [
+    "Cannot read logo; choose PNG, JPG, WebP, BMP, GIF or ICO",
+    "ロゴを読み込めません。PNG、JPG、WebP、BMP、GIF、ICO を選んでください"
+  ],
+  "PNG 编码失败": [
+    "PNG encoding failed",
+    "PNG のエンコードに失敗しました"
+  ],
+  "无法解析图片，支持 PNG、JPG、WebP、BMP、GIF、ICO": [
+    "Cannot decode image; supported formats: PNG, JPG, WebP, BMP, GIF, ICO",
+    "画像を解析できません。PNG、JPG、WebP、BMP、GIF、ICO に対応します"
+  ],
+  "JPEG 编码失败": [
+    "JPEG encoding failed",
+    "JPEG のエンコードに失敗しました"
+  ],
+  "WebP 编码失败": [
+    "WebP encoding failed",
+    "WebP のエンコードに失敗しました"
+  ],
+  "生成预览图失败": [
+    "Preview generation failed",
+    "プレビューの生成に失敗しました"
+  ],
+  "请输入图片 Base64 或 Data URL": [
+    "Enter image Base64 or a Data URL",
+    "画像の Base64 または Data URL を入力してください"
+  ],
+  "无效 Base64 图片数据": [
+    "Invalid Base64 image data",
+    "無効な Base64 画像データです"
+  ],
+  "解码后的数据不是有效图片格式": [
+    "Decoded data is not a valid image",
+    "復号後のデータが有効な画像ではありません"
+  ],
+  "Gzip+B64 解压": [
+    "Gzip+B64 decompress",
+    "Gzip+B64 解凍"
+  ],
+  "Gzip+B64 压缩": [
+    "Gzip+B64 compress",
+    "Gzip+B64 圧縮"
+  ],
+  "JSON 去转义": [
+    "Unescape JSON",
+    "JSON エスケープ解除"
+  ],
+  "JSON 格式化": [
+    "Format JSON",
+    "JSON 整形"
+  ],
+  "JSON 压缩": [
+    "Minify JSON",
+    "JSON 圧縮"
+  ],
+  "去除首尾空白": [
+    "Trim whitespace",
+    "前後の空白を除去"
+  ],
+  "转大写": [
+    "Uppercase",
+    "大文字に変換"
+  ],
+  "转小写": [
+    "Lowercase",
+    "小文字に変換"
+  ],
+  "步骤「{}」失败：{msg}": [
+    "Step “{}” failed: {msg}",
+    "ステップ「{}」に失敗しました：{msg}"
+  ],
+  "空行": [
+    "Empty line",
+    "空行"
+  ],
+  "无效时间戳数字": [
+    "Invalid numeric timestamp",
+    "無効な数値タイムスタンプです"
+  ],
+  "时间戳超出有效范围": [
+    "Timestamp is out of range",
+    "タイムスタンプが範囲外です"
+  ],
+  "无法识别时间格式：{s}": [
+    "Unrecognized time format: {s}",
+    "日時の形式を認識できません：{s}"
+  ],
+  "请输入时间戳或日期时间（支持多行）": [
+    "Enter timestamps or dates (multiple lines supported)",
+    "タイムスタンプまたは日時を入力してください（複数行に対応）"
+  ],
+  "Cron 步长必须为正整数": [
+    "Cron step must be a positive integer",
+    "Cron の間隔は正の整数にしてください"
+  ],
+  "Cron 步长不能为 0": [
+    "Cron step cannot be zero",
+    "Cron の間隔は 0 にできません"
+  ],
+  "无效 Cron 范围起点：{part}": [
+    "Invalid Cron range start: {part}",
+    "Cron 範囲の開始値が無効です：{part}"
+  ],
+  "无效 Cron 范围终点：{part}": [
+    "Invalid Cron range end: {part}",
+    "Cron 範囲の終了値が無効です：{part}"
+  ],
+  "Cron 范围越界：{part}（允许 {min}..={upper_limit}）": [
+    "Cron range out of bounds: {part} (allowed {min}..={upper_limit})",
+    "Cron 範囲が上限を超えています：{part}（許容範囲 {min}..={upper_limit}）"
+  ],
+  "无效 Cron 字段值：{part}": [
+    "Invalid Cron field value: {part}",
+    "Cron フィールドの値が無効です：{part}"
+  ],
+  "Cron 字段值越界：{part}（允许 {min}..={max}）": [
+    "Cron field out of bounds: {part} (allowed {min}..={max})",
+    "Cron フィールドが範囲外です：{part}（許容範囲 {min}..={max}）"
+  ],
+  "每{unit}": [
+    "Every {unit}",
+    "毎{unit}"
+  ],
+  "每隔 {step} {unit}": [
+    "Every {step} {unit}",
+    "{step} {unit}ごと"
+  ],
+  "第 {} {unit}": [
+    "At {} {unit}",
+    "{} {unit}"
+  ],
+  "标准 5 位 Cron（分 时 日 月 周）": [
+    "Standard 5-field Cron (minute hour day month weekday)",
+    "標準 5 フィールド Cron（分 時 日 月 曜日）"
+  ],
+  "Spring / Quartz 6 位 Cron（秒 分 时 日 月 周）": [
+    "Spring / Quartz 6-field Cron (second minute hour day month weekday)",
+    "Spring / Quartz 6 フィールド Cron（秒 分 時 日 月 曜日）"
+  ],
+  "Quartz 7 位 Cron（秒 分 时 日 月 周 年）": [
+    "Quartz 7-field Cron (second minute hour day month weekday year)",
+    "Quartz 7 フィールド Cron（秒 分 時 日 月 曜日 年）"
+  ],
+  "Cron 表达式应为 5 位（分 时 日 月 周）或 6/7 位（含秒/年）": [
+    "Cron requires 5 fields (minute hour day month weekday) or 6/7 including seconds/year",
+    "Cron は 5 フィールド（分 時 日 月 曜日）、または秒・年を含む 6・7 フィールドにしてください"
+  ],
+  "{} 年": [
+    "Year {}",
+    "{} 年"
+  ],
+  "月": [
+    "month",
+    "月"
+  ],
+  "星期 {}": [
+    "Weekday {}",
+    "曜日 {}"
+  ],
+  "日": [
+    "day",
+    "日"
+  ],
+  "点": [
+    "hour",
+    "時"
+  ],
+  "分": [
+    "minute",
+    "分"
+  ],
+  "秒": [
+    "second",
+    "秒"
+  ],
+  "在 {} 触发执行": [
+    "Run at {}",
+    "{} に実行"
+  ],
+  "周一": [
+    "Monday",
+    "月曜日"
+  ],
+  "周二": [
+    "Tuesday",
+    "火曜日"
+  ],
+  "周三": [
+    "Wednesday",
+    "水曜日"
+  ],
+  "周四": [
+    "Thursday",
+    "木曜日"
+  ],
+  "周五": [
+    "Friday",
+    "金曜日"
+  ],
+  "周六": [
+    "Saturday",
+    "土曜日"
+  ],
+  "未来 5 年内没有匹配的触发时间，请检查日期组合（例如 2 月 31 日）": [
+    "No matching run within 5 years; check date combinations (e.g. February 31)",
+    "5 年以内に実行予定がありません。日付の組み合わせを確認してください（例：2 月 31 日）"
+  ],
+  "本地数据超过 1 MiB 上限": [
+    "Local data exceeds the 1 MiB limit",
+    "ローカルデータが 1 MiB の上限を超えています"
+  ],
+  "无效的记事本数据": [
+    "Invalid notepad data",
+    "無効なメモ帳データです"
+  ],
+  "无效的标签 ID": [
+    "Invalid tab ID",
+    "無効なタブ ID です"
+  ],
+  "重复的标签 ID": [
+    "Duplicate tab ID",
+    "タブ ID が重複しています"
+  ],
+  "无法解析记事本草稿": [
+    "Cannot parse notepad draft",
+    "メモ帳の下書きを解析できません"
+  ],
+  "待办内容不能为空": [
+    "Task cannot be empty",
+    "タスクは空にできません"
+  ],
+  "单条待办不能超过 {MAX_TODO_CHARS} 字符": [
+    "Each task supports at most {MAX_TODO_CHARS} characters",
+    "タスクは各 {MAX_TODO_CHARS} 文字までです"
+  ],
+  "最多保存 {MAX_TODO_ITEMS} 条待办": [
+    "At most {MAX_TODO_ITEMS} tasks can be saved",
+    "タスクは最大 {MAX_TODO_ITEMS} 件までです"
+  ],
+  "不支持的待办备份版本": [
+    "Unsupported to-do backup version",
+    "非対応の ToDo バックアップバージョンです"
+  ],
+  "备份缺少 tasks 字段": [
+    "Backup is missing the tasks field",
+    "バックアップに tasks フィールドがありません"
+  ],
+  "待办数量超过 {MAX_TODO_ITEMS} 上限": [
+    "Task count exceeds {MAX_TODO_ITEMS}",
+    "タスク数が {MAX_TODO_ITEMS} 件の上限を超えています"
+  ],
+  "待办项缺少有效 ID": [
+    "Task has no valid ID",
+    "タスクに有効な ID がありません"
+  ],
+  "备份包含重复待办 ID": [
+    "Backup contains duplicate task IDs",
+    "バックアップに重複するタスク ID が含まれています"
+  ],
+  "待办内容无效": [
+    "Invalid task content",
+    "無効なタスク内容です"
+  ],
+  "待办状态无效": [
+    "Invalid task state",
+    "無効なタスク状態です"
+  ],
+  "界面语言": [
+    "Interface language",
+    "表示言語"
+  ],
+  "语言已切换": [
+    "Interface language changed",
+    "表示言語を切り替えました"
+  ],
+  "本地时间": [
+    "Local time",
+    "ローカル日時"
+  ],
+  "UTC 时间": [
+    "UTC time",
+    "UTC 日時"
+  ],
+  "Unix 秒": [
+    "Unix seconds",
+    "Unix 秒"
+  ],
+  "Unix 毫秒": [
+    "Unix milliseconds",
+    "Unix ミリ秒"
+  ],
+  "{label}: {}  (本地 {} / UTC {}) · 已过期": [
+    "{label}: {}  (local {} / UTC {}) · Expired",
+    "{label}：{}（ローカル {} / UTC {}）・期限切れ"
+  ],
+  "{label}: {}  (本地 {} / UTC {}) · 未过期": [
+    "{label}: {}  (local {} / UTC {}) · Not expired",
+    "{label}：{}（ローカル {} / UTC {}）・有効"
+  ],
+  "… 预览已截断（共 {} 字符），点右上角「复制」获取完整结果": [
+    "… Preview truncated ({} characters). Copy provides the full result.",
+    "… プレビューを省略しています（全 {} 文字）。コピーで全体を取得できます。"
+  ]
+}

@@ -160,7 +160,11 @@ body:has(.notepad) .site-header{height:64px;border-bottom:1px solid var(--line)}
 .note-menu>summary{list-style:none;cursor:pointer}
 .note-menu>summary::-webkit-details-marker{display:none}
 .note-menu-panel{position:absolute;left:0;top:calc(100% + 4px);z-index:6;display:flex;flex-direction:column;gap:2px;min-width:168px;padding:6px;background:var(--white);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px #122d2226}
-.notepad-tabs{display:flex;align-items:stretch;gap:4px;padding:6px 8px 0;background:#f5f8f4;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:thin}
+.notepad-tabs{display:flex;align-items:stretch;gap:4px;padding:6px 8px 0;background:#f5f8f4;border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.notepad-tabs::-webkit-scrollbar{display:none}
+.color-palette-field{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;white-space:nowrap}
+.color-palette-field input[type=color]{width:32px;height:28px;min-height:28px;padding:2px;border:1px solid var(--line);border-radius:5px;background:var(--white);cursor:pointer}
+.color-picker-hint{font-size:11px;color:var(--muted);line-height:1.5}
 .notepad-tab-list{display:flex;align-items:stretch;gap:4px;min-width:0}
 .notepad-tab{display:inline-flex;align-items:center;gap:2px;max-width:180px;border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0;background:transparent;color:var(--muted);margin-bottom:-1px;transition:background .12s}
 .notepad-tab:hover{background:#ebf2ea}

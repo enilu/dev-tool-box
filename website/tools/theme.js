@@ -1,8 +1,8 @@
+import { themeLabels } from "./i18n.js";
 // Loaded synchronously on tool pages, before the first paint.
 (() => {
   const key = "dev-toolbox.tools-theme.v1";
   const root = document.documentElement;
-  const zh = root.lang === "zh-CN";
   let current = "light";
   try {
     if (localStorage.getItem(key) === "dark") current = "dark";
@@ -15,7 +15,7 @@
     document.querySelector('meta[name="theme-color"]').content = current === "dark" ? "#151b19" : "#ffffff";
     const button = document.getElementById("tools-theme-toggle");
     if (button) {
-      button.textContent = current === "dark" ? zh ? "☀ 浅色模式" : "☀ Light mode" : zh ? "☾ 暗黑模式" : "☾ Dark mode";
+      button.textContent = themeLabels[current === "dark" ? 0 : 1];
       button.setAttribute("aria-pressed", String(current === "dark"));
     }
     document.dispatchEvent(new Event("tools-theme-change"));

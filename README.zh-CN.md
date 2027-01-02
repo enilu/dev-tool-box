@@ -1,6 +1,6 @@
 # Dev Toolbox
 
-[English](README.md) | 简体中文
+[English](README.md) | 简体中文 | [日本語](README.ja.md)
 
 <img src="apps/desktop/resources/dev-toolbox-icon.png" width="72" alt="Dev Toolbox icon">
 
@@ -8,7 +8,7 @@
 
 [Website](https://toolbox.microapp.store/) · [Online Tools](https://toolbox.microapp.store/zh-CN/tools/) · [Download](https://toolbox.microapp.store/zh-CN/download/) · [Changelog](https://toolbox.microapp.store/zh-CN/changelog/)
 
-参考 [Hexa](https://github.com/enilu/hexa) 的组件选型、工作台布局与开源发版规范。无需 JRE、Node.js 或 WebView。
+无需 JRE、Node.js 或 WebView。
 
 ## 运行
 
@@ -21,6 +21,12 @@ cargo run --locked -p dev-tool-box
 ```
 
 工具链固定为 Rust 1.100.1；GPUI Kit 固定为 0.13.0。构建产物位于 `dist/windows/DevToolbox.exe`。首次构建需要下载依赖。
+
+## 语言
+
+桌面端支持简体中文、英语和日语。在侧栏底部选择语言，设置会自动保存并在下次启动时恢复；已有安装默认保留中文。切换后会更新界面文案、输入提示、状态信息与生成的时间/Cron 说明，保留已有输入、笔记和待办内容。日语界面使用 Windows 的 Yu Gothic UI 字体。
+
+网站同样提供三种语言：[English](https://toolbox.microapp.store/)、[简体中文](https://toolbox.microapp.store/zh-CN/)和[日本語](https://toolbox.microapp.store/ja/)。
 
 ## 功能
 
@@ -37,7 +43,7 @@ cargo run --locked -p dev-tool-box
 - **开发常用**：
   - **时间戳**：Unix 秒/毫秒/微秒时间戳与本地/UTC/ISO 8601 日期双向批量互转，带当前时间快捷复制。
   - **正则提取**：Rust regex 语法提取全部匹配项（不支持前后查找及反向引用）。
-  - **Cron 解析**：支持 5/6/7 位标准及 Spring/Quartz Cron，输出中文解释并预览未来 10 次触发时间。
+  - **Cron 解析**：支持 5/6/7 位标准及 Spring/Quartz Cron，按界面语言输出解释并预览未来 10 次触发时间。
   - **进制与颜色**：2/8/10/16 进制互转，以及 HEX / RGB / HSL 颜色互转与实时色块预览。
 - **图像工具**：
   - **二维码**：实时生成高对比度二维码，支持自定义尺寸、`L/M/Q/H` 容错级别、`0–12` 格可调留白边距（小于 4 格时提醒扫码风险）、中心嵌入 Logo 图片并导出 PNG。
@@ -47,7 +53,7 @@ cargo run --locked -p dev-tool-box
   - **Markdown 编辑器**：左右分栏编辑与原生 GPUI 实时预览（标题、粗斜体、行内代码、链接、引用、列表、表格、代码块与分割线），支持「仅预览」和 `.md` 导入导出，自动保存至本机。
   - **待办事项**：底部输入框回车快速新增、全部/未完成/已完成筛选与计数、行内编辑、右侧创建时间记录、清理已完成，以及与网页版兼容的 JSON 备份导入导出。
 
-所有处理均在本机完成，无任何网络上传或遥测。主题偏好与「文档与写作」数据自动保存在 `%LOCALAPPDATA%\DevToolbox\`；其余开发工具的输入文本仅驻留内存，关闭后不保存。
+所有处理均在本机完成，无任何网络上传或遥测。语言、主题偏好与「文档与写作」数据自动保存在 `%LOCALAPPDATA%\DevToolbox\`；其余开发工具的输入文本仅驻留内存，关闭后不保存。
 
 `Ctrl+Enter` 执行当前工具的默认操作，`Ctrl+Q` 退出。文本类工具输入上限为 2 MB。
 
@@ -79,7 +85,7 @@ cargo check --locked --workspace
 ./scripts/Test-Background.ps1
 ```
 
-`headless-tests` 使用 GPUI 的内存 TestPlatform 渲染真实组件、分发虚拟事件，验证全部 15 个工具页的操作、深浅色切换、异步文件选择器、错误状态和多种窗口尺寸下的控件边界。
+`headless-tests` 使用 GPUI 的内存 TestPlatform 渲染真实组件、分发虚拟事件，验证全部 15 个工具页的操作、语言与深浅色切换、语言偏好重启恢复、异步文件选择器、错误状态，以及三种语言在多种窗口尺寸下的控件边界。
 
 ## Windows 安装包与发版
 

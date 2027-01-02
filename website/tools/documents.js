@@ -1,8 +1,9 @@
+import { t, localizeMessage } from "./i18n.js";
 import { LIMITS, checkFiles, parsePages } from "./document-core.js";
 import { getDocument, GlobalWorkerOptions } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 function setupDocuments(host) {
-  const zh = document.documentElement.lang === "zh-CN", t = (en, cn) => zh ? cn : en, tool = host.dataset.tool;
+  const tool = host.dataset.tool;
   const version = "?v=" + host.dataset.assetVersion;
   GlobalWorkerOptions.workerSrc = "/assets/tools/pdf-preview-worker.js" + version;
   const el = (tag, text, attrs = {}) => {
@@ -185,7 +186,7 @@ function setupDocuments(host) {
         pages = [...indices.map((i) => ({ ...byIndex.get(i), selected: true })), ...pages.filter((p) => !selected.has(p.index)).map((p) => ({ ...p, selected: false }))];
         invalidate();
         render();
-        status(t(`Selected ${indices.length} pages in requested order.`, `已按顺序选中 ${indices.length} 页。`));
+        status(t("Selected {0} pages in requested order.", `已按顺序选中 ${indices.length} 页。`, [indices.length]));
       } catch (e) {
         status(e.message, true);
       }
@@ -220,10 +221,10 @@ function setupDocuments(host) {
           if (idxs.some((i) => !selectedSet.has(i))) throw Error(t("Includes an unselected or deleted page.", "包含未选中或已删除的页。"));
           total += idxs.length;
         }
-        groupsHint.textContent = t(`Will create ${parts.length} PDFs (${total} pages total).`, `将拆分为 ${parts.length} 个 PDF（共 ${total} 页）。`);
+        groupsHint.textContent = t("Will create {0} PDFs ({1} pages total).", `将拆分为 ${parts.length} 个 PDF（共 ${total} 页）。`, [parts.length, total]);
         groupsHint.classList.remove("error");
       } catch (e) {
-        groupsHint.textContent = e.message;
+        groupsHint.textContent = localizeMessage(e.message);
         groupsHint.classList.add("error");
       }
     };
@@ -334,7 +335,7 @@ function setupDocuments(host) {
       if (!item) return closeLightbox();
       const pageNum = Math.max(0, Math.min(item.count - 1, lightboxState.pageIndex));
       lightboxState.pageIndex = pageNum;
-      lbTitle.textContent = `${item.name} · ${t(`Page ${pageNum + 1} / ${item.count}`, `第 ${pageNum + 1} / ${item.count} 页`)}`;
+      lbTitle.textContent = `${item.name} · ${t("Page {0} / {1}", `第 ${pageNum + 1} / ${item.count} 页`, [pageNum + 1, item.count])}`;
       lbCounter.textContent = `${pageNum + 1} / ${item.count}`;
       lbPrev.disabled = pageNum === 0;
       lbNext.disabled = pageNum >= item.count - 1;
@@ -344,7 +345,7 @@ function setupDocuments(host) {
       const p = pages[pos];
       if (!p) return closeLightbox();
       lightboxState.index = pos;
-      lbTitle.textContent = `#${pos + 1} · ${t(`Original page ${p.index + 1}`, `原始第 ${p.index + 1} 页`)}` + (p.rotation ? ` (${p.rotation}°)` : "");
+      lbTitle.textContent = `#${pos + 1} · ${t("Original page {0}", `原始第 ${p.index + 1} 页`, [p.index + 1])}` + (p.rotation ? ` (${p.rotation}°)` : "");
       lbCounter.textContent = `${pos + 1} / ${pages.length}`;
       lbPrev.disabled = pos === 0;
       lbNext.disabled = pos >= pages.length - 1;
@@ -427,7 +428,7 @@ function setupDocuments(host) {
       const maxH = Math.min(720, window.innerHeight - 210);
       const scale = Math.min(2.2, maxW / initial.width, maxH / initial.height);
       const viewport = page.getViewport({ scale: Math.max(0.5, scale), rotation: (page.rotate + rotation) % 360 });
-      const canvas = el("canvas", void 0, { class: "doc-lightbox-canvas", "aria-label": t(`Page ${pageIndex + 1} full preview`, `第 ${pageIndex + 1} 页大图预览`) });
+      const canvas = el("canvas", void 0, { class: "doc-lightbox-canvas", "aria-label": t("Page {0} full preview", `第 ${pageIndex + 1} 页大图预览`, [pageIndex + 1]) });
       canvas.width = Math.ceil(viewport.width);
       canvas.height = Math.ceil(viewport.height);
       const task = page.render({ canvasContext: canvas.getContext("2d"), viewport, annotationMode: 0 });
@@ -500,12 +501,12 @@ function setupDocuments(host) {
     if (progress.percent === null) progressBar.removeAttribute("value");
     else progressBar.value = progress.percent;
     const message = progress.stage === "loading"
-      ? t(`Reading PDFs ${progress.currentFile} / ${progress.totalFiles}`, `读取 PDF：${progress.currentFile} / ${progress.totalFiles}`)
+      ? t("Reading PDFs {0} / {1}", `读取 PDF：${progress.currentFile} / ${progress.totalFiles}`, [progress.currentFile, progress.totalFiles])
       : progress.stage === "saving"
-        ? t(`All ${progress.totalPages} pages processed. Writing PDF…`, `已处理全部 ${progress.totalPages} 页，正在写入 PDF…`)
+        ? t("All {0} pages processed. Writing PDF…", `已处理全部 ${progress.totalPages} 页，正在写入 PDF…`, [progress.totalPages])
         : progress.stage === "done"
           ? t("Complete · 100%", "完成 · 100%")
-          : t(`File ${progress.currentFile} / ${progress.totalFiles} · pages ${progress.completedPages} / ${progress.totalPages} · ${progress.percent}%`, `文件 ${progress.currentFile} / ${progress.totalFiles} · 页面 ${progress.completedPages} / ${progress.totalPages} · ${progress.percent}%`);
+          : t("File {0} / {1} · pages {2} / {3} · {4}%", `文件 ${progress.currentFile} / ${progress.totalFiles} · 页面 ${progress.completedPages} / ${progress.totalPages} · ${progress.percent}%`, [progress.currentFile, progress.totalFiles, progress.completedPages, progress.totalPages, progress.percent]);
     progressLabel.textContent = message;
     progressBar.setAttribute("aria-valuetext", message);
     status(message);
@@ -738,6 +739,7 @@ function setupDocuments(host) {
   }
 
   function status(message, error = false) {
+    message = localizeMessage(message);
     statusEl.textContent = message;
     statusEl.classList.toggle("error", error);
     heroStatus.textContent = files.length ? "" : message;
@@ -765,16 +767,16 @@ function setupDocuments(host) {
   function updateExportLabel() {
     if (tool === "pdf-merge") {
       exportButton.textContent = files.length >= 2
-        ? t(`Merge ${files.length} PDFs & download`, `合并 ${files.length} 个 PDF 并下载`)
+        ? t("Merge {0} PDFs & download", `合并 ${files.length} 个 PDF 并下载`, [files.length])
         : t("Merge & download", "合并并下载");
     } else if (tool === "pdf-pages") {
       const count = pages.filter((p) => p.selected).length;
       exportButton.textContent = count
-        ? t(`Export ${count} pages & download`, `导出 ${count} 页并下载`)
+        ? t("Export {0} pages & download", `导出 ${count} 页并下载`, [count])
         : t("Export & download", "导出并下载");
     } else {
       exportButton.textContent = files.length
-        ? t(`Export ${files.length} images to PDF`, `导出 ${files.length} 张图片为 PDF`)
+        ? t("Export {0} images to PDF", `导出 ${files.length} 张图片为 PDF`, [files.length])
         : t("Export & download", "导出并下载");
     }
   }
@@ -800,7 +802,7 @@ function setupDocuments(host) {
       const totalPages = files.reduce((n, f) => n + (f.count || 0), 0);
       const totalBytes = files.reduce((n, f) => n + f.file.size, 0);
       controls._mergeMeta.textContent = files.length
-        ? t(`${files.length} PDFs · ${totalPages} pages · ${formatSize(totalBytes)} total`, `共 ${files.length} 个 PDF · ${totalPages} 页 · 总大小 ${formatSize(totalBytes)}`)
+        ? t("{0} PDFs · {1} pages · {2} total", `共 ${files.length} 个 PDF · ${totalPages} 页 · 总大小 ${formatSize(totalBytes)}`, [files.length, totalPages, formatSize(totalBytes)])
         : limitText;
     }
     controls._updateGroupsHint?.();
@@ -932,7 +934,7 @@ function setupDocuments(host) {
       }
       status(tool === "pdf-merge" && files.length < 2
         ? t("Add at least one more PDF to merge.", "请再添加至少 1 个 PDF 即可合并。")
-        : t(`${files.length} files ready. Arrange them, then export.`, `${files.length} 个文件已就绪，整理后点击导出。`));
+        : t("{0} files ready. Arrange them, then export.", `${files.length} 个文件已就绪，整理后点击导出。`, [files.length]));
     } catch (e) {
       if (current === epoch) status(e.message, true);
     } finally {
@@ -1064,7 +1066,7 @@ function setupDocuments(host) {
     if (tool === "pdf-merge") {
       const totalPages = files.reduce((n, f) => n + f.count, 0);
       const totalBytes = files.reduce((n, f) => n + f.file.size, 0);
-      summary.textContent = t(`${files.length} PDFs · ${totalPages} pages · ${formatSize(totalBytes)}`, `${files.length} 个 PDF · 共 ${totalPages} 页 · ${formatSize(totalBytes)}`);
+      summary.textContent = t("{0} PDFs · {1} pages · {2}", `${files.length} 个 PDF · 共 ${totalPages} 页 · ${formatSize(totalBytes)}`, [files.length, totalPages, formatSize(totalBytes)]);
       const jobs = new WeakMap();
       observer = new IntersectionObserver((entries) => {
         for (const entry of entries) if (entry.isIntersecting) {
@@ -1105,7 +1107,7 @@ function setupDocuments(host) {
       appendAddMoreCard();
     } else if (tool === "images-to-pdf") {
       const totalBytes = files.reduce((n, f) => n + f.file.size, 0);
-      summary.textContent = t(`${files.length} images → ${files.length} pages · ${formatSize(totalBytes)}`, `${files.length} 张图片 → ${files.length} 页 PDF · ${formatSize(totalBytes)}`);
+      summary.textContent = t("{0} images → {1} pages · {2}", `${files.length} 张图片 → ${files.length} 页 PDF · ${formatSize(totalBytes)}`, [files.length, files.length, formatSize(totalBytes)]);
       files.forEach((item, index) => {
         const card = el("article", void 0, { class: "document-page sortable-card image-page-card", "aria-label": `${index + 1}. ${item.name}` });
         wireCardDrag(card, files, (x) => x.id, item.id, false);
@@ -1149,7 +1151,7 @@ function setupDocuments(host) {
     } else if (tool === "pdf-pages") {
       const item = files[0];
       const selectedCount = pages.filter((p) => p.selected).length;
-      summary.textContent = t(`${selectedCount} / ${pages.length} pages selected`, `已选 ${selectedCount} / ${pages.length} 页`);
+      summary.textContent = t("{0} / {1} pages selected", `已选 ${selectedCount} / ${pages.length} 页`, [selectedCount, pages.length]);
       const jobs = new WeakMap();
       observer = new IntersectionObserver((entries) => {
         for (const entry of entries) if (entry.isIntersecting) {
@@ -1180,7 +1182,7 @@ function setupDocuments(host) {
 
         const head = el("div", void 0, { class: "doc-card-head" });
         const headLeft = el("div", void 0, { class: "doc-card-head-left" });
-        const cb = el("input", void 0, { type: "checkbox", "aria-label": t(`Select page ${p.index + 1}`, `选择第 ${p.index + 1} 页`) });
+        const cb = el("input", void 0, { type: "checkbox", "aria-label": t("Select page {0}", `选择第 ${p.index + 1} 页`, [p.index + 1]) });
         cb.checked = p.selected;
         cb.disabled = busy;
         cb.addEventListener("click", (e) => {
@@ -1191,7 +1193,7 @@ function setupDocuments(host) {
         headLeft.append(
           cb,
           el("span", `#${index + 1}`, { class: "doc-card-badge" }),
-          el("span", `P.${p.index + 1}`, { class: "doc-orig-tag", title: t(`Original page ${p.index + 1}`, `原始第 ${p.index + 1} 页`) })
+          el("span", `P.${p.index + 1}`, { class: "doc-orig-tag", title: t("Original page {0}", `原始第 ${p.index + 1} 页`, [p.index + 1]) })
         );
         const headTools = el("div", void 0, { class: "doc-card-head-tools" });
         zoomButton(headTools, (e) => {
@@ -1288,7 +1290,7 @@ function setupDocuments(host) {
           const page = await doc.getPage(job.index + 1);
           const initial = page.getViewport({ scale: 1, rotation: (page.rotate + job.rotation) % 360 });
           const viewport = page.getViewport({ scale: Math.min(180 / initial.width, 210 / initial.height), rotation: (page.rotate + job.rotation) % 360 });
-          const canvas = el("canvas", void 0, { "aria-label": t(`Page ${job.index + 1} preview`, `第 ${job.index + 1} 页预览`) });
+          const canvas = el("canvas", void 0, { "aria-label": t("Page {0} preview", `第 ${job.index + 1} 页预览`, [job.index + 1]) });
           canvas.width = Math.ceil(viewport.width);
           canvas.height = Math.ceil(viewport.height);
           const task = page.render({ canvasContext: canvas.getContext("2d"), viewport, annotationMode: 0 });
@@ -1341,7 +1343,7 @@ function setupDocuments(host) {
       result = output;
       downloadUrl = URL.createObjectURL(new Blob([output.bytes], { type: output.type }));
       triggerDownload();
-      status(t(`Exported · ${formatSize(output.bytes.length)} · Download started`, `已生成 · ${formatSize(output.bytes.length)} · 已开始下载`));
+      status(t("Exported · {0} · Download started", `已生成 · ${formatSize(output.bytes.length)} · 已开始下载`, [formatSize(output.bytes.length)]));
     } catch (e) {
       if (current === epoch) {
         progressBox.hidden = true;

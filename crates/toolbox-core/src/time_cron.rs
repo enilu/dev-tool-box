@@ -1,3 +1,4 @@
+use crate::Language;
 use anyhow::{bail, Context, Result};
 use chrono::{
     DateTime, Datelike, Duration, Local, NaiveDate, NaiveDateTime, TimeZone, Timelike, Utc,
@@ -24,14 +25,18 @@ pub fn now_summary() -> NowSummary {
     }
 }
 
-fn format_dt_line(raw: &str, dt_utc: DateTime<Utc>) -> String {
+fn format_dt_line(raw: &str, dt_utc: DateTime<Utc>, language: Language) -> String {
     let dt_local: DateTime<Local> = dt_utc.with_timezone(&Local);
     format!(
-        "{raw}\n  本地时间：{}\n  UTC 时间：{}\n  ISO 8601：{}\n  Unix 秒：  {}\n  Unix 毫秒：{}",
+        "{raw}\n  {}：{}\n  {}：{}\n  ISO 8601：{}\n  {}：  {}\n  {}：{}",
+        language.text("本地时间"),
         dt_local.format("%Y-%m-%d %H:%M:%S%.3f"),
+        language.text("UTC 时间"),
         dt_utc.format("%Y-%m-%d %H:%M:%S%.3f UTC"),
         dt_local.to_rfc3339(),
+        language.text("Unix 秒"),
         dt_utc.timestamp(),
+        language.text("Unix 毫秒"),
         dt_utc.timestamp_millis(),
     )
 }
@@ -92,6 +97,10 @@ fn parse_one_timestamp(line: &str) -> Result<DateTime<Utc>> {
 
 /// Convert one or multiple lines of Unix timestamps or date strings.
 pub fn convert_timestamps(input: &str) -> Result<String> {
+    convert_timestamps_localized(input, Language::Chinese)
+}
+
+pub fn convert_timestamps_localized(input: &str, language: Language) -> Result<String> {
     let lines: Vec<&str> = input
         .lines()
         .map(str::trim)
@@ -103,7 +112,7 @@ pub fn convert_timestamps(input: &str) -> Result<String> {
     let mut out = Vec::with_capacity(lines.len());
     for line in lines {
         let dt = parse_one_timestamp(line)?;
-        out.push(format_dt_line(line, dt));
+        out.push(format_dt_line(line, dt, language));
     }
     Ok(out.join("\n\n"))
 }
@@ -239,14 +248,15 @@ fn parse_cron_field(
     })
 }
 
-fn describe_field(field: &CronField, unit: &str) -> String {
+fn describe_field(field: &CronField, unit: &str, language: Language) -> String {
+    let unit = language.text(unit);
     if field.is_wildcard {
-        return format!("每{unit}");
+        return language.text(&format!("每{unit}"));
     }
     if let Some(step) = field.raw.strip_prefix("*/") {
-        return format!("每隔 {step} {unit}");
+        return language.text(&format!("每隔 {step} {unit}"));
     }
-    format!("第 {} {unit}", field.raw)
+    language.text(&format!("第 {} {unit}", field.raw))
 }
 
 #[derive(Clone, Debug)]
@@ -257,6 +267,10 @@ pub struct CronResult {
 }
 
 pub fn explain_cron(expr: &str, count: usize) -> Result<CronResult> {
+    explain_cron_localized(expr, count, Language::Chinese)
+}
+
+pub fn explain_cron_localized(expr: &str, count: usize, language: Language) -> Result<CronResult> {
     let parts: Vec<&str> = expr.split_whitespace().collect();
     let (dialect, sec_f, min_f, hour_f, dom_f, mon_f, dow_f, year_opt) = match parts.len() {
         5 => (
@@ -293,24 +307,31 @@ pub fn explain_cron(expr: &str, count: usize) -> Result<CronResult> {
     let mut desc_parts = Vec::new();
     if let Some(y) = &year_opt {
         if !y.is_wildcard {
-            desc_parts.push(format!("{} 年", y.raw));
+            desc_parts.push(language.text(&format!("{} 年", y.raw)));
         }
     }
     if !mon_f.is_wildcard {
-        desc_parts.push(describe_field(&mon_f, "月"));
+        desc_parts.push(describe_field(&mon_f, "月", language));
     }
     if !dow_f.is_wildcard {
-        desc_parts.push(format!("星期 {}", dow_f.raw));
+        desc_parts.push(language.text(&format!("星期 {}", dow_f.raw)));
     }
     if !dom_f.is_wildcard {
-        desc_parts.push(describe_field(&dom_f, "日"));
+        desc_parts.push(describe_field(&dom_f, "日", language));
     }
-    desc_parts.push(describe_field(&hour_f, "点"));
-    desc_parts.push(describe_field(&min_f, "分"));
+    desc_parts.push(describe_field(&hour_f, "点", language));
+    desc_parts.push(describe_field(&min_f, "分", language));
     if parts.len() >= 6 {
-        desc_parts.push(describe_field(&sec_f, "秒"));
+        desc_parts.push(describe_field(&sec_f, "秒", language));
     }
-    let summary_zh = format!("在 {} 触发执行", desc_parts.join("，"));
+    let separator = if language == Language::Chinese {
+        "，"
+    } else if language == Language::Japanese {
+        "、"
+    } else {
+        ", "
+    };
+    let summary_zh = language.text(&format!("在 {} 触发执行", desc_parts.join(separator)));
 
     // Compute next `count` local trigger times (scanning forward cleanly with smart jumps).
     let target_count = count.clamp(1, 20);
@@ -379,6 +400,7 @@ pub fn explain_cron(expr: &str, count: usize) -> Result<CronResult> {
             5 => "周五",
             _ => "周六",
         };
+        let weekday_zh = language.text(weekday_zh);
         next_runs.push(format!(
             "{}  ({weekday_zh})",
             cur.format("%Y-%m-%d %H:%M:%S")

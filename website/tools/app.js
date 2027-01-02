@@ -1,3 +1,4 @@
+import { t } from "./i18n.js";
 const host = document.querySelector("#tool-app");
 const picker = document.querySelector(".tool-picker");
 if (picker) {
@@ -46,7 +47,7 @@ if (heading && !["notepad", "diff", "pdf-merge", "pdf-pages", "images-to-pdf"].i
     actions.className = "heading-actions";
     actions.dataset.tool = host.dataset.tool;
     actions.setAttribute("role", "group");
-    actions.setAttribute("aria-label", document.documentElement.lang === "zh-CN" ? "工具操作" : "Tool actions");
+    actions.setAttribute("aria-label", t("Tool actions", "工具操作"));
     actions.append(...controls);
     heading.append(actions);
   }

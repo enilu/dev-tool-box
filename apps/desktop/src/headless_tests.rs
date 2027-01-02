@@ -6,6 +6,73 @@ use gpui_kit::{px, size, AppContext, TestAppContext};
 use toolbox_core::QrErrorLevel;
 
 #[gpui_kit::test]
+fn language_switching_preserves_input_and_drafts_and_restores_preferences(cx: &mut TestAppContext) {
+    use toolbox_core::Language;
+    cx.update(gpui_kit::init);
+    let day = toolbox_core::notepad_now_stamp()[..10].replace('-', "");
+    let unique = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let storage = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join(format!("../../runtime/{day}/language-test-{unique}"));
+    let mut view = None;
+    let (_, cx) = cx.add_window_view(|window, cx| {
+        let ui = cx.new(|cx| Toolbox::new_with_storage(window, cx, Some(storage.clone())));
+        view = Some(ui.clone());
+        Root::new(ui, window, cx)
+    });
+    let view = view.unwrap();
+    let source = r#"{"user":"日本語、中文、English {e}"}"#;
+    let note = "ユーザーの下書き {e}\n用户输入";
+    cx.update(|window, cx| {
+        view.update(cx, |ui, cx| {
+            ui.json_in
+                .update(cx, |state, cx| state.set_value(source, window, cx));
+            ui.notepad.doc.tabs[0].title = "结果".into();
+            ui.notepad.doc.tabs[0].text = note.into();
+            ui.load_active_notepad_tab(window, cx);
+        });
+    });
+    for (id, language, theme_label) in [
+        ("language-en", Language::English, "Dark mode"),
+        ("language-ja", Language::Japanese, "ダークモード"),
+        ("language-zh", Language::Chinese, "暗黑模式"),
+        ("language-ja", Language::Japanese, "ダークモード"),
+    ] {
+        cx.update(|window, cx| {
+            window.render_frame(cx);
+            window.click(id, cx);
+            window.render_frame(cx);
+            assert_eq!(window.find("theme-toggle").label(), Some(theme_label));
+        });
+        for page in Page::ALL {
+            cx.update(|window, cx| {
+                view.update(cx, |ui, cx| {
+                    ui.page = page;
+                    cx.notify();
+                });
+                window.render_frame(cx);
+            });
+        }
+        view.read_with(cx, |ui, cx| {
+            assert_eq!(ui.prefs.language, language);
+            assert_eq!(ui.json_in.read(cx).value().as_ref(), source);
+            assert_eq!(ui.notepad.editor.read(cx).value().as_ref(), note);
+            assert_eq!(ui.notepad.doc.tabs[0].title, "结果");
+            // Translated labels never become operation identifiers.
+            assert_eq!(ui.encode_op, "Base64 编码");
+            assert_eq!(ui.tr(ui.encode_op), language.text("Base64 编码"));
+        });
+    }
+    cx.update(|window, cx| {
+        let restored = cx.new(|cx| Toolbox::new_with_storage(window, cx, Some(storage.clone())));
+        assert_eq!(restored.read(cx).prefs.language, Language::Japanese);
+        assert_eq!(restored.read(cx).notepad.doc.tabs[0].text, note);
+    });
+}
+
+#[gpui_kit::test]
 fn all_fifteen_pages_render_and_core_actions_work(cx: &mut TestAppContext) {
     cx.update(gpui_kit::init);
     let mut view = None;
@@ -400,47 +467,56 @@ fn controls_fit_minimum_and_default_window_sizes(cx: &mut TestAppContext) {
             Root::new(ui, window, cx)
         });
         let view = view.unwrap();
-        for page in Page::ALL {
+        for language in toolbox_core::Language::ALL {
             cx.update_window(handle.into(), |_, window, cx| {
-                view.update(cx, |ui, cx| {
-                    ui.page = page;
-                    cx.notify();
-                });
-                window.render_frame(cx);
-                let ids: Vec<&str> = match page {
-                    Page::Json => vec!["clear", "copy", "json-compact", "json-copy", "json-code"],
-                    Page::Pipeline => vec!["clear", "copy", "pipe-preset-url-b64-json"],
-                    Page::Diff => vec!["clear", "copy", "diff-swap"],
-                    Page::Encode => vec!["clear", "copy", "encode-file-hash"],
-                    Page::Jwt => vec!["clear", "copy"],
-                    Page::Generator => vec!["gen-run", "copy", "gen-uuid4", "gen-mode-list"],
-                    Page::Timestamp => vec!["clear", "copy", "ts-refresh"],
-                    Page::Regex => vec!["clear", "copy"],
-                    Page::Cron => vec!["copy", "cron-5m"],
-                    Page::Convert => vec!["rad-10", "copy-hex-col"],
-                    Page::QrCode => vec!["clear", "qr-pick-logo", "qr-save", "qr-ecc-l"],
-                    Page::ImageTool => vec!["clear", "img-pick", "img-save"],
-                    Page::Notepad => vec!["notepad-add-tab", "notepad-lines", "copy", "clear"],
-                    Page::Markdown => vec!["md-preview-only", "md-import", "copy", "clear"],
-                    Page::Todo => vec!["todo-filter-all", "todo-add", "todo-export"],
-                };
-                for id in ids {
-                    let control = window.find(id);
-                    let b = control.bounds();
-                    assert!(
-                        control.visible(),
-                        "{id} hidden on {page:?} at {width}x{height}"
-                    );
-                    assert!(
-                        b.origin.x >= px(0.)
-                            && b.origin.y >= px(0.)
-                            && b.right() <= px(width)
-                            && b.bottom() <= px(height),
-                        "{id} outside viewport on {page:?} at {width}x{height}: {b:?}"
-                    );
-                }
+                view.update(cx, |ui, cx| ui.set_language(language, window, cx));
             })
             .unwrap();
+            for page in Page::ALL {
+                cx.update_window(handle.into(), |_, window, cx| {
+                    view.update(cx, |ui, cx| {
+                        ui.page = page;
+                        cx.notify();
+                    });
+                    window.render_frame(cx);
+                    let mut ids: Vec<&str> = match page {
+                        Page::Json => {
+                            vec!["clear", "copy", "json-compact", "json-copy", "json-code"]
+                        }
+                        Page::Pipeline => vec!["clear", "copy", "pipe-preset-url-b64-json"],
+                        Page::Diff => vec!["clear", "copy", "diff-swap"],
+                        Page::Encode => vec!["clear", "copy", "encode-file-hash"],
+                        Page::Jwt => vec!["clear", "copy"],
+                        Page::Generator => vec!["gen-run", "copy", "gen-uuid4", "gen-mode-list"],
+                        Page::Timestamp => vec!["clear", "copy", "ts-refresh"],
+                        Page::Regex => vec!["clear", "copy"],
+                        Page::Cron => vec!["copy", "cron-5m"],
+                        Page::Convert => vec!["rad-10", "copy-hex-col"],
+                        Page::QrCode => vec!["clear", "qr-pick-logo", "qr-save", "qr-ecc-l"],
+                        Page::ImageTool => vec!["clear", "img-pick", "img-save"],
+                        Page::Notepad => vec!["notepad-add-tab", "notepad-lines", "copy", "clear"],
+                        Page::Markdown => vec!["md-preview-only", "md-import", "copy", "clear"],
+                        Page::Todo => vec!["todo-filter-all", "todo-add", "todo-export"],
+                    };
+                    ids.extend(["language-zh", "language-en", "language-ja", "theme-toggle"]);
+                    for id in ids {
+                        let control = window.find(id);
+                        let b = control.bounds();
+                        assert!(
+                            control.visible(),
+                            "{id} hidden on {page:?} at {width}x{height}"
+                        );
+                        assert!(
+                            b.origin.x >= px(0.)
+                                && b.origin.y >= px(0.)
+                                && b.right() <= px(width)
+                                && b.bottom() <= px(height),
+                            "{id} outside viewport on {page:?} at {width}x{height}: {b:?}"
+                        );
+                    }
+                })
+                .unwrap();
+            }
         }
     }
 }

@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test tools/core.test.mjs tools/document-core.test.mjs tools/markdown-core.test.mjs",
+    "test": "node --test tools/core.test.mjs tools/document-core.test.mjs tools/markdown-core.test.mjs tools/i18n.test.mjs",
     "test:browser": "playwright test"
   },
   "dependencies": {

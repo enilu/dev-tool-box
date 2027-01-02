@@ -1,6 +1,6 @@
+import { t, locale } from "./i18n.js";
 import { localDraft } from "./local-draft.js";
 function setupTodo(host) {
-  const zh = document.documentElement.lang === "zh-CN", t = (en, cn) => zh ? cn : en;
   const el = (tag, text, attrs = {}) => {
     const n = document.createElement(tag);
     if (text !== void 0) n.textContent = text;
@@ -76,7 +76,7 @@ function setupTodo(host) {
   function render() {
     input.value = composerText;
     const active = model.tasks.filter((task) => !task.done).length;
-    counts.textContent = t(`${active} remaining · ${model.tasks.length - active} completed`, `${active} 项未完成 · ${model.tasks.length - active} 项已完成`);
+    counts.textContent = t("{0} remaining · {1} completed", `${active} 项未完成 · ${model.tasks.length - active} 项已完成`, [active, model.tasks.length - active]);
     for (const b of filters.children) b.setAttribute("aria-pressed", String(b.dataset.filter === filter));
     list.replaceChildren();
     const visible = model.tasks.filter((task) => filter === "all" || (filter === "done" ? task.done : !task.done));
@@ -141,7 +141,7 @@ function setupTodo(host) {
         commit();
       }, { "data-action": "delete", "aria-label": t("Delete task: ", "删除待办：") + task.text });
       const created = task.createdAt ? new Date(task.createdAt) : null;
-      row.append(el("time", created ? created.toLocaleString(zh ? "zh-CN" : "en-US", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—", { class: "todo-created", ...created ? { datetime: task.createdAt } : {}, title: created ? created.toLocaleString(zh ? "zh-CN" : "en-US") : t("Creation time was not recorded for this older task", "此旧待办未记录创建时间") }));
+      row.append(el("time", created ? created.toLocaleString(locale, { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—", { class: "todo-created", ...created ? { datetime: task.createdAt } : {}, title: created ? created.toLocaleString(locale) : t("Creation time was not recorded for this older task", "此旧待办未记录创建时间") }));
       list.append(row);
     }
   }

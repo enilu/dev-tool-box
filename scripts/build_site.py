@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'website'
 SITE_URL = 'https://toolbox.microapp.store/'
 REPOSITORY = 'https://github.com/enilu/dev-tool-box'
-LANGUAGES = {'en': ('', 'English', 'EN'), 'zh-CN': ('zh-CN/', '简体中文', '中文')}
+LANGUAGES = {'en': ('', 'English', 'EN'), 'zh-CN': ('zh-CN/', '简体中文', '中文'), 'ja': ('ja/', '日本語', '日本語')}
 
 
 def load_catalogs():
@@ -65,7 +65,7 @@ def language_context(language, route):
         language=language,
         language_name=label,
         language_code=code,
-        og_locale={'en': 'en_US', 'zh-CN': 'zh_CN'}[language],
+        og_locale={'en': 'en_US', 'zh-CN': 'zh_CN', 'ja': 'ja_JP'}[language],
         language_label=tr('Language', language),
         language_links=''.join(links),
         alternates='\n  '.join(alternates),
@@ -128,7 +128,7 @@ def asset(release, name):
 
 def date_label(value, language='en'):
     parsed = datetime.fromisoformat(value.replace('Z', '+00:00'))
-    if language == 'zh-CN':
+    if language in {'zh-CN', 'ja'}:
         return f'{parsed.year}年{parsed.month}月{parsed.day}日'
     return f'{parsed:%B} {parsed.day}, {parsed.year}'
 

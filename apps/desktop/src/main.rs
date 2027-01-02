@@ -22,8 +22,9 @@ use std::path::PathBuf;
 use theme::{apply_gpui_theme, Palette};
 use toolbox_core::{
     AppPrefs, CodeLang, ColorResult, CronResult, DiffLine, DiffLineKind, GenKind, GenOptions,
-    ImageOutputFormat, ImageProcessResult, JsonValue, JwtInspectResult, MdBlock, NotepadDoc,
-    NowSummary, PipelineRun, QrErrorLevel, QrOptions, RadixResult, RecipeStep, TodoDoc, TodoFilter,
+    ImageOutputFormat, ImageProcessResult, JsonValue, JwtInspectResult, Language, MdBlock,
+    NotepadDoc, NowSummary, PipelineRun, QrErrorLevel, QrOptions, RadixResult, RecipeStep, TodoDoc,
+    TodoFilter,
 };
 use writing_view::{initial_markdown_text, initial_notepad_doc, initial_todo_doc, text_stats};
 
@@ -453,6 +454,7 @@ impl Toolbox {
         let prefs = Self::load_file(storage_dir.as_deref(), "prefs.json")
             .map(|s| AppPrefs::from_json(&s))
             .unwrap_or_else(AppPrefs::default_prefs);
+        let language = prefs.language;
 
         let json_in = cx.new(|cx| TextareaState::new(w, cx).default_value(JSON_SAMPLE));
         let initial_parsed = toolbox_core::parse_json(JSON_SAMPLE, true).ok();
@@ -469,22 +471,23 @@ impl Toolbox {
         let encode_out = cx.new(|cx| {
             TextareaState::new(w, cx)
                 .default_value(initial_encode_out)
-                .placeholder("输入变化后实时输出结果")
+                .placeholder(language.text("输入变化后实时输出结果"))
         });
         let encode_param = cx.new(|cx| {
             InputState::new(w, cx)
                 .masked(true)
-                .placeholder("HMAC 密钥 或 AES-128 Key|IV（各 16 字节）")
+                .placeholder(language.text("HMAC 密钥 或 AES-128 Key|IV（各 16 字节）"))
         });
 
         let regex_in = cx.new(|cx| {
             TextareaState::new(w, cx).default_value("联系 hello@example.com 或 dev@example.org")
         });
-        let regex_out =
-            cx.new(|cx| TextareaState::new(w, cx).placeholder("运行正则提取后结果显示在这里"));
+        let regex_out = cx.new(|cx| {
+            TextareaState::new(w, cx).placeholder(language.text("运行正则提取后结果显示在这里"))
+        });
         let regex_pattern = cx.new(|cx| {
             InputState::new(w, cx)
-                .placeholder("正则表达式，例如 \\d+")
+                .placeholder(language.text("正则表达式，例如 \\d+"))
                 .default_value(r"[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}")
         });
 
@@ -517,7 +520,7 @@ impl Toolbox {
         let jwt_secret = cx.new(|cx| {
             InputState::new(w, cx)
                 .masked(true)
-                .placeholder("可选：输入 Secret 验证 HS256 / HS384 / HS512 签名")
+                .placeholder(language.text("可选：输入 Secret 验证 HS256 / HS384 / HS512 签名"))
         });
         let jwt_res = toolbox_core::inspect_jwt(JWT_SAMPLE, "").map_err(|e| e.to_string());
 
@@ -536,7 +539,8 @@ impl Toolbox {
         // Timestamp
         let now = toolbox_core::now_summary();
         let ts_sample = format!("{}\n{}", now.sec, now.local_str);
-        let ts_converted = toolbox_core::convert_timestamps(&ts_sample).unwrap_or_default();
+        let ts_converted =
+            toolbox_core::convert_timestamps_localized(&ts_sample, language).unwrap_or_default();
         let ts_in = cx.new(|cx| TextareaState::new(w, cx).default_value(ts_sample));
         let ts_out = cx.new(|cx| TextareaState::new(w, cx).default_value(ts_converted));
 
@@ -544,21 +548,24 @@ impl Toolbox {
         let cron_sample = "0 */5 * * * *";
         let cron_in = cx.new(|cx| {
             InputState::new(w, cx)
-                .placeholder("5 位（分 时 日 月 周）或 6/7 位（秒 分 时 日 月 周 [年]）")
+                .placeholder(
+                    language.text("5 位（分 时 日 月 周）或 6/7 位（秒 分 时 日 月 周 [年]）"),
+                )
                 .default_value(cron_sample)
         });
-        let cron_res = toolbox_core::explain_cron(cron_sample, 10).map_err(|e| e.to_string());
+        let cron_res = toolbox_core::explain_cron_localized(cron_sample, 10, language)
+            .map_err(|e| e.to_string());
 
         // Radix & Color converter
         let radix_in = cx.new(|cx| {
             InputState::new(w, cx)
-                .placeholder("输入整数，如 255、0xFF、1010")
+                .placeholder(language.text("输入整数，如 255、0xFF、1010"))
                 .default_value("2026")
         });
         let radix_res = toolbox_core::convert_radix("2026", 10).map_err(|e| e.to_string());
         let color_in = cx.new(|cx| {
             InputState::new(w, cx)
-                .placeholder("#28745A、rgb(40, 116, 90) 或 hsl(159, 49%, 31%)")
+                .placeholder(language.text("#28745A、rgb(40, 116, 90) 或 hsl(159, 49%, 31%)"))
                 .default_value("#28745A")
         });
         let color_res = toolbox_core::convert_color("#28745A").map_err(|e| e.to_string());
@@ -580,11 +587,12 @@ impl Toolbox {
             .map(|b| std::sync::Arc::new(Image::from_bytes(ImageFormat::Png, b.clone())));
 
         // Image Tool
-        let img_b64 = cx.new(|cx| {
-            TextareaState::new(w, cx).placeholder(
-                "选择本地图片后自动生成 Data URL，也可粘贴 Base64 点击「从 Base64 解码」",
-            )
-        });
+        let img_b64 =
+            cx.new(|cx| {
+                TextareaState::new(w, cx).placeholder(language.text(
+                    "选择本地图片后自动生成 Data URL，也可粘贴 Base64 点击「从 Base64 解码」",
+                ))
+            });
 
         // Writing tools
         let notepad_doc = initial_notepad_doc(storage_dir.as_deref());
@@ -597,24 +605,27 @@ impl Toolbox {
             EditorState::new(w, cx)
                 .line_number(notepad_lines)
                 .soft_wrap(true)
-                .placeholder("随时记录想法、代码片段或临时草稿，内容自动保存在本机…")
+                .placeholder(language.text("随时记录想法、代码片段或临时草稿，内容自动保存在本机…"))
                 .default_value(notepad_initial)
         });
-        let notepad_rename =
-            cx.new(|cx| InputState::new(w, cx).placeholder("输入新标签名，按回车确认"));
+        let notepad_rename = cx.new(|cx| {
+            InputState::new(w, cx).placeholder(language.text("输入新标签名，按回车确认"))
+        });
 
-        let md_initial = initial_markdown_text(storage_dir.as_deref());
+        let md_initial = initial_markdown_text(storage_dir.as_deref(), language);
         let md_blocks = toolbox_core::parse_markdown(&md_initial);
         let md_editor = cx.new(|cx| {
             TextareaState::new(w, cx)
-                .placeholder("输入 Markdown 内容…")
+                .placeholder(language.text("输入 Markdown 内容…"))
                 .default_value(md_initial)
         });
 
         let todo_doc = initial_todo_doc(storage_dir.as_deref());
-        let todo_composer =
-            cx.new(|cx| InputState::new(w, cx).placeholder("输入待办事项，按回车快速添加…"));
-        let todo_edit = cx.new(|cx| InputState::new(w, cx).placeholder("修改待办内容…"));
+        let todo_composer = cx.new(|cx| {
+            InputState::new(w, cx).placeholder(language.text("输入待办事项，按回车快速添加…"))
+        });
+        let todo_edit =
+            cx.new(|cx| InputState::new(w, cx).placeholder(language.text("修改待办内容…")));
 
         let subs = vec![
             cx.subscribe_in(&json_in, w, |this, _, event: &InputEvent, w, cx| {
@@ -833,9 +844,75 @@ impl Toolbox {
         self.persist_file("prefs.json", &self.prefs.to_json());
     }
 
+    pub(crate) fn tr(&self, source: impl AsRef<str>) -> String {
+        self.prefs.language.text(source.as_ref())
+    }
+
+    pub(crate) fn set_language(
+        &mut self,
+        language: Language,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.prefs.language = language;
+        self.save_prefs();
+        gpui_kit::component::set_locale(language.code());
+        Theme::update(cx, |theme| {
+            theme.font_family = language.font_family().into()
+        });
+        w.set_window_title(&self.tr("Dev Toolbox · 开发工具箱"));
+        macro_rules! placeholder {
+            ($field:expr, $source:literal) => {
+                $field.update(cx, |state, cx| {
+                    state.set_placeholder(language.text($source), w, cx)
+                });
+            };
+        }
+        placeholder!(self.encode_out, "输入变化后实时输出结果");
+        placeholder!(
+            self.encode_param,
+            "HMAC 密钥 或 AES-128 Key|IV（各 16 字节）"
+        );
+        placeholder!(self.regex_out, "运行正则提取后结果显示在这里");
+        placeholder!(self.regex_pattern, "正则表达式，例如 \\d+");
+        placeholder!(
+            self.jwt.secret,
+            "可选：输入 Secret 验证 HS256 / HS384 / HS512 签名"
+        );
+        placeholder!(
+            self.cron.input,
+            "5 位（分 时 日 月 周）或 6/7 位（秒 分 时 日 月 周 [年]）"
+        );
+        placeholder!(self.convert.radix_input, "输入整数，如 255、0xFF、1010");
+        placeholder!(
+            self.convert.color_input,
+            "#28745A、rgb(40, 116, 90) 或 hsl(159, 49%, 31%)"
+        );
+        placeholder!(
+            self.image_tool.base64_input,
+            "选择本地图片后自动生成 Data URL，也可粘贴 Base64 点击「从 Base64 解码」"
+        );
+        placeholder!(
+            self.notepad.editor,
+            "随时记录想法、代码片段或临时草稿，内容自动保存在本机…"
+        );
+        placeholder!(self.notepad.rename_input, "输入新标签名，按回车确认");
+        placeholder!(self.markdown.editor, "输入 Markdown 内容…");
+        placeholder!(self.todo.composer, "输入待办事项，按回车快速添加…");
+        placeholder!(self.todo.edit_input, "修改待办内容…");
+        self.sync_cron(cx);
+        self.sync_timestamp(w, cx);
+        self.status = "语言已切换".into();
+        self.error = false;
+        cx.notify();
+    }
+
     pub(crate) fn toggle_theme(&mut self, w: &mut Window, cx: &mut Context<Self>) {
         self.prefs.dark_mode = !self.prefs.dark_mode;
         apply_gpui_theme(self.prefs.dark_mode, Some(w), cx);
+        Theme::update(cx, |theme| {
+            theme.font_family = self.prefs.language.font_family().into()
+        });
         self.save_prefs();
         self.error = false;
         self.status = if self.prefs.dark_mode {
@@ -1073,9 +1150,14 @@ impl Toolbox {
                             .text_xs()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(rgb(p.ink))
-                            .child(title.to_string()),
+                            .child(self.tr(title.to_string())),
                     )
-                    .child(div().text_xs().text_color(rgb(p.muted)).child(stats)),
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(rgb(p.muted))
+                            .child(self.tr(stats)),
+                    ),
             )
             .child(
                 div()
@@ -1101,7 +1183,7 @@ impl Toolbox {
             let btn = Button::new(("encode-group", g_idx))
                 .small()
                 .compact()
-                .label(*g_name);
+                .label(self.tr(*g_name));
             let btn = if g_idx == active_group {
                 btn.primary()
             } else {
@@ -1129,8 +1211,8 @@ impl Toolbox {
                     .compact()
                     .outline()
                     .icon(Icon::new(assets::IconName::Hash).size(px(13.)))
-                    .label("文件哈希")
-                    .tooltip("选择任意本地文件计算 SHA-256 / SHA-1 / MD5 / CRC32")
+                    .label(self.tr("文件哈希"))
+                    .tooltip(self.tr("选择任意本地文件计算 SHA-256 / SHA-1 / MD5 / CRC32"))
                     .disabled(self.busy)
                     .on_click(cx.listener(|this, _, w, cx| this.pick_file_to_hash(w, cx))),
             );
@@ -1140,7 +1222,7 @@ impl Toolbox {
             let btn = Button::new(("operation", i))
                 .small()
                 .compact()
-                .label(label)
+                .label(self.tr(label))
                 .disabled(self.busy);
             let btn = if self.encode_op == label {
                 btn.primary()
@@ -1168,7 +1250,12 @@ impl Toolbox {
                 h_flex()
                     .gap_2()
                     .items_center()
-                    .child(div().text_xs().text_color(rgb(p.muted)).child("密钥参数："))
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(rgb(p.muted))
+                            .child(self.tr("密钥参数：")),
+                    )
                     .child(
                         div()
                             .flex_1()
@@ -1178,7 +1265,7 @@ impl Toolbox {
             );
         }
 
-        let out_title = format!("处理结果 · {}（实时更新）", self.encode_op);
+        let out_title = format!("处理结果 · {}（实时更新）", self.tr(self.encode_op));
         root.child(
             h_flex()
                 .flex_1()
@@ -1198,7 +1285,7 @@ impl Toolbox {
                             Button::new("clear")
                                 .small()
                                 .compact()
-                                .label("清空")
+                                .label(self.tr("清空"))
                                 .on_click(cx.listener(|this, _, w, cx| {
                                     this.encode_in.update(cx, |s, cx| s.set_value("", w, cx));
                                     this.encode_out.update(cx, |s, cx| s.set_value("", w, cx));
@@ -1211,7 +1298,7 @@ impl Toolbox {
                             Button::new("back")
                                 .small()
                                 .compact()
-                                .label("结果用作输入")
+                                .label(self.tr("结果用作输入"))
                                 .on_click(cx.listener(|this, _, w, cx| {
                                     let v = this.encode_out.read(cx).value();
                                     this.encode_in.update(cx, |s, cx| s.set_value(v, w, cx));
@@ -1223,7 +1310,7 @@ impl Toolbox {
                     Button::new("copy")
                         .small()
                         .compact()
-                        .label("复制")
+                        .label(self.tr("复制"))
                         .icon(Icon::new(assets::IconName::Copy).size(px(13.)))
                         .primary()
                         .on_click(cx.listener(|this, _, _, cx| {
@@ -1254,7 +1341,7 @@ impl Toolbox {
                         Button::new(("operation", 0usize))
                             .primary()
                             .icon(Icon::new(assets::IconName::Play).size(px(13.)))
-                            .label("提取匹配")
+                            .label(self.tr("提取匹配"))
                             .disabled(self.busy)
                             .on_click(cx.listener(|this, _, _, cx| this.run_regex(cx))),
                     ),
@@ -1278,7 +1365,7 @@ impl Toolbox {
                                 Button::new("clear")
                                     .small()
                                     .compact()
-                                    .label("清空")
+                                    .label(self.tr("清空"))
                                     .on_click(cx.listener(|this, _, w, cx| {
                                         this.regex_in.update(cx, |s, cx| s.set_value("", w, cx));
                                         this.regex_out.update(cx, |s, cx| s.set_value("", w, cx));
@@ -1291,7 +1378,7 @@ impl Toolbox {
                                 Button::new("back")
                                     .small()
                                     .compact()
-                                    .label("结果用作输入")
+                                    .label(self.tr("结果用作输入"))
                                     .on_click(cx.listener(|this, _, w, cx| {
                                         let v = this.regex_out.read(cx).value();
                                         this.regex_in.update(cx, |s, cx| s.set_value(v, w, cx));
@@ -1303,7 +1390,7 @@ impl Toolbox {
                             .small()
                             .compact()
                             .icon(Icon::new(assets::IconName::Copy).size(px(13.)))
-                            .label("复制")
+                            .label(self.tr("复制"))
                             .primary()
                             .on_click(cx.listener(|this, _, _, cx| {
                                 let text = this.regex_out.read(cx).value().to_string();
@@ -1337,7 +1424,7 @@ impl Toolbox {
                     .small()
                     .compact()
                     .primary()
-                    .label("对比")
+                    .label(self.tr("对比"))
                     .disabled(self.busy)
                     .on_click(cx.listener(|this, _, _, cx| this.run_diff(cx))),
             )
@@ -1347,7 +1434,7 @@ impl Toolbox {
                     .compact()
                     .outline()
                     .icon(Icon::new(assets::IconName::ArrowLeftRight).size(px(12.)))
-                    .label("交换")
+                    .label(self.tr("交换"))
                     .on_click(cx.listener(|this, _, w, cx| {
                         let left = this.diff_left.read(cx).value();
                         let right = this.diff_right.read(cx).value();
@@ -1374,7 +1461,7 @@ impl Toolbox {
                     .px_3()
                     .py_2()
                     .text_color(rgb(p.muted))
-                    .child("两段文本完全一致，或点击「对比」查看差异。"),
+                    .child(self.tr("两段文本完全一致，或点击「对比」查看差异。")),
             );
         } else {
             for line in &self.diff_lines {
@@ -1429,7 +1516,7 @@ impl Toolbox {
                                     .text_xs()
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_color(rgb(p.ink))
-                                    .child("Unified Diff 差异结果"),
+                                    .child(self.tr("Unified Diff 差异结果")),
                             )
                             .child(
                                 div()
@@ -1439,7 +1526,7 @@ impl Toolbox {
                                     .bg(rgb(p.green_soft))
                                     .text_xs()
                                     .text_color(rgb(p.green))
-                                    .child(summary),
+                                    .child(self.tr(summary)),
                             ),
                     )
                     .child(
@@ -1450,7 +1537,7 @@ impl Toolbox {
                                     .small()
                                     .compact()
                                     .ghost()
-                                    .label("清空")
+                                    .label(self.tr("清空"))
                                     .on_click(cx.listener(|this, _, w, cx| {
                                         this.diff_left.update(cx, |s, cx| s.set_value("", w, cx));
                                         this.diff_right.update(cx, |s, cx| s.set_value("", w, cx));
@@ -1467,7 +1554,7 @@ impl Toolbox {
                                     .compact()
                                     .primary()
                                     .icon(Icon::new(assets::IconName::Copy).size(px(12.)))
-                                    .label("复制")
+                                    .label(self.tr("复制"))
                                     .on_click(cx.listener(|this, _, _, cx| {
                                         let text = this.diff_out.read(cx).value().to_string();
                                         this.copy_text(&text, "差异结果", cx);
@@ -1518,7 +1605,7 @@ impl Render for Toolbox {
                     .px_2()
                     .text_size(px(11.))
                     .text_color(rgb(p.muted))
-                    .child(*group_name),
+                    .child(self.tr(*group_name)),
             );
             for &item in *items {
                 let (icon, label, _) = item.meta();
@@ -1544,7 +1631,7 @@ impl Render for Toolbox {
                             cx.notify();
                         }))
                         .child(Icon::new(icon).size(px(15.)).flex_shrink_0())
-                        .child(label),
+                        .child(div().min_w_0().truncate().child(self.tr(label))),
                 );
             }
         }
@@ -1559,6 +1646,27 @@ impl Render for Toolbox {
         } else {
             "暗黑模式"
         };
+
+        let mut languages = h_flex().gap_1().items_center();
+        for (id, language) in [
+            ("language-zh", Language::Chinese),
+            ("language-en", Language::English),
+            ("language-ja", Language::Japanese),
+        ] {
+            let button = Button::new(id)
+                .small()
+                .compact()
+                .label(language.name())
+                .tooltip(self.tr("界面语言"));
+            let button = if self.prefs.language == language {
+                button.primary()
+            } else {
+                button.ghost()
+            };
+            languages = languages.child(button.on_click(cx.listener(move |this, _, w, cx| {
+                this.set_language(language, w, cx);
+            })));
+        }
 
         let nav = v_flex()
             .w(px(192.))
@@ -1586,7 +1694,7 @@ impl Render for Toolbox {
                                 div()
                                     .text_xs()
                                     .text_color(rgb(p.muted))
-                                    .child("开发者的随手工具箱"),
+                                    .child(self.tr("开发者的随手工具箱")),
                             ),
                     ),
             )
@@ -1597,13 +1705,14 @@ impl Render for Toolbox {
                     .gap_1p5()
                     .border_t_1()
                     .border_color(rgb(p.line))
+                    .child(languages)
                     .child(
                         Button::new("theme-toggle")
                             .small()
                             .compact()
                             .ghost()
                             .icon(Icon::new(theme_icon).size(px(14.)))
-                            .label(theme_label)
+                            .label(self.tr(theme_label))
                             .on_click(cx.listener(|this, _, w, cx| this.toggle_theme(w, cx))),
                     )
                     .child(
@@ -1656,14 +1765,14 @@ impl Render for Toolbox {
                                     .text_lg()
                                     .font_weight(FontWeight::BOLD)
                                     .whitespace_nowrap()
-                                    .child(title),
+                                    .child(self.tr(title)),
                             )
                             .child(
                                 div()
                                     .text_xs()
                                     .text_color(rgb(p.muted))
                                     .truncate()
-                                    .child(subtitle),
+                                    .child(self.tr(subtitle)),
                             ),
                     )
                     .child(
@@ -1675,7 +1784,7 @@ impl Render for Toolbox {
                             .bg(rgb(p.green_soft))
                             .text_xs()
                             .text_color(rgb(p.green))
-                            .child("● 本地处理"),
+                            .child(self.tr("● 本地处理")),
                     ),
             )
             .child(page_content);
@@ -1717,8 +1826,8 @@ impl Render for Toolbox {
                         .border_color(rgb(p.line))
                         .text_xs()
                         .text_color(rgb(if self.error { p.danger } else { p.muted }))
-                        .child(self.status.clone())
-                        .child("Ctrl + Enter 运行  ·  Ctrl + Q 退出"),
+                        .child(self.tr(self.status.clone()))
+                        .child(self.tr("Ctrl + Enter 运行  ·  Ctrl + Q 退出")),
                 ),
             )
     }
@@ -1732,6 +1841,10 @@ fn main() {
             .map(|s| AppPrefs::from_json(&s))
             .unwrap_or_else(AppPrefs::default_prefs);
         apply_gpui_theme(prefs.dark_mode, None, cx);
+        gpui_kit::component::set_locale(prefs.language.code());
+        Theme::update(cx, |theme| {
+            theme.font_family = prefs.language.font_family().into()
+        });
         cx.bind_keys([
             KeyBinding::new("ctrl-enter", Run, None),
             KeyBinding::new("ctrl-q", Quit, None),
@@ -1754,7 +1867,7 @@ fn main() {
                 window_min_size: Some(minimum_size),
                 display_id: display.map(|display| display.id()),
                 titlebar: Some(TitlebarOptions {
-                    title: Some("Dev Toolbox · 开发工具箱".into()),
+                    title: Some(prefs.language.text("Dev Toolbox · 开发工具箱").into()),
                     ..Default::default()
                 }),
                 ..Default::default()

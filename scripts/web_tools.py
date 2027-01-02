@@ -1,5 +1,6 @@
 """Generate localized browser tools using the existing static site layout."""
 from html import escape
+import json
 import secrets
 import hashlib
 from pathlib import Path
@@ -35,9 +36,9 @@ def build_tools(output, prefix, language, layout, context, language_context, sit
     for stylesheet in sorted(bundle_dir.parent.glob('*.css')):
         bundle_hash.update(stylesheet.read_bytes())
     asset_version = bundle_hash.hexdigest()[:16]
-    zh = language == 'zh-CN'
+    japanese = json.loads((bundle_dir.parents[1] / 'locales/tools.ja.json').read_text(encoding='utf-8'))
     def text(en, cn):
-        return cn if zh else en
+        return japanese[en] if language == 'ja' else cn if language == 'zh-CN' else en
     def nav(route):
         return ''.join(f'<a href="/{prefix}{r}"' + (' aria-current="page"' if r == 'tools/' else '') + f'>{label}</a>' for r, label in [('', text('Home', '首页')), ('tools/', text('Online tools', '在线工具')), ('changelog/', text('Changelog', '更新记录')), ('download/', text('Download', '下载'))])
     theme_toggle = '<button type="button" id="tools-theme-toggle" aria-pressed="false">' + text('☾ Dark mode', '☾ 暗黑模式') + '</button>'
@@ -60,7 +61,7 @@ def build_tools(output, prefix, language, layout, context, language_context, sit
     privacy = text('Runs in your browser. No input uploads, account or saved session text.', '在浏览器本地运行，无需上传输入、无需账号，不保存会话文本。')
     index_privacy = text('Runs locally in your browser. No uploads or account. Notepad, Markdown and to-do data stay on this device.', '在浏览器本地处理，无需上传或账号；记事本、Markdown 和待办数据仅保存在当前设备。')
     def cards_for(document):
-        return ''.join(f'<a class="tool-card" href="/{prefix}tools/{slug}/"><span class="tool-card-number">{i:02}</span><h2>{escape(v[1 if zh else 0])}</h2><p>{escape(v[3 if zh else 2])}</p><span class="tool-card-arrow" aria-hidden="true">↗</span></a>' for i, (slug, v) in enumerate(((slug,v) for slug,v in TOOLS.items() if (slug in DOCUMENT_CARDS) == document), 1))
+        return ''.join(f'<a class="tool-card" href="/{prefix}tools/{slug}/"><span class="tool-card-number">{i:02}</span><h2>{escape(text(v[0], v[1]))}</h2><p>{escape(text(v[2], v[3]))}</p><span class="tool-card-arrow" aria-hidden="true">↗</span></a>' for i, (slug, v) in enumerate(((slug,v) for slug,v in TOOLS.items() if (slug in DOCUMENT_CARDS) == document), 1))
     render('tools/', text('Online tools', '在线工具'), index_privacy,
         '<section class="container tools-intro"><p class="eyebrow">DEV TOOLBOX / WEB</p><h1>' + text('Your everyday workbench.<br>Right in the browser.', '日常开发工具，<br>打开浏览器就能用。') + '</h1><p>' + index_privacy + '</p></section><section class="container tool-category"><h2>' + text('Documents & writing', '文档与写作') + '</h2><p>' + text('Local PDF, image and writing tools. Files and drafts stay on your device.', 'PDF、图片与文字记录均在浏览器本地处理，文件与草稿仅留在当前设备。') + '</p></section><section class="container tool-cards" aria-label="' + text('Documents & writing','文档与写作') + '">' + cards_for(True) + '</section><section class="container tool-category"><h2>' + text('Developer tools','开发工具') + '</h2></section><section class="container tool-cards" aria-label="' + text('Developer tools', '开发工具') + '">' + cards_for(False) + '</section><section class="container tools-bottom"><p>' + text('Need Cron, image processing or transformation pipelines? Try the desktop app.', '需要 Cron、图片处理或链式流水线？可使用桌面版。') + f'</p><a class="text-link" href="/{prefix}download/">' + text('Get Dev Toolbox for Windows →', '下载 Windows 桌面版 →') + '</a></section>')
     hints = {
@@ -79,12 +80,13 @@ def build_tools(output, prefix, language, layout, context, language_context, sit
         'regex': text('Uses JavaScript syntax, which differs from the Rust desktop regex engine. Processing stops after 10 seconds. Match positions use UTF-16 offsets.', '使用 JavaScript 正则语法，与桌面版 Rust 引擎有区别。超过 10 秒自动终止，匹配位置为 UTF-16 偏移量。'),
         'uuid': text('Options update results automatically; click Generate for a new batch. Length means bytes for Hex/Base64 keys and characters for NanoID/passwords. Random generation uses browser cryptographic randomness.', '修改选项后自动刷新结果，点击“生成”可获取新一批。Hex/Base64 密钥长度按字节计算，NanoID/密码按字符计算，随机数使用浏览器安全随机源。'),
     }
+    hints['convert'] += ' ' + text('Pick a color anywhere on your screen in a supported browser over HTTPS or localhost. Press Esc to cancel. The palette is available when screen picking is unsupported.', '在支持的浏览器中，通过 HTTPS 或 localhost 可选取屏幕任意位置的颜色，按 Esc 取消。不支持屏幕取色时可使用调色板。')
     for slug, v in TOOLS.items():
-        title, description = (v[1], v[3]) if zh else (v[0], v[2])
+        title, description = (text(v[0], v[1]), text(v[2], v[3]))
         page_privacy = text('Data auto-saves in this browser on this device. No uploads or account.', '内容自动保存在当前设备的浏览器中，无需上传或账号。') if slug in {'notepad', 'markdown', 'todos'} else privacy
         groups = ''
         for document, label in [(True, text('Documents & writing', '文档与写作')), (False, text('Developer tools', '开发工具'))]:
-            links = ''.join(f'<a href="/{prefix}tools/{key}/"' + (' aria-current="page"' if key == slug else '') + f'>{escape(value[1 if zh else 0])}</a>' for key, value in TOOLS.items() if (key in DOCUMENT_CARDS) == document)
+            links = ''.join(f'<a href="/{prefix}tools/{key}/"' + (' aria-current="page"' if key == slug else '') + f'>{escape(text(value[0], value[1]))}</a>' for key, value in TOOLS.items() if (key in DOCUMENT_CARDS) == document)
             groups += f'<section><h2>{label}</h2>{links}</section>'
         picker_label = f'<h1>{escape(title)}</h1>'
         picker = '<details class="tool-picker"><summary>' + picker_label + '</summary><nav class="tool-picker-panel" aria-label="' + text('Online tools', '在线工具') + '"><a class="tool-directory-link" href="/' + prefix + 'tools/">' + text('Browse all tools', '查看工具目录') + '</a><div class="tool-picker-groups">' + groups + '</div></nav></details>'
