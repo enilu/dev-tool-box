@@ -31,6 +31,14 @@ test("Japanese catalogs cover source labels and preserve placeholders", async ()
     assert.ok(value.trim(), key);
     assert.deepEqual((key.match(/\{\d+\}/g) || []).sort(), (value.match(/\{\d+\}/g) || []).sort(), key);
   }
+  for (const name of ["es", "pt-BR", "de", "fr", "ko"]) {
+    const localized = await load(`tools.${name}`);
+    assert.deepEqual(Object.keys(localized).sort(), Object.keys(japanese).sort());
+    for (const [key, value] of Object.entries(localized)) {
+      assert.ok(value.trim(), `${name}: ${key}`);
+      assert.deepEqual((key.match(/\{\d+\}/g) || []).sort(), (value.match(/\{\d+\}/g) || []).sort(), `${name}: ${key}`);
+    }
+  }
   for (const name of await readdir(new URL("./", import.meta.url))) {
     if (!name.endsWith(".js")) continue;
     const source = await readFile(new URL(name, import.meta.url), "utf8");

@@ -36,9 +36,12 @@ def build_tools(output, prefix, language, layout, context, language_context, sit
     for stylesheet in sorted(bundle_dir.parent.glob('*.css')):
         bundle_hash.update(stylesheet.read_bytes())
     asset_version = bundle_hash.hexdigest()[:16]
-    japanese = json.loads((bundle_dir.parents[1] / 'locales/tools.ja.json').read_text(encoding='utf-8'))
+    tools_catalogs = {
+        lang: json.loads((bundle_dir.parents[1] / 'locales' / f'tools.{lang}.json').read_text(encoding='utf-8'))
+        for lang in ('ja', 'es', 'pt-BR', 'de', 'fr', 'ko')
+    }
     def text(en, cn):
-        return japanese[en] if language == 'ja' else cn if language == 'zh-CN' else en
+        return cn if language == 'zh-CN' else (tools_catalogs[language][en] if language in tools_catalogs else en)
     def nav(route):
         return ''.join(f'<a href="/{prefix}{r}"' + (' aria-current="page"' if r == 'tools/' else '') + f'>{label}</a>' for r, label in [('', text('Home', '首页')), ('tools/', text('Online tools', '在线工具')), ('changelog/', text('Changelog', '更新记录')), ('download/', text('Download', '下载'))])
     theme_toggle = '<button type="button" id="tools-theme-toggle" aria-pressed="false">' + text('☾ Dark mode', '☾ 暗黑模式') + '</button>'

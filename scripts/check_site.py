@@ -5,7 +5,8 @@ from urllib.parse import unquote, urlsplit
 import argparse
 import re
 import hashlib
-from build_site import LANGUAGES, SITE_URL, SOURCE
+import json
+from build_site import LANGUAGES, SITE_URL, SOURCE, tr
 from web_tools import TOOLS, DOCUMENT_TOOLS
 
 
@@ -63,7 +64,20 @@ class Page(HTMLParser):
             self.links.append(attrs['src'])
 
 
+def check_catalogs():
+    reference_tools = json.loads((SOURCE / 'locales/tools.ja.json').read_text(encoding='utf-8'))
+    for lang in LANGUAGES:
+        if lang in {'en', 'zh-CN'}:
+            continue
+        tool_catalog = json.loads((SOURCE / f'locales/tools.{lang}.json').read_text(encoding='utf-8'))
+        assert tool_catalog.keys() == reference_tools.keys(), f'Incomplete tool labels for {lang}'
+        for key, value in tool_catalog.items():
+            placeholders = sorted(re.findall(r'\{\d+\}', key))
+            assert value.strip() and sorted(re.findall(r'\{\d+\}', value)) == placeholders, (lang, key)
+
+
 def check(root):
+    check_catalogs()
     root = root.resolve()
     expected = {'.nojekyll', 'assets/style.css', 'assets/logo.png', 'assets/favicon.ico', 'assets/og-preview.png'}
     expected.add('assets/tools.css')
@@ -100,12 +114,9 @@ def check(root):
             tool_version = parser.script_sources[0].split('?v=')[1]
             expected_styles += [f'/assets/{name}.css?v={tool_version}' for name in ['tools', 'tools-theme'] + (['markdown'] if route == 'tools/markdown/' else ['todo'] if route == 'tools/todos/' else [])]
         assert parser.stylesheets == expected_styles, f'Unversioned or unexpected stylesheets: {path}'
-        if language == 'zh-CN' and route == '':
-            assert '>打开在线工具<' in source and '>Open online tools<' not in source, path
-            assert '>下载与校验<' in source, path
-        if language == 'ja' and route == '':
-            assert '>オンラインツールを開く<' in source and '>Open online tools<' not in source, path
-            assert '>ダウンロードとチェックサム<' in source, path
+        if language != 'en' and route == '':
+            assert f'>{tr("Open online tools", language)}<' in source and '>Open online tools<' not in source, path
+            assert f'>{tr("Download & Checksums", language)}<' in source, path
         if active:
             assert parser.style_nonce and f"'nonce-{parser.style_nonce}'" in parser.csp, path
             assert "style-src-attr 'unsafe-inline'" in parser.csp, path

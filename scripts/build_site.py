@@ -14,7 +14,16 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'website'
 SITE_URL = 'https://toolbox.microapp.store/'
 REPOSITORY = 'https://github.com/enilu/dev-tool-box'
-LANGUAGES = {'en': ('', 'English', 'EN'), 'zh-CN': ('zh-CN/', '简体中文', '中文'), 'ja': ('ja/', '日本語', '日本語')}
+LANGUAGES = {
+    'en': ('', 'English', 'EN'),
+    'zh-CN': ('zh-CN/', '简体中文', '中文'),
+    'ja': ('ja/', '日本語', '日本語'),
+    'es': ('es/', 'Español', 'ES'),
+    'pt-BR': ('pt-BR/', 'Português (BR)', 'PT'),
+    'de': ('de/', 'Deutsch', 'DE'),
+    'fr': ('fr/', 'Français', 'FR'),
+    'ko': ('ko/', '한국어', 'KO'),
+}
 
 
 def load_catalogs():
@@ -61,14 +70,14 @@ def language_context(language, route):
         links.append(f'<a href="{url}" lang="{lang}" hreflang="{lang}"{current}>{other_label}</a>')
         alternates.append(f'<link rel="alternate" hreflang="{lang}" href="{SITE_URL}{other_prefix}{route}">')
     alternates.append(f'<link rel="alternate" hreflang="x-default" href="{SITE_URL}{route}">')
-    mp_base = 'https://microapp.store/' if language == 'en' else ('https://microapp.store/zh-CN/' if language == 'zh-CN' else 'https://microapp.store/ja/')
+    mp_base = {'en': 'https://microapp.store/', 'zh-CN': 'https://microapp.store/zh-CN/', 'ja': 'https://microapp.store/ja/'}.get(language, 'https://microapp.store/')
     blog_base = 'https://blog.enilu.cn/' if language == 'zh-CN' else 'https://blog.enilu.cn/en/'
     return dict(
         cross_links=f'<a href="{mp_base}">Microapp Store</a><a href="{blog_base}">Blog</a>',
         language=language,
         language_name=label,
         language_code=code,
-        og_locale={'en': 'en_US', 'zh-CN': 'zh_CN', 'ja': 'ja_JP'}[language],
+        og_locale={'en': 'en_US', 'zh-CN': 'zh_CN', 'ja': 'ja_JP', 'es': 'es_ES', 'pt-BR': 'pt_BR', 'de': 'de_DE', 'fr': 'fr_FR', 'ko': 'ko_KR'}[language],
         language_label=tr('Language', language),
         language_links=''.join(links),
         alternates='\n  '.join(alternates),
@@ -129,10 +138,26 @@ def asset(release, name):
     return item
 
 
+MONTH_NAMES = {
+    'es': ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+    'pt-BR': ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'],
+    'de': ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
+    'fr': ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'],
+}
+
+
 def date_label(value, language='en'):
     parsed = datetime.fromisoformat(value.replace('Z', '+00:00'))
     if language in {'zh-CN', 'ja'}:
         return f'{parsed.year}年{parsed.month}月{parsed.day}日'
+    if language == 'ko':
+        return f'{parsed.year}년 {parsed.month}월 {parsed.day}일'
+    if language in {'es', 'pt-BR'}:
+        return f'{parsed.day} de {MONTH_NAMES[language][parsed.month - 1]} de {parsed.year}'
+    if language == 'de':
+        return f'{parsed.day}. {MONTH_NAMES[language][parsed.month - 1]} {parsed.year}'
+    if language == 'fr':
+        return f'{parsed.day} {MONTH_NAMES[language][parsed.month - 1]} {parsed.year}'
     return f'{parsed:%B} {parsed.day}, {parsed.year}'
 
 

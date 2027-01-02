@@ -1,4 +1,4 @@
-import { themeLabels } from "./i18n.js";
+import { themeLabels } from "./theme-labels.js";
 // Loaded synchronously on tool pages, before the first paint.
 (() => {
   const key = "dev-toolbox.tools-theme.v1";
