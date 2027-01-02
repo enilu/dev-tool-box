@@ -61,7 +61,10 @@ def language_context(language, route):
         links.append(f'<a href="{url}" lang="{lang}" hreflang="{lang}"{current}>{other_label}</a>')
         alternates.append(f'<link rel="alternate" hreflang="{lang}" href="{SITE_URL}{other_prefix}{route}">')
     alternates.append(f'<link rel="alternate" hreflang="x-default" href="{SITE_URL}{route}">')
+    mp_base = 'https://microapp.store/' if language == 'en' else ('https://microapp.store/zh-CN/' if language == 'zh-CN' else 'https://microapp.store/ja/')
+    blog_base = 'https://blog.enilu.cn/' if language == 'zh-CN' else 'https://blog.enilu.cn/en/'
     return dict(
+        cross_links=f'<a href="{mp_base}">Microapp Store</a><a href="{blog_base}">Blog</a>',
         language=language,
         language_name=label,
         language_code=code,
